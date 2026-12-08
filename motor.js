@@ -714,11 +714,12 @@
   const REVS = {err:"Erradas", mar:"Marcadas", amb:"As duas"};
   let rev = "amb"; try { const r = localStorage.getItem("qi:rev"); if (REVS[r]) rev = r; } catch(_){}
   /* itens da revisão, definidos pela 1ª tentativa (erradas) e pelas marcações.
-     pendentes = true tira os erros já recuperados na revisão (é a lista que "Atualizar lista" monta) */
+     pendentes = true tira os erros que "Atualizar lista" já retirou (R.__fora, salvo e sincronizado com a revisão):
+     assim a lista não muda ao recarregar a página nem ao abrir em outro aparelho; só o botão retira os recuperados */
   function errosLista(pendentes){
     const inc = $("#incParc").checked;
     const errou = i => { const s = s1(i.id).status; return s==="errada" || (inc && s==="parcial"); };
-    const resolvido = i => pendentes && s2(i.id).status === "certa";
+    const resolvido = i => pendentes && !!(R.__fora && R.__fora[i.id]);
     return ITENS.filter(i => (rev !== "mar" && errou(i) && !resolvido(i)) || (rev !== "err" && marcada(i._q.id)));
   }
   function pintaRev(){
@@ -738,7 +739,7 @@
   });
   pintaRev();
   /* manter = true (troca de Erradas / Marcadas / As duas): o que já estava na lista e ainda vale no modo novo continua,
-     inclusive o que já foi refeito; o mesmo ao voltar para a aba; só "Atualizar lista" (e recarregar a página) tira os recuperados */
+     inclusive o que já foi refeito; o mesmo ao voltar para a aba; só "Atualizar lista" tira os recuperados */
   function buildCad(manter){
     let L = errosLista(true);
     if (manter){ const ok = new Set(L.map(i=>i.id)); L = errosLista(false).filter(i=>ok.has(i.id) || CAD.has(i.id)); }
@@ -1009,7 +1010,7 @@
     if (trk.children.length !== 3) trk.innerHTML = `<i class="t-ok"></i><i class="t-mid"></i><i class="t-bad"></i>`;
     ["certa","parcial","errada"].forEach((k,j)=>{ trk.children[j].style.width = (tot ? cV[k]/tot*100 : 0) + "%"; });
     $("#score").innerHTML = `<b>${num(gV,0)}</b> / ${num(avV,0)} · ${pct(gV,avV)}<span class="sc-l"> ${emRev ? "na revisão" : "dos avaliados"}</span>`;
-    const nErr = errosLista(true).length, badge = $("#errN");
+    const nErr = errosLista(true).filter(i=>!s2(i.id).status).length, badge = $("#errN");   /* o que falta refazer */
     badge.textContent = nErr; badge.classList.toggle("has", nErr>0);
 
     /* mapa */
@@ -1217,7 +1218,10 @@
     if (view==="cad"){ buildCad(true); window.scrollTo({top:topOfContent(), behavior:"instant"}); }
     refresh();
   });
-  $("#cadUpd").addEventListener("click", ()=>{ buildCad(); refresh(); window.scrollTo({top:topOfContent(), behavior:"instant"}); toast("Lista atualizada"); });
+  $("#cadUpd").addEventListener("click", ()=>{
+    const fora = (R.__fora ||= {});
+    ITENS.forEach(i=>{ if (s2(i.id).status === "certa" && ["errada","parcial"].includes(s1(i.id).status)) fora[i.id] = 1; });
+    save(); buildCad(); refresh(); window.scrollTo({top:topOfContent(), behavior:"instant"}); toast("Lista atualizada"); });
   /* Refazer todos apaga as respostas da revisão da lista: pede confirmação, como os outros botões que apagam */
   const redoZone = $("#redoZone"), redoBtn = `<button class="btn" id="redoAll" type="button">Refazer todos</button>`;
   redoZone.addEventListener("click", e=>{
@@ -1331,7 +1335,7 @@
     {sel:"#map", soD:true, pulaSeOculto:true, t:"Mapa das questões", x:`<p>Cada quadrado é uma questão, colorido conforme o resultado. Clique para ir até ela. Embaixo fica o link para o resultado por tema e por dificuldade.</p>`},
     {sel:"body.um main > section.q.pg .qflag, body:not(.um) section.q .qflag", pulaSeOculto:true, t:"Marcar para revisar", x:`<p>Acertou, mas chutou ou ficou em dúvida? <b>Marque</b> a questão. As erradas já vão sozinhas para a Revisão; a marcação serve para as certas que você quer rever. As marcadas ganham um canto colorido no mapa.</p>`},
     {sel:"#tabC", t:"Revisão", x:`<p>Junta o que você quer rever, separado por tema: só as <b>erradas</b>, só as <b>marcadas</b> ou <b>as duas</b>, num seletor no alto da aba. Trocar o seletor no meio da revisão mantém o que você já refez. Lá as alternativas vêm embaralhadas, para você lembrar a resposta e não a letra. O que você refaz não apaga suas respostas da aba Questões, e no fim da aba aparece quanto você recuperou.</p>`},
-    {t:"Botões da Revisão", x:`<p><b>Incluir parciais</b>: põe na lista também os itens que ficaram parciais.</p><p><b>Atualizar lista</b>: tira as que você já recuperou e as que desmarcou, e traz os erros novos. Sem ele, a lista fica parada enquanto você revisa (recarregar a página também atualiza).</p><p><b>Refazer todos</b>: apaga o que você refez na Revisão, para começar a revisão de novo. Pede confirmação; a aba Questões não muda.</p><p><b>Copiar como texto</b>: copia a lista (tema, ideia e enunciado de cada item) para colar nas suas anotações.</p>`},
+    {t:"Botões da Revisão", x:`<p><b>Incluir parciais</b>: põe na lista também os itens que ficaram parciais.</p><p><b>Atualizar lista</b>: tira as que você já recuperou e as que desmarcou. Sem ele, a lista fica como está, mesmo se você recarregar a página ou abrir em outro aparelho.</p><p><b>Refazer todos</b>: apaga o que você refez na Revisão, para começar a revisão de novo. Pede confirmação; a aba Questões não muda.</p><p><b>Copiar como texto</b>: copia a lista (tema, ideia e enunciado de cada item) para colar nas suas anotações.</p>`},
     {sel:"#score", pulaSeOculto:true, t:"Progresso e acertos", x:`<p>A barra mostra quantos itens você já avaliou e, ao lado, a pontuação e a porcentagem de acerto. O resultado completo fica no fim da página.</p>`},
     {sel:"#prefs", selM:"#prefBtn", t:"Ajustes", xM:`<p>${ii("ajustes")} abre os ajustes:</p>`, x:"",
       fim:`<p>${ii("aleatoria")} <b>Ordem</b>: por tema, aleatória (como simulado)${TEM_ORIGINAL ? " ou a da prova" : ""}.<br>${ii("auto")} <b>Tela</b>: celular ou computador.<br>${ii("uma")} <b>Navegação</b>: uma questão por vez, com Anterior e Próxima, ou todas em rolagem.<br>${ii("temaAuto")} <b>Tema</b>: claro ou escuro.<br>${ii("paleta")} <b>Paleta</b> de cores.<br>${ii("crono")} <b>Cronômetro</b>: o tempo de cada questão vai para o resultado.<br>${ii("olho")} <b>Relógio</b>: mostra ou esconde o tempo na barra.</p><p>Ficam na barra, que acompanha a rolagem, e as escolhas ficam salvas neste navegador.</p>`},
