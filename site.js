@@ -129,10 +129,21 @@
     ocultar: id => lsGravar(LS_OCULTAS, [...new Set([...ocultas.lista(), id])]),
     mostrar: id => lsGravar(LS_OCULTAS, ocultas.lista().filter(x => x !== id))
   };
+  /* recentes: {id: hora da última abertura}; valem 3 dias (o foco fica no que está em uso).
+     Objeto, e não lista, para a sincronização juntar prova a prova. Formato antigo (lista) vira objeto. */
+  const PRAZO_RECENTE = 3 * 24 * 60 * 60 * 1000;
+  const lerRec = () => {
+    const v = lsLer(LS_RECENTES, {});
+    if (Array.isArray(v)){ const agora = Date.now(), o = {}; v.forEach((id, i) => o[id] = agora - i); lsGravar(LS_RECENTES, o); return o; }
+    return v && typeof v === "object" ? v : {};
+  };
   const recentes = {
-    lista: () => lsLer(LS_RECENTES, []),
-    marcar: id => lsGravar(LS_RECENTES, [id, ...recentes.lista().filter(x => x !== id)].slice(0, 50)),
-    tirar: id => lsGravar(LS_RECENTES, recentes.lista().filter(x => x !== id))
+    lista: () => { const o = lerRec(), limite = Date.now() - PRAZO_RECENTE;
+      return Object.keys(o).filter(id => +o[id] > limite).sort((a, b) => o[b] - o[a]); },
+    marcar: id => { const o = lerRec(), limite = Date.now() - PRAZO_RECENTE;
+      for (const k of Object.keys(o)) if (+o[k] <= limite) delete o[k];   /* limpa os vencidos */
+      o[id] = Date.now(); lsGravar(LS_RECENTES, o); },
+    tirar: id => { const o = lerRec(); delete o[id]; lsGravar(LS_RECENTES, o); }
   };
 
   /* ---------- pastas e nomes ---------- */
