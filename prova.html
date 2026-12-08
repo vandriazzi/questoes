@@ -106,7 +106,12 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    v5.11: navegação "Deslizar" (só no celular, no mesmo botão de Navegação): uma por vez, sem os botões Anterior /
    Próxima; deslizar o dedo para o lado troca de questão (esquerda = próxima); na primeira
    questão e no resultado, a página estica um pouco e volta (efeito elástico). Tabelas, figuras e campos de texto
-   ficam de fora, para rolar e escrever normalmente. No celular, o menu de ajustes fica em duas fileiras de 4 botões. */
+   ficam de fora, para rolar e escrever normalmente. No celular, o menu de ajustes fica em duas fileiras de 4 botões.
+   v5.12: ao trocar de questão, a página rola só na vertical (rolaY); antes a tela aparecia deslocada para o lado por
+   um instante, porque a rolagem acontecia com a questão nova ainda entrando deslizada. No celular, a navegação
+   padrão passa a ser Deslizar. O menu de ajustes (e as paletas e o cronômetro) só fecha com toque fora ou rolagem feita
+   pela pessoa; a rolagem que o app faz ao trocar ordem, tela ou navegação não fecha mais o menu. A tela torta aparecia
+   só ao avançar: a questão nova entrava pela direita e passava da borda; o .col com overflow-x:clip e o rolaY resolvem. */
 /* Paleta: --hue = destaque no tema claro, --hue-d = no escuro. Fundos e linhas recebem um toque da cor. */
 /* Paletas: 4 cores cada (uma linha de cartela). --hue = cor principal (botões, destaques) no claro;
    --hue-d = a principal no escuro; --t2..--t4 = cores de apoio: alternam nos ícones dos temas e tingem os painéis.
@@ -599,6 +604,8 @@ nav.idx .qa.marc .qmk{display:inline}
 body{overflow-x:clip}   /* o deslizar não cria barra de rolagem lateral */
 /* deslizar o dedo (navegação Deslizar): o navegador cuida só da rolagem vertical; o lado fica com a página */
 body.um main#prova, body.um #resultado, body.um #resRev{touch-action:pan-y}
+/* a questão que entra deslizando (ou é arrastada) não pode alargar a página: sem sobra lateral, o celular não rola de lado */
+body.um .col{overflow-x:clip;overflow-clip-margin:12px}
 .volta{transition:transform .32s cubic-bezier(.2,.9,.3,1.25), opacity .32s ease}
 @keyframes vaiD{from{opacity:0;transform:translateX(36px)}}
 @keyframes vaiE{from{opacity:0;transform:translateX(-36px)}}

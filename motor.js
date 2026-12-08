@@ -607,8 +607,15 @@
     crPinta(); showTip(relBtn, 1500);
   });
   document.addEventListener("click", e=>{ if (!crPop.hidden && !dentro(e, "#crBtn,#crPop,#crShow")) crAbre(false); });
-  /* rolar a página fecha os menus (painel de ajustes, paletas, cronômetro) */
+  /* rolar a página fecha os menus (painel de ajustes, paletas, cronômetro), mas só a rolagem feita por você
+     (dedo, roda do mouse, teclado). A que o próprio app faz ao trocar ordem, tela ou navegação não fecha:
+     assim dá para tocar em vários botões do menu seguidos */
+  let rolouEm = 0;
+  const marcaRolagem = e => { if (!dentro(e, "#prefs,#palPop,#crPop")) rolouEm = Date.now(); };
+  ["wheel","touchmove"].forEach(t => window.addEventListener(t, marcaRolagem, {passive:true}));
+  window.addEventListener("keydown", e => { if (/^(Arrow|Page|Home|End| )/.test(e.key)) rolouEm = Date.now(); });
   window.addEventListener("scroll", ()=>{
+    if (Date.now() - rolouEm > 600) return;
     if (body.classList.contains("prefs-open")) prefsAbre(false);
     if (!palPop.hidden) palAbre(false);
     if (!crPop.hidden) crAbre(false);
@@ -821,7 +828,7 @@
       scrollPos.cad = window.scrollY;
       setView("q", {restore:false});
     }
-    requestAnimationFrame(()=>{ el.scrollIntoView({block:"start"}); if (el.matches("section.q")) setAtivo(id); });
+    requestAnimationFrame(()=>{ rolaY(el); if (el.matches("section.q")) setAtivo(id); });
   }
 
   /* ---------- navegação: "Uma por vez" (uma questão por tela) ou "Rolagem" ----------
@@ -832,11 +839,17 @@
   const navsAqui = () => NAVS_TODAS.filter(o => o[0] !== "dedo" || isMobile());
   let DEDO = false;
   const navKey = () => "qi:nav:" + (isMobile() ? "m" : "d");
-  const navPref = () => { let v = null; try { v = localStorage.getItem(navKey()); } catch(_){} return navsAqui().some(o=>o[0]===v) ? v : (isMobile() ? "uma" : "rolagem"); };
+  const navPref = () => { let v = null; try { v = localStorage.getItem(navKey()); } catch(_){} return navsAqui().some(o=>o[0]===v) ? v : (isMobile() ? "dedo" : "rolagem"); };
   let UM = false, pg = null;
   const pgDe = {q:null, cad:null};
   const navBtn = $("#navBtn"), pager = $("#pager");
   /* páginas da aba atual, na ordem da tela */
+  /* rola só na vertical até o elemento (respeitando o scroll-margin-top). scrollIntoView também rolava para o lado
+     quando a questão nova ainda entrava deslocada pela animação, e a tela aparecia torta por um instante */
+  function rolaY(el){
+    const m = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+    window.scrollTo({top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - m), left: 0, behavior: "instant"});
+  }
   function paginas(){
     const L = LISTA.map(q=>q.id).filter(id=> view !== "cad" || document.getElementById(id).classList.contains("in-cad"));
     return view === "cad" ? (errosLista(false).length ? L.concat("res") : L) : L.concat("res");
@@ -858,7 +871,7 @@
     }
     if (rolar && pg){
       const alvo = pg === "res" ? $(view === "cad" ? "#resRev" : "#resultado") : document.getElementById(pg);
-      requestAnimationFrame(()=>{ if (view === "cad" && pg === P[0]) window.scrollTo({top:topOfContent(), behavior:"instant"}); else alvo.scrollIntoView({block:"start"}); });
+      requestAnimationFrame(()=>{ if (view === "cad" && pg === P[0]) window.scrollTo({top:topOfContent(), behavior:"instant"}); else rolaY(alvo); });
     }
   }
   function pintaPager(){
@@ -938,7 +951,7 @@
     if (UM){ mostraPg(pgDe[view] || ativo, {rolar: !antes && pronto}); }
     else {
       body.classList.remove("pg-res");
-      if (antes && pg && pg !== "res"){ const id = pg; requestAnimationFrame(()=>document.getElementById(id).scrollIntoView({block:"start"})); }
+      if (antes && pg && pg !== "res"){ const id = pg; requestAnimationFrame(()=>rolaY(document.getElementById(id))); }
     }
   }
   navBtn.addEventListener("click", ()=>{
@@ -1280,7 +1293,7 @@
     if (id !== "redoSim") return;
     redoZone.innerHTML = redoBtn;
     const ids = [...CAD]; ids.forEach(redo); refresh();
-    if (ids[0]){ if (UM) mostraPg(ITENS.find(i=>i.id===ids[0])._q.id); else document.getElementById(ids[0]).scrollIntoView({block:"start"}); }
+    if (ids[0]){ if (UM) mostraPg(ITENS.find(i=>i.id===ids[0])._q.id); else rolaY(document.getElementById(ids[0])); }
   });
   $("#copyCad").addEventListener("click", ()=>{
     const t = textoCaderno();
