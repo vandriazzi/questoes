@@ -105,12 +105,19 @@
     return r;
   }
   function aplicar(g, juntos){
-    const meta = lerMeta();
+    const meta = lerMeta(), mudados = [];
     for (const [k, e] of Object.entries(juntos)){
-      try { if (e.v == null) remOrig.call(ls, k); else if (getOrig.call(ls, k) !== e.v) setOrig.call(ls, k, e.v); } catch(_){}
+      const antes = getOrig.call(ls, k);
+      try { if (e.v == null) remOrig.call(ls, k); else if (antes !== e.v) setOrig.call(ls, k, e.v); } catch(_){}
+      if (antes !== getOrig.call(ls, k)) mudados.push([k, antes]);
       meta[k] = {t: e.t, sub: e.sub};
     }
     gravarMeta(meta);
+    /* a prova aberta guarda as respostas na memória e regrava tudo a cada clique: sem este aviso,
+       ela regravaria a versão velha por cima do que veio de outro aparelho (e com hora nova, que vence) */
+    for (const [k, antes] of mudados){
+      try { window.dispatchEvent(new StorageEvent("storage", {key: k, oldValue: antes, newValue: getOrig.call(ls, k), storageArea: ls, url: location.href})); } catch(_){}
+    }
   }
   function juntarGrupo(g, remoto){
     const loc = local(g), rem = {};
@@ -202,9 +209,19 @@
   /* depois de mexer: espera um pouco e envia; ao sair da página, envia na hora */
   let espera = null;
   aoSujar = () => { if (!usuario) return; clearTimeout(espera); espera = setTimeout(() => sincronizar([...sujos]).catch(() => {}), 4000); };
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden" && usuario && sujos.size){ clearTimeout(espera); sincronizar([...sujos]).catch(() => {}); }
+  /* ao sair: envia na hora. Ao voltar (outra aba, outro app, celular desbloqueado) e quando a internet
+     volta: envia e traz, para continuar de onde parou no outro aparelho.
+     Ouvido na janela (depois da página): a prova grava o que estava pendente antes de enviar. */
+  let saiuEm = 0;
+  const trazer = () => { if (!usuario) return; clearTimeout(espera); sincronizar().then(n => { if (n) window.dispatchEvent(new Event("qi-nuvem")); }).catch(() => {}); };
+  window.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden"){
+      saiuEm = Date.now();
+      if (usuario && sujos.size){ clearTimeout(espera); sincronizar([...sujos]).catch(() => {}); }
+    } else if (Date.now() - saiuEm > 3000) trazer();
   });
+  window.addEventListener("online", trazer);
+  window.addEventListener("pageshow", ev => { if (ev.persisted) trazer(); });
 
   window.QI_NUVEM = {
     configurada: !!CFG,

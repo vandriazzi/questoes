@@ -13,6 +13,7 @@
   const grava = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(KEY_R, JSON.stringify(R)); }catch(e){} };
   function save(){ clearTimeout(saveT); saveT = setTimeout(grava, 150); }
   window.addEventListener("pagehide", ()=>{ clearTimeout(saveT); grava(); });
+  document.addEventListener("visibilitychange", ()=>{ if (document.hidden && saveT){ clearTimeout(saveT); saveT = 0; grava(); } });
   let emRev = false;   /* aba Revisão aberta: os itens mostram e gravam as respostas da revisão */
   const st = id => ((emRev ? R : S)[id] ||= {});
   const s1 = id => S[id] || {};   /* 1ª tentativa */

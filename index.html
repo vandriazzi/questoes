@@ -835,6 +835,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   }
   /* volta à lista: atualiza o progresso (e traz o que mudou em outro aparelho) */
   window.addEventListener("pageshow", ev => { if (ev.persisted && !$("#principal").hidden){ desenhar(); sincronizarAgora(true); } });
+  /* a nuvem trouxe algo ao voltar para o app */
+  window.addEventListener("qi-nuvem", () => { if (!$("#principal").hidden){ sincT = Date.now(); contaNoMenu(); desenhar(); } });
   iniciar();
 })();
 </script>
