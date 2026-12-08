@@ -1,39 +1,69 @@
 /* Página da prova no site: acha a prova (importada neste aparelho ou publicada, destrancando com a chave),
-   põe em window.PROVA e só então carrega o motor (motor.js). Acrescenta o botão de voltar à lista. */
+   põe em window.PROVA e só então carrega o motor (motor.js). Acrescenta o botão de voltar à lista.
+   Também monta as listas feitas de várias provas: "_geral" (Revisão geral) e "mos-…" (mosaicos). */
 (async function(){
   "use strict";
-  const id = new URLSearchParams(location.search).get("p");
+  const pars = new URLSearchParams(location.search), id = pars.get("p");
   const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
   function falha(msg){
     document.title = "Prova não encontrada";
     const w = document.querySelector(".wrap") || document.body;
-    w.innerHTML = `<div class="falha"><h1>Prova indisponível</h1><p>${esc(msg)}</p>
+    w.innerHTML = `<div class="falha"><h1>${esc(msg)}</h1>
       <button class="btn primary" type="button" id="falhaVolta">Voltar</button></div>`;
-    document.getElementById("falhaVolta").onclick = () => location.href = "./";
+    document.getElementById("falhaVolta").onclick = () => location.href = "./" + (sessionStorage.getItem("qi-site:onde") || "");
   }
   if (!id) return falha("Prova não informada");
+  const virtual = id === "_geral" || id.startsWith("mos-");
+
+  /* traz da nuvem os resultados antes de abrir (no máximo 4 s; sem internet, abre com os daqui) */
+  if (window.QI_NUVEM && QI_NUVEM.configurada){
+    try { await Promise.race([QI_NUVEM.sincronizar(virtual ? undefined : ["_org", id]), new Promise(ok => setTimeout(ok, 4000))]); } catch(e){}
+  }
+
   let P = null;
   try {
-    const imp = await QI.importadas.ler(id);
-    if (imp) P = imp.prova;
-    else {
-      const k = await QI.chaveValida();
-      if (!k){ location.replace("./"); return; }
-      const e = (await QI.catalogo(k)).find(x => x.id === id);
-      if (!e) return falha("Removida do site");
-      P = JSON.parse(await QI.lerBin(e.arquivo, k));
+    const k = await QI.chaveValida();
+    if (!virtual){
+      P = await QI.provaInteira(id, k);
+      if (!P){ if (!k){ location.replace("./"); return; } return falha("Removida do site"); }
+      P.titulo = QI.org.nome(id, P.titulo);   /* nome que você deu à prova, se deu */
+    } else {
+      const imp = (await QI.importadas.listar()).map(r => ({id: r.prova.id, titulo: r.prova.titulo, qs: QI.qsDe(r.prova)}));
+      const pub = k ? (await QI.catalogoCache(k)) : [];
+      const ids = new Set(imp.map(e => e.id)), lista = [...imp, ...pub.filter(e => !ids.has(e.id))];
+      const nome = e => QI.org.nome(e.id, e.titulo);
+      let partes = [], titulo, disciplina, tipo;
+      if (id === "_geral"){
+        tipo = "geral"; titulo = "Revisão geral"; disciplina = {nome: "Revisão geral", icone: "camadas", cor: "#14325c"};
+        for (const g of QI.geral.questoes(lista)){
+          const Po = await QI.provaInteira(g.id, k); if (!Po) continue;
+          partes.push({P: Po, qids: g.qids, bloco: nome(lista.find(e => e.id === g.id) || Po)});
+        }
+        if (!partes.length) return falha("Nada para revisar");
+      } else {
+        const m = QI.mosaicos.ler(id); if (!m) return falha("Mosaico não encontrado");
+        tipo = "mosaico"; titulo = m.nome;
+        const provas = new Map();
+        for (const [pid] of m.refs) if (!provas.has(pid)) provas.set(pid, await QI.provaInteira(pid, k).catch(() => null));
+        /* referências na ordem do mosaico, agrupadas em partes seguidas da mesma prova */
+        for (const [pid, qid] of m.refs){
+          const Po = provas.get(pid); if (!Po) continue;
+          const ult = partes[partes.length - 1];
+          if (ult && ult.P === Po) ult.qids.push(qid); else partes.push({P: Po, qids: [qid]});
+        }
+        if (!partes.length) return falha("Mosaico vazio");
+        const ds = [...new Set(partes.map(x => JSON.stringify(x.P.disciplina || {})))];
+        disciplina = ds.length === 1 && partes[0].P.disciplina ? partes[0].P.disciplina : {nome: "Mosaico", icone: "camadas", cor: "#14325c"};
+      }
+      const v = QI.montarVirtual({id, titulo, disciplina, tipo, partes});
+      P = v.prova; window.QI_ARMAZEM = v.armazem;
     }
   } catch(e){ return falha(e && e.message || String(e)); }
 
-  /* traz da nuvem os resultados desta prova antes de abrir (no máximo 4 s; sem internet, abre com os daqui) */
-  if (window.QI_NUVEM && QI_NUVEM.configurada){
-    try { await Promise.race([QI_NUVEM.sincronizar(["_org", id]), new Promise(ok => setTimeout(ok, 4000))]); } catch(e){}
-  }
-
-  P.titulo = QI.org.nome(id, P.titulo);   /* nome que você deu à prova, se deu */
   window.PROVA = P;
+  window.QI_IR = pars.get("q");
   document.title = P.titulo;
-  QI.recentes.marcar(id);
+  if (id !== "_geral") QI.recentes.marcar(id);
   /* botão de início na barra fixa: aparece em qualquer ponto da prova e volta para a pasta de onde veio */
   const barra = document.getElementById("bar");
   if (barra){

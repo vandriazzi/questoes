@@ -11,9 +11,24 @@
 /* Preferências globais (valem para todas as provas):
    qi:layout = "auto" | "mobile" | "desktop"  → visualização celular (m) × notebook (d)
    qi:tema   = "auto" | "claro"  | "escuro"   → tema claro ou escuro
-   qi:paleta = "oceano" | "floresta" | "lavanda" | "goiaba" | "nanquim" → paleta de cores */
+   qi:paleta = "oceano" | "floresta" | "lavanda" | "goiaba" | "nanquim" | "pergaminho" → paleta de cores
+   (também qi:relogio, qi:nav:m, qi:nav:d e qi:ordem). Esse é o padrão, escolhido nos Ajustes da página inicial do site.
+   v5.13: o que se muda dentro de uma prova vale só para ela (qi-pref:<id da prova>, fica no aparelho). */
+window.qiPrefId = function(){ var id = window.QI_PROVA_ID; if (!id) try { id = new URLSearchParams(location.search).get("p"); } catch(e){} return id || ""; };
+window.qiPrefsDaProva = function(){ var id = window.qiPrefId(), o = null; if (id) try { o = JSON.parse(localStorage.getItem("qi-pref:" + id) || "null"); } catch(e){} return o && typeof o === "object" ? o : {}; };
+window.qiPrefLer = function(k){
+  var o = window.qiPrefsDaProva(); if (o[k] != null) return String(o[k]);
+  try { return localStorage.getItem("qi:" + k); } catch(e){ return null; }
+};
+window.qiPrefGravar = function(k, v){
+  var id = window.qiPrefId();
+  try {
+    if (!id) return localStorage.setItem("qi:" + k, v);
+    var o = window.qiPrefsDaProva(); o[k] = v; localStorage.setItem("qi-pref:" + id, JSON.stringify(o));
+  } catch(e){}
+};
 window.qiLayout = function(){
-  var p = "auto"; try { p = localStorage.getItem("qi:layout") || "auto"; } catch(e){}
+  var p = window.qiPrefLer("layout") || "auto";
   var html = document.documentElement, meta = document.querySelector('meta[name="viewport"]');
   var small = (screen.width || 9999) < 1080;
   var want = (p === "desktop" && small) ? "width=1280" : "width=device-width, initial-scale=1, viewport-fit=cover";
@@ -24,7 +39,7 @@ window.qiLayout = function(){
   return p;
 };
 window.qiTema = function(){
-  var t = "auto"; try { t = localStorage.getItem("qi:tema") || "auto"; } catch(e){}
+  var t = window.qiPrefLer("tema") || "auto";
   var html = document.documentElement;
   if (t === "claro") html.setAttribute("data-theme", "light");
   else if (t === "escuro") html.setAttribute("data-theme", "dark");
@@ -33,8 +48,8 @@ window.qiTema = function(){
   return t;
 };
 window.qiPaleta = function(){
-  var p = "oceano"; try { p = localStorage.getItem("qi:paleta") || "oceano"; } catch(e){}
-  if (["oceano","floresta","lavanda","goiaba","nanquim"].indexOf(p) < 0) p = "oceano";
+  var p = window.qiPrefLer("paleta") || "oceano";
+  if (["oceano","floresta","lavanda","goiaba","nanquim","pergaminho"].indexOf(p) < 0) p = "oceano";
   document.documentElement.setAttribute("data-paleta", p);
   return p;
 };
@@ -111,7 +126,13 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    um instante, porque a rolagem acontecia com a questão nova ainda entrando deslizada. No celular, a navegação
    padrão passa a ser Deslizar. O menu de ajustes (e as paletas e o cronômetro) só fecha com toque fora ou rolagem feita
    pela pessoa; a rolagem que o app faz ao trocar ordem, tela ou navegação não fecha mais o menu. A tela torta aparecia
-   só ao avançar: a questão nova entrava pela direita e passava da borda; o .col com overflow-x:clip e o rolaY resolvem. */
+   só ao avançar: a questão nova entrava pela direita e passava da borda; o .col com overflow-x:clip e o rolaY resolvem.
+   v5.13: no computador, o sumário deixa aberto só o bloco da questão na tela (troca depois de ~0,5 s no tema novo; abrir
+   à mão vale até mudar de tema; no resultado, tudo fechado; no celular, tudo aberto). Sumário, Fontes, Conceito cobrado e
+   tabelas do resultado abrem e fecham deslizando (~200 ms). Ajustes mudados dentro de uma prova valem só para ela
+   (qi-pref:<id>); o padrão vem dos Ajustes da página inicial do site; botão "Voltar ao padrão". No site: listas montadas
+   de várias provas (Revisão geral e mosaicos, PROVA.virtual + window.QI_ARMAZEM) e abrir direto numa questão (?q=).
+   v5.14: sexta paleta, Pergaminho (marrom e terracota), que também troca o fundo: bege no claro, marrom no escuro. */
 /* Paleta: --hue = destaque no tema claro, --hue-d = no escuro. Fundos e linhas recebem um toque da cor. */
 /* Paletas: 4 cores cada (uma linha de cartela). --hue = cor principal (botões, destaques) no claro;
    --hue-d = a principal no escuro; --t2..--t4 = cores de apoio: alternam nos ícones dos temas e tingem os painéis.
@@ -121,6 +142,7 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
 :root[data-paleta="lavanda"]{--hue:#5a52a8; --hue-d:#b2a8f0; --t2:#7d4fa8; --t3:#6b3f7f; --t4:#7a6fc4}
 :root[data-paleta="goiaba"]{--hue:#b02f68; --hue-d:#f39abf; --t2:#c9575a; --t3:#9a4777; --t4:#c46a3c}
 :root[data-paleta="nanquim"]{--hue:#3d4552; --hue-d:#cbd2dc; --t2:#5a6472; --t3:#4b5873; --t4:#6e6862}
+:root[data-paleta="pergaminho"]{--hue:#8a5a2b; --hue-d:#d9a86a; --t2:#a0522d; --t3:#7a6a2f; --t4:#6b4f3a}
 /* tom de cada ícone de tema (--tn), legível no claro e no escuro */
 .tn1{--tn:var(--hue)} .tn2{--tn:var(--t2)} .tn3{--tn:var(--t3)} .tn4{--tn:var(--t4)}
 :root{
@@ -150,6 +172,16 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
   --accent:var(--hue-d); --accent-ink:#0b0d11; --accent-soft:color-mix(in srgb,var(--hue-d) 18%,#0f1216);
   --ok:#6fcf9c; --ok-soft:#143326; --mid:#e7b45c; --mid-soft:#36290f; --bad:#f08b82; --bad-soft:#3a1916;
   --scrim:rgba(0,0,0,.6); --shadow:none; color-scheme:dark}
+/* v5.14: Pergaminho, para descansar a vista: fundo bege no claro e marrom no escuro (as outras paletas só tingem o branco e o preto) */
+:root[data-paleta="pergaminho"]{
+  --bg:#f5eee1; --surface:#eee4d2; --surface-2:#e5d8c1; --ink:#3a2e23; --muted:#7a6957; --line:#dccdb4;
+  --accent-soft:#eddcc2; --ok-soft:#e1ecd6; --mid-soft:#f3e4c6; --bad-soft:#f3dcd4; --scrim:rgba(40,28,18,.45)}
+:root[data-paleta="pergaminho"][data-theme="dark"]{
+  --bg:#1d1611; --surface:#261d16; --surface-2:#30251c; --ink:#efe3d1; --muted:#b4a28b; --line:#41321f;
+  --accent-ink:#1d1611; --accent-soft:#3b2b1c; --ok-soft:#1f2d1c; --mid-soft:#3a2b12; --bad-soft:#3d1d17; --scrim:rgba(0,0,0,.6)}
+@media (prefers-color-scheme: dark){:root[data-paleta="pergaminho"]:not([data-theme="light"]){
+  --bg:#1d1611; --surface:#261d16; --surface-2:#30251c; --ink:#efe3d1; --muted:#b4a28b; --line:#41321f;
+  --accent-ink:#1d1611; --accent-soft:#3b2b1c; --ok-soft:#1f2d1c; --mid-soft:#3a2b12; --bad-soft:#3d1d17; --scrim:rgba(0,0,0,.6)}}
 
 *{box-sizing:border-box} [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -228,6 +260,10 @@ nav.idx{display:grid;gap:3px;align-content:start;font-size:14px;padding-right:6p
 .grp > summary::-webkit-details-marker{display:none}
 .grp > summary::after{content:"";width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;margin-right:2px}
 .grp[open] > summary::after{transform:rotate(45deg)}
+.grp.fechando > summary::after{transform:rotate(-45deg)}
+/* listas montadas de várias provas: nada que apague respostas das provas de origem; Revisão geral sem aba Revisão */
+body.virtual #tentZone, body.virtual .tent-hint, body.virtual .res-fim, body.virtual #hist{display:none!important}
+body.v-geral #tabC, body.v-geral #resultado [data-view="cad"]{display:none!important}
 .grp > summary:hover{background:var(--surface)}
 .grp-n{font:600 13.5px/1.35 var(--f-body);color:var(--ink)}
 /* ícone do bloco (tema) */
@@ -693,6 +729,7 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
         <div class="pal-pop cr-pop" id="crPop" role="dialog" aria-label="Cronômetro" hidden></div>
       </div>
       <button type="button" class="tgl" id="relBtn" aria-pressed="true"></button>
+      <button type="button" class="tgl" id="padraoBtn" hidden></button>
       <button type="button" class="tgl" id="tutBtn"></button>
     </div>
   </div>
@@ -727,7 +764,7 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
         <div class="sumgrid" id="sum"></div>
         <div class="row"><button class="btn primary" type="button" data-view="cad">Abrir a revisão</button>
           <span id="tentZone"><button class="btn" id="novaTent" type="button">Nova tentativa</button></span></div>
-        <p class="hint" style="margin:-14px 0 0">Nova tentativa guarda este resultado no histórico e recomeça a prova do zero; a revisão também recomeça.</p>
+        <p class="hint tent-hint" style="margin:-14px 0 0">Nova tentativa guarda este resultado no histórico e recomeça a prova do zero; a revisão também recomeça.</p>
         <div><h3>Desempenho por tema</h3><div class="tbl"><table class="byq" id="byt"></table></div></div>
         <div><h3>Desempenho por dificuldade</h3><div class="tbl"><table class="byq" id="byd"></table></div></div>
         <details class="fold"><summary>Pontuação por questão</summary><div class="tbl"><table class="byq" id="byq"></table></div></details>
@@ -738,7 +775,7 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
           <details class="fold"><summary>Questão por questão em cada tentativa</summary><div class="tbl"><table class="byq" id="histQ"></table></div></details>
           <div class="row" style="justify-content:flex-end"><span id="histZone"><button class="btn ghost" id="histDel" type="button">Apagar histórico</button></span></div>
         </div>
-        <div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:16px">
+        <div class="row res-fim" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:16px">
           <span class="hint">O progresso fica salvo neste navegador e é compartilhado entre as abas.</span>
           <span id="resetZone"><button class="btn ghost" id="resetAll" type="button">Apagar todas as respostas</button></span>
         </div>

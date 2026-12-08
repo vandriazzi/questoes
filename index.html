@@ -14,9 +14,24 @@
 /* Preferências globais (valem para todas as provas):
    qi:layout = "auto" | "mobile" | "desktop"  → visualização celular (m) × notebook (d)
    qi:tema   = "auto" | "claro"  | "escuro"   → tema claro ou escuro
-   qi:paleta = "oceano" | "floresta" | "lavanda" | "goiaba" | "nanquim" → paleta de cores */
+   qi:paleta = "oceano" | "floresta" | "lavanda" | "goiaba" | "nanquim" | "pergaminho" → paleta de cores
+   (também qi:relogio, qi:nav:m, qi:nav:d e qi:ordem). Esse é o padrão, escolhido nos Ajustes da página inicial do site.
+   v5.13: o que se muda dentro de uma prova vale só para ela (qi-pref:<id da prova>, fica no aparelho). */
+window.qiPrefId = function(){ var id = window.QI_PROVA_ID; if (!id) try { id = new URLSearchParams(location.search).get("p"); } catch(e){} return id || ""; };
+window.qiPrefsDaProva = function(){ var id = window.qiPrefId(), o = null; if (id) try { o = JSON.parse(localStorage.getItem("qi-pref:" + id) || "null"); } catch(e){} return o && typeof o === "object" ? o : {}; };
+window.qiPrefLer = function(k){
+  var o = window.qiPrefsDaProva(); if (o[k] != null) return String(o[k]);
+  try { return localStorage.getItem("qi:" + k); } catch(e){ return null; }
+};
+window.qiPrefGravar = function(k, v){
+  var id = window.qiPrefId();
+  try {
+    if (!id) return localStorage.setItem("qi:" + k, v);
+    var o = window.qiPrefsDaProva(); o[k] = v; localStorage.setItem("qi-pref:" + id, JSON.stringify(o));
+  } catch(e){}
+};
 window.qiLayout = function(){
-  var p = "auto"; try { p = localStorage.getItem("qi:layout") || "auto"; } catch(e){}
+  var p = window.qiPrefLer("layout") || "auto";
   var html = document.documentElement, meta = document.querySelector('meta[name="viewport"]');
   var small = (screen.width || 9999) < 1080;
   var want = (p === "desktop" && small) ? "width=1280" : "width=device-width, initial-scale=1, viewport-fit=cover";
@@ -27,7 +42,7 @@ window.qiLayout = function(){
   return p;
 };
 window.qiTema = function(){
-  var t = "auto"; try { t = localStorage.getItem("qi:tema") || "auto"; } catch(e){}
+  var t = window.qiPrefLer("tema") || "auto";
   var html = document.documentElement;
   if (t === "claro") html.setAttribute("data-theme", "light");
   else if (t === "escuro") html.setAttribute("data-theme", "dark");
@@ -36,8 +51,8 @@ window.qiTema = function(){
   return t;
 };
 window.qiPaleta = function(){
-  var p = "oceano"; try { p = localStorage.getItem("qi:paleta") || "oceano"; } catch(e){}
-  if (["oceano","floresta","lavanda","goiaba","nanquim"].indexOf(p) < 0) p = "oceano";
+  var p = window.qiPrefLer("paleta") || "oceano";
+  if (["oceano","floresta","lavanda","goiaba","nanquim","pergaminho"].indexOf(p) < 0) p = "oceano";
   document.documentElement.setAttribute("data-paleta", p);
   return p;
 };
@@ -49,6 +64,7 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
 :root[data-paleta="lavanda"]{--hue:#5a52a8; --hue-d:#b2a8f0; --t2:#7d4fa8; --t3:#6b3f7f; --t4:#7a6fc4}
 :root[data-paleta="goiaba"]{--hue:#b02f68; --hue-d:#f39abf; --t2:#c9575a; --t3:#9a4777; --t4:#c46a3c}
 :root[data-paleta="nanquim"]{--hue:#3d4552; --hue-d:#cbd2dc; --t2:#5a6472; --t3:#4b5873; --t4:#6e6862}
+:root[data-paleta="pergaminho"]{--hue:#8a5a2b; --hue-d:#d9a86a; --t2:#a0522d; --t3:#7a6a2f; --t4:#6b4f3a}
 /* tom de cada ícone de tema (--tn), legível no claro e no escuro */
 .tn1{--tn:var(--hue)} .tn2{--tn:var(--t2)} .tn3{--tn:var(--t3)} .tn4{--tn:var(--t4)}
 :root{
@@ -78,6 +94,16 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
   --accent:var(--hue-d); --accent-ink:#0b0d11; --accent-soft:color-mix(in srgb,var(--hue-d) 18%,#0f1216);
   --ok:#6fcf9c; --ok-soft:#143326; --mid:#e7b45c; --mid-soft:#36290f; --bad:#f08b82; --bad-soft:#3a1916;
   --scrim:rgba(0,0,0,.6); --shadow:none; color-scheme:dark}
+/* v5.14: Pergaminho, para descansar a vista: fundo bege no claro e marrom no escuro (as outras paletas só tingem o branco e o preto) */
+:root[data-paleta="pergaminho"]{
+  --bg:#f5eee1; --surface:#eee4d2; --surface-2:#e5d8c1; --ink:#3a2e23; --muted:#7a6957; --line:#dccdb4;
+  --accent-soft:#eddcc2; --ok-soft:#e1ecd6; --mid-soft:#f3e4c6; --bad-soft:#f3dcd4; --scrim:rgba(40,28,18,.45)}
+:root[data-paleta="pergaminho"][data-theme="dark"]{
+  --bg:#1d1611; --surface:#261d16; --surface-2:#30251c; --ink:#efe3d1; --muted:#b4a28b; --line:#41321f;
+  --accent-ink:#1d1611; --accent-soft:#3b2b1c; --ok-soft:#1f2d1c; --mid-soft:#3a2b12; --bad-soft:#3d1d17; --scrim:rgba(0,0,0,.6)}
+@media (prefers-color-scheme: dark){:root[data-paleta="pergaminho"]:not([data-theme="light"]){
+  --bg:#1d1611; --surface:#261d16; --surface-2:#30251c; --ink:#efe3d1; --muted:#b4a28b; --line:#41321f;
+  --accent-ink:#1d1611; --accent-soft:#3b2b1c; --ok-soft:#1f2d1c; --mid-soft:#3a2b12; --bad-soft:#3d1d17; --scrim:rgba(0,0,0,.6)}}
 *{box-sizing:border-box} [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 15.5px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
@@ -95,7 +121,8 @@ h1,h2{margin:0;letter-spacing:-.015em;line-height:1.25}
 .btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
 .btn svg{width:18px;height:18px;flex:none}
 .ico{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-@media (max-width:560px){ .btn .rot{display:none} .acoes .btn{padding:0 11px} }
+@media (max-width:560px){ .btn .rot{display:none} .acoes .btn{padding:0 11px} #btAjustes{display:none} }
+@media (min-width:561px){ #btAjustes2{display:none} }
 
 /* topo */
 .top{display:flex;align-items:center;gap:12px;margin-bottom:8px}
@@ -162,7 +189,7 @@ h1,h2{margin:0;letter-spacing:-.015em;line-height:1.25}
 .card:active{transform:scale(.985)}
 .card.destaque{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
 .card.pasta{min-height:0;align-items:center;padding-block:12px}
-.card.pasta .logo{grid-row:auto;background:var(--surface-2);color:var(--accent)}
+.card.pasta .logo{grid-row:auto;background:var(--pc,var(--surface-2));color:var(--pi,var(--accent))}
 .logo{grid-row:span 3;align-self:start;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--dc,var(--accent));color:#fff}
 .logo svg{width:25px;height:25px}
 .card .t{font-weight:650;font-size:15.5px;line-height:1.3}
@@ -201,6 +228,63 @@ dialog input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);
 .lista-acoes button:disabled{opacity:.45;cursor:default;background:transparent}
 .arvore{max-height:min(55vh,420px);overflow:auto}
 
+/* ajustes padrão */
+.aj{display:grid;gap:14px;margin:6px 0 4px}
+.aj-l{display:grid;gap:6px}
+.aj-l > span{font-size:12.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.seg{display:flex;flex-wrap:wrap;gap:4px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.seg button{flex:1 1 auto;border:0;background:transparent;color:var(--ink);border-radius:9px;min-height:38px;padding:0 10px;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.seg button:hover{background:var(--surface-2)}
+.seg button[aria-checked="true"]{background:var(--bg);color:var(--accent);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.sws{display:inline-flex}
+.sw{width:10px;height:14px;display:block}
+.sw:first-child{border-radius:4px 0 0 4px}.sw:last-child{border-radius:0 4px 4px 0}
+
+/* revisão geral */
+.card.geral .logo{background:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;min-height:36px;padding:0 13px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.chip svg{width:16px;height:16px}
+.dlg-sec{font-size:12.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+.marcar{display:grid;gap:0;max-height:min(40vh,340px);overflow:auto;margin:6px -4px 0;padding:0 4px}
+.marcar label{align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.marcar label:last-child{border-bottom:0}
+.marcar label .q-n{margin-left:auto;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+dialog .marcar input[type=checkbox], #dlgMos input[type=checkbox]{accent-color:var(--accent)}
+
+/* mosaico */
+#dlgMos{width:min(760px,calc(100vw - 24px));height:min(88vh,860px);padding:0;display:none;grid-template-rows:auto auto minmax(0,1fr) auto}
+#dlgMos[open]{display:grid}
+.mos-topo{padding:18px 20px 6px;display:grid;gap:10px}
+.mos-filtro{padding:8px 20px 10px;border-bottom:1px solid var(--line)}
+.mos-filtro input{width:100%;min-height:42px;border:1px solid var(--line);border-radius:var(--r);padding:0 12px;background:var(--surface);color:var(--ink)}
+.mos-lista{overflow:auto;padding:6px 20px 12px}
+.mos-pe{display:flex;align-items:center;gap:8px;padding:12px 20px;border-top:1px solid var(--line)}
+.mos-pe .n{margin-right:auto;color:var(--muted);font-size:14px}
+.mb{border-bottom:1px solid var(--line)}
+.mb > .mb-h{display:flex;align-items:center;gap:10px;padding:10px 0}
+.mb > .mb-h label{padding:0;flex:1;min-width:0;font-weight:600}
+.mb > .mb-h .q-n{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.mb > .mb-h button{border:0;background:transparent;color:var(--muted);width:36px;height:36px;border-radius:8px;display:grid;place-items:center}
+.mb > .mb-h button:hover{background:var(--surface)}
+.mb > .mb-h button svg{width:18px;height:18px;transition:transform .2s}
+.mb.aberto > .mb-h button svg{transform:rotate(180deg)}
+.mb-l{display:none;padding:0 0 8px 30px}
+.mb.aberto .mb-l{display:grid}
+.mb-l label{padding:7px 0;font-size:14px}
+.mb-l .pv{color:var(--muted)}
+.mb-p{font-size:13px;color:var(--accent);font-weight:600;margin:14px 0 0}
+
+/* busca de questões */
+.qres{display:grid;gap:3px;text-align:left;width:100%;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:12px 15px}
+.qres:hover{border-color:var(--accent)}
+.qres .t{font-weight:650;font-size:14.5px}
+.qres .m{font-size:13.5px;color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.qres mark{background:var(--accent-soft);color:var(--ink);border-radius:3px;padding:0 1px}
+.lista-acoes .bola{width:20px;height:20px;border-radius:50%;flex:none;border:1px solid var(--line)}
+
 /* aviso rápido */
 .aviso{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;z-index:30;
   background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:12px;font-size:14.5px;max-width:calc(100vw - 32px);
@@ -231,12 +315,14 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     <h1>Gabarito</h1>
     <label class="busca" id="busca" hidden>
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
-      <input type="search" id="buscaTxt" placeholder="Buscar" aria-label="Buscar provas e pastas" autocomplete="off" enterkeyhint="search">
+      <input type="search" id="buscaTxt" placeholder="Buscar questão ou lista" aria-label="Buscar questão ou lista" autocomplete="off" enterkeyhint="search">
       <button class="limpa" type="button" id="buscaLimpa" aria-label="Limpar busca" hidden><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </label>
     <div class="acoes" id="acoes" hidden>
       <button class="btn" type="button" id="btPasta" aria-label="Nova pasta"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10.5v5M9.5 13h5"/></svg><span class="rot">Nova pasta</span></button>
+      <button class="btn" type="button" id="btMosaico" aria-label="Novo mosaico"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 14v6M14 17h6"/></svg><span class="rot">Mosaico</span></button>
       <button class="btn" type="button" id="btImportar" aria-label="Importar prova"><svg class="ico" viewBox="0 0 24 24"><path d="M12 15V3M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span class="rot">Importar</span></button>
+      <button class="btn ghost" type="button" id="btAjustes" aria-label="Ajustes" title="Ajustes"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
       <div class="menu">
         <button class="btn ghost" type="button" id="btMenu" aria-haspopup="true" aria-expanded="false" aria-label="Conta e opções">
           <svg class="ico" viewBox="0 0 24 24" id="icoMenu"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button>
@@ -245,6 +331,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
           <button type="button" id="btEntrarG" hidden>Entrar com Google</button>
           <button type="button" id="btSinc" hidden>Sincronizar</button>
           <button type="button" id="btSair" hidden>Sair</button>
+          <button type="button" id="btAjustes2">Ajustes</button>
           <button type="button" id="btEsquecer">Esquecer senha</button>
         </div>
       </div>
@@ -268,9 +355,11 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   </section>
 
   <main id="principal" hidden>
+    <section class="secao" id="secGeral" hidden><div class="grade" id="gGeral"></div></section>
     <section class="secao" id="secCont" hidden><h2>Mais recentes</h2><div class="grade" id="gCont"></div></section>
     <section class="secao" id="secPastas" hidden><h2>Pastas</h2><div class="grade pastas" id="gPastas"></div></section>
     <section class="secao" id="secTodas"><h2 id="tTodas">Provas</h2><div class="grade" id="gTodas"></div></section>
+    <section class="secao" id="secQuest" hidden><h2 id="tQuest">Questões</h2><div class="grade" id="gQuest"></div></section>
     <div class="vazio" id="vazio" hidden><p id="vazioTxt"></p><div class="linha" id="vazioBts"></div></div>
     <button class="btn ghost ocultas-btn" type="button" id="btOcultas" hidden></button>
     <section class="secao" id="secOcultas" hidden><h2>Ocultas</h2><div class="grade" id="gOcultas"></div></section>
@@ -298,6 +387,33 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       <button class="btn primary" value="sim" type="submit" id="txOk">Salvar</button>
     </div>
   </form>
+</dialog>
+<dialog id="dlgGeral" aria-labelledby="gT">
+  <h2 id="gT">Revisão geral</h2>
+  <div class="chips" id="gTipos" role="group" aria-label="O que entra">
+    <button class="chip" type="button" data-tipo="err">Erradas</button>
+    <button class="chip" type="button" data-tipo="mar">Marcadas</button>
+    <button class="chip" type="button" data-tipo="parc">Parciais</button>
+  </div>
+  <div class="dlg-sec">Listas</div>
+  <div class="chips" id="gGrupos"></div>
+  <div class="marcar" id="gProvas"></div>
+  <div class="dlg-acoes"><button class="btn" type="button" data-fechar>Fechar</button><button class="btn primary" type="button" id="gIr">Revisar</button></div>
+</dialog>
+<dialog id="dlgMos" aria-labelledby="mosT">
+  <div class="mos-topo">
+    <h2 id="mosT">Novo mosaico</h2>
+    <input type="text" id="mosNome" maxlength="80" placeholder="Nome" aria-label="Nome do mosaico" autocomplete="off">
+    <div class="chips" id="mosProvas" role="group" aria-label="Listas"></div>
+  </div>
+  <div class="mos-filtro"><input type="search" id="mosFiltro" placeholder="Filtrar tema" aria-label="Filtrar tema" autocomplete="off"></div>
+  <div class="mos-lista" id="mosLista"></div>
+  <div class="mos-pe"><span class="n" id="mosN"></span><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn primary" type="button" id="mosOk">Salvar</button></div>
+</dialog>
+<dialog id="dlgAjustes" aria-labelledby="ajT">
+  <h2 id="ajT">Ajustes</h2>
+  <div class="aj" id="ajL"></div>
+  <div class="dlg-acoes"><button class="btn primary" type="button" data-fechar>Pronto</button></div>
 </dialog>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
@@ -342,6 +458,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     livro:       '<path d="M4 19.5V5a2 2 0 0 1 2-2h14v14.5H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/><path d="M8 7h8"/>'
   };
   const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
   const svgI = p => `<svg class="ico" viewBox="0 0 24 24">${p}</svg>`;
   const LOGO = '<svg viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="#14325c"/><path d="M69.6 26.5 A30.7 30.7 0 1 0 78.2 42.6 L61.9 42.6 L61.9 53.6 L66.8 53.6 A19.6 19.6 0 1 1 61.9 34.1 Z" fill="#fff"/><circle cx="48" cy="48" r="9.5" fill="#fff"/></svg>';
@@ -355,6 +472,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     lapis: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
     mover: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M10 13h6m-2.5-2.5L16 13l-2.5 2.5"/>',
     lixo: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    filtro: '<path d="M4 6h16M7 12h10M10 18h4"/>',
+    cor: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.9-.7-1.3-.7-2.2 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11.5" r="1.2"/><circle cx="10" cy="7.5" r="1.2"/><circle cx="14.5" cy="7.5" r="1.2"/>',
+    seta: '<path d="m6 9 6 6 6-6"/>',
     esconder: '<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a15 15 0 0 1-2.6 3.2M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6a8.6 8.6 0 0 0 3.9-.9"/>'
   };
   const NUVEM = window.QI_NUVEM;
@@ -373,17 +493,32 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   const descendentes = id => { const ps = QI.org.pastas(), r = new Set([id]); let mudou = true; while (mudou){ mudou = false; for (const p of ps) if (p.pai && r.has(p.pai) && !r.has(p.id)){ r.add(p.id); mudou = true; } } return r; };
 
   /* ---------- dados ---------- */
-  const todas = () => { const ids = new Set(doAparelho.map(e => e.id)); return [...doAparelho, ...publicadas.filter(e => !ids.has(e.id))]; };
+  const provasSo = () => { const ids = new Set(doAparelho.map(e => e.id)); return [...doAparelho, ...publicadas.filter(e => !ids.has(e.id))]; };
+  const mosaicosE = () => QI.mosaicos.lista().map(m => ({id: m.id, titulo: m.nome, mosaico: true, refs: m.refs, n: m.refs.length}));
+  const todas = () => [...provasSo(), ...mosaicosE()];
   const nomeDe = e => QI.org.nome(e.id, e.titulo);
-  function acha(id){ return doAparelho.find(e => e.id === id) || publicadas.find(e => e.id === id); }
+  function acha(id){ return todas().find(e => e.id === id); }
+  const lsJ = k => { try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch(e){ return {}; } };
+  const qtdQ = n => `${n} ${n === 1 ? "questão" : "questões"}`;
+  /* progresso de um mosaico: respostas da aba Questões das provas de origem */
+  function progressoMos(e){
+    const mapa = new Map(provasSo().map(x => [x.id, new Map(x.qs || [])])), cache = {};
+    let feitos = 0, pontos = 0, total = 0;
+    for (const [pid, qid] of e.refs){
+      const its = (mapa.get(pid) || new Map()).get(qid); if (!its) continue;
+      const S = cache[pid] ||= lsJ("qi:" + pid);
+      for (const i of its){ total++; const st = S[i] && S[i].status; if (st){ feitos++; pontos += st === "certa" ? 1 : st === "parcial" ? .5 : 0; } }
+    }
+    return {feitos, total, acerto: feitos ? pontos / feitos : null};
+  }
 
   /* ---------- cartões ---------- */
   function cartao(e, destaque, onde){
-    const D = e.disciplina || {}, cor = /^#[0-9a-f]{6}$/i.test(D.cor || "") ? D.cor : "";
-    const pr = QI.progresso(e.id, e.itens);
+    const D = e.mosaico ? {icone: "camadas"} : e.disciplina || {}, cor = /^#[0-9a-f]{6}$/i.test(D.cor || "") ? D.cor : "";
+    const pr = e.mosaico ? progressoMos(e) : QI.progresso(e.id, e.itens);
     const pct = pr.total ? Math.round(100 * pr.feitos / pr.total) : 0;
     const txt = !pr.feitos ? "" : `${pr.feitos}/${pr.total} · ${Math.round(100 * pr.acerto)}% de acerto`;
-    const meta = [e.origem, `${e.n} ${e.n === 1 ? "questão" : "questões"}`].filter(Boolean).join(" · ");
+    const meta = [e.mosaico ? "Mosaico" : e.origem, qtdQ(e.n)].filter(Boolean).join(" · ");
     const oculta = QI.ocultas.lista().includes(e.id), nome = nomeDe(e);
     return `<div class="card-w">
       <button class="card${destaque ? " destaque" : ""}${oculta ? " oculta" : ""}" type="button" data-abrir="${esc(e.id)}">
@@ -399,8 +534,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   }
   function cartaoPasta(p, lista){
     const dentro = descendentes(p.id), n = lista.filter(e => dentro.has(QI.org.pastaDe(e.id))).length;
+    const cor = /^#[0-9a-f]{6}$/i.test(p.cor || "") ? `--pc:${p.cor};--pi:#fff` : "";
     return `<div class="card-w">
-      <button class="card pasta" type="button" data-pasta="${esc(p.id)}">
+      <button class="card pasta" type="button" data-pasta="${esc(p.id)}" style="${cor}">
         <span class="logo" aria-hidden="true">${svgI(I.pasta)}</span>
         <span><span class="t">${esc(p.nome)}</span><br><span class="m">${n || ""}</span></span>
       </button>
@@ -408,12 +544,62 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     </div>`;
   }
 
+  /* ---------- revisão geral ---------- */
+  const listaGeral = () => provasSo().filter(e => !QI.ocultas.lista().includes(e.id));
+  const contaGeral = (f) => QI.geral.questoes(listaGeral(), f).reduce((a, x) => a + x.qids.length, 0);
+  function cartaoGeral(n){
+    return `<div class="card-w">
+      <button class="card geral" type="button" data-geral>
+        <span class="logo" aria-hidden="true">${svgI(BI.camadas)}</span>
+        <span class="t">Revisão geral</span>
+        <span class="m">${n ? qtdQ(n) : "Nada para revisar"}</span>
+      </button>
+      <button class="mais" type="button" data-geralopc aria-label="Filtros da revisão geral" title="Filtros">${svgI(I.filtro)}</button>
+    </div>`;
+  }
+  const origemDe = e => String(e.origem || "Outras").split(" · ")[0].replace(/\s+\d+$/, "").trim() || "Outras";
+  function pintaGeral(){
+    const f = QI.geral.ler(), L = listaGeral(), todosIds = L.map(e => e.id);
+    const sel = new Set(f.provas || todosIds);
+    $$("#gTipos [data-tipo]").forEach(b => b.setAttribute("aria-pressed", String(!!f[b.dataset.tipo])));
+    const grupos = [["Todas", todosIds, BI.camadas]];
+    [...new Set(L.map(origemDe))].sort((a, b) => a.localeCompare(b, "pt-BR")).forEach(o => grupos.push([o, L.filter(e => origemDe(e) === o).map(e => e.id)]));
+    QI.org.pastas().map(p => [caminhoTxt(p.id), p.id]).sort((a, b) => a[0].localeCompare(b[0], "pt-BR")).forEach(([nome, id]) => {
+      const d = descendentes(id), ids = L.filter(e => d.has(QI.org.pastaDe(e.id))).map(e => e.id);
+      if (ids.length) grupos.push([nome, ids, I.pasta]);
+    });
+    const igual = ids => ids.length === sel.size && ids.every(i => sel.has(i));
+    pintaGeral.grupos = grupos;
+    $("#gGrupos").innerHTML = grupos.map(([n, ids, ico], i) => `<button class="chip" type="button" data-grupo="${i}" aria-pressed="${igual(ids)}">${ico ? svgI(ico) : ""}${esc(n)}</button>`).join("");
+    const sem = Object.assign({}, f, {provas: null});
+    $("#gProvas").innerHTML = L.slice().sort((a, b) => nomeDe(a).localeCompare(nomeDe(b), "pt-BR")).map(e =>
+      `<label><input type="checkbox" data-gp="${esc(e.id)}"${sel.has(e.id) ? " checked" : ""}> <span>${esc(nomeDe(e))}</span><span class="q-n">${QI.geral.questoes([e], sem).reduce((a, x) => a + x.qids.length, 0) || ""}</span></label>`).join("");
+    const n = contaGeral(f);
+    $("#gIr").textContent = n ? `Revisar (${n})` : "Revisar"; $("#gIr").disabled = !n;
+  }
+  function abrirGeral(){ pintaGeral(); $("#dlgGeral").showModal(); }
+  $("#dlgGeral").addEventListener("click", ev => {
+    const d = ev.currentTarget, f = QI.geral.ler(), L = listaGeral();
+    if (ev.target === d || ev.target.closest("[data-fechar]")){ d.close(); desenhar(); return; }
+    if (ev.target.closest("#gIr")){ d.close(); location.href = "prova.html?p=_geral"; return; }
+    const t = ev.target.closest("[data-tipo]");
+    if (t){ f[t.dataset.tipo] = f[t.dataset.tipo] ? 0 : 1; QI.geral.gravar(f); pintaGeral(); return; }
+    const g = ev.target.closest("[data-grupo]");
+    if (g){ const ids = pintaGeral.grupos[+g.dataset.grupo][1]; f.provas = ids.length === L.length ? null : ids; QI.geral.gravar(f); pintaGeral(); }
+  });
+  $("#dlgGeral").addEventListener("change", ev => {
+    const c = ev.target.closest("[data-gp]"); if (!c) return;
+    const f = QI.geral.ler(), L = listaGeral(), sel = new Set(f.provas || L.map(e => e.id));
+    if (c.checked) sel.add(c.dataset.gp); else sel.delete(c.dataset.gp);
+    f.provas = sel.size === L.length ? null : [...sel]; QI.geral.gravar(f); pintaGeral();
+  });
+
   /* ---------- busca: sem diferença de acento nem de maiúscula; todas as palavras precisam aparecer ---------- */
   const sem = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   const combina = (texto, termo) => { const x = sem(texto); return termo.split(/\s+/).every(p => x.includes(p)); };
   const caminhoTxt = id => caminho(id).map(p => p.nome).join(" › ");
   function resultados(termo, visiveis){
-    $("#trilha").hidden = true; $("#secCont").hidden = true; $("#secOcultas").hidden = true; $("#btOcultas").hidden = true;
+    $("#trilha").hidden = true; $("#secCont").hidden = true; $("#secGeral").hidden = true; $("#secOcultas").hidden = true; $("#btOcultas").hidden = true;
     const pastas = QI.org.pastas().filter(p => combina(p.nome, termo)).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
     const provas = visiveis.filter(e => combina(nomeDe(e) + " " + (e.titulo || "") + " " + (e.origem || ""), termo))
       .sort((a, b) => nomeDe(a).localeCompare(nomeDe(b), "pt-BR"));
@@ -422,11 +608,44 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     $("#secTodas").hidden = !provas.length;
     $("#tTodas").textContent = "Provas";
     $("#gTodas").innerHTML = provas.map(e => cartao(e, false, QI.org.pastaDe(e.id) ? caminhoTxt(QI.org.pastaDe(e.id)) : "")).join("");
-    const vazio = !pastas.length && !provas.length;
+    const nq = buscaQuestoes(termo);
+    const vazio = !pastas.length && !provas.length && !nq;
     $("#vazio").hidden = !vazio;
     if (vazio){ $("#vazioTxt").textContent = "Nada encontrado"; $("#vazioBts").innerHTML = ""; }
     $("#principal").hidden = false; $("#acoes").hidden = false; $("#busca").hidden = false;
     desenhar.antes = undefined;   /* ao limpar a busca, a lista entra de novo com animação */
+  }
+  /* questões: índice com o texto de todas as provas, montado na primeira busca e guardado no aparelho */
+  let indice = null, indiceP = null;
+  function garanteIndice(){
+    if (indice || indiceP) return;
+    indiceP = QI.indiceBusca(provasSo(), chave).then(r => { indice = r; indiceP = null; if (sem($("#buscaTxt").value)) desenhar(); }).catch(() => { indiceP = null; });
+  }
+  function destaque(txt, palavras){
+    const n = QI.semAcento(txt), marcas = [];
+    for (const w of palavras){ let i = n.indexOf(w); while (i >= 0){ marcas.push([i, i + w.length]); i = n.indexOf(w, i + w.length); } }
+    marcas.sort((a, b) => a[0] - b[0]);
+    let out = "", pos = 0;
+    for (const [a, b] of marcas){ if (a < pos) continue; out += esc(txt.slice(pos, a)) + "<mark>" + esc(txt.slice(a, b)) + "</mark>"; pos = b; }
+    return out + esc(txt.slice(pos));
+  }
+  function buscaQuestoes(termo){
+    const sec = $("#secQuest"), g = $("#gQuest");
+    if (termo.length < 3){ sec.hidden = true; return 0; }
+    if (!indice){ garanteIndice(); sec.hidden = false; $("#tQuest").textContent = "Questões"; g.innerHTML = '<p class="m">…</p>'; return 1; }
+    const pal = termo.split(/\s+/).filter(Boolean), ocultas = QI.ocultas.lista(), achadas = [];
+    for (const reg of indice){
+      const e = acha(reg.id); if (!e || ocultas.includes(e.id)) continue;
+      for (const q of reg.qs) if (pal.every(w => q.txt.includes(w))) achadas.push({e, q});
+    }
+    sec.hidden = !achadas.length;
+    $("#tQuest").textContent = achadas.length > 40 ? "Questões (40 de " + achadas.length + ")" : "Questões";
+    g.innerHTML = achadas.slice(0, 40).map(({e, q}) => {
+      const n = QI.semAcento(q.prev), i = Math.max(0, ...pal.map(w => n.indexOf(w)).filter(x => x >= 0).slice(0, 1).map(x => x - 50));
+      const trecho = (i ? "…" : "") + q.prev.slice(i, i + 220);
+      return `<button class="qres" type="button" data-irq="${esc(e.id)}" data-q="${esc(q.q)}"><span class="t">${esc(nomeDe(e))} · Q${esc(q.n)}</span><span class="m">${destaque(trecho, pal)}</span></button>`;
+    }).join("");
+    return achadas.length;
   }
   {
     const bx = $("#buscaTxt");
@@ -464,6 +683,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     } else tr.hidden = true;
 
     /* recentes: só no início, as 5 abertas por último (de qualquer pasta); a primeira em destaque */
+    $("#secQuest").hidden = true;
+    $("#secGeral").hidden = !!aqui || !provasSo().length;
+    if (!aqui) $("#gGeral").innerHTML = cartaoGeral(contaGeral());
     const recentes = !aqui ? ordenar(visiveis.filter(e => rec.includes(e.id))).slice(0, 5) : [];
     const cont = recentes[0] || null, ehRecente = new Set(recentes);
     $("#secCont").hidden = !recentes.length;
@@ -504,7 +726,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     try {
       doAparelho = (await QI.importadas.listar()).map(r => ({
         id: r.prova.id, titulo: r.prova.titulo, disciplina: r.prova.disciplina, origem: r.prova.origem,
-        n: r.prova.questoes.length, itens: QI.itensDe(r.prova), importada: true}));
+        n: r.prova.questoes.length, itens: QI.itensDe(r.prova), qs: QI.qsDe(r.prova), importadaEm: r.importadaEm, importada: true}));
+      indice = null;
     } catch(e){ doAparelho = []; }
   }
 
@@ -599,7 +822,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function acoes(titulo, itens){
     const d = $("#dlgAcoes");
     $("#acT").textContent = titulo;
-    $("#acL").innerHTML = itens.map((it, i) => `<button type="button" data-i="${i}"${it.perigo ? ' class="perigo"' : ""}${it.atual ? ' aria-current="true"' : ""}${it.desligado ? " disabled" : ""} style="${it.nivel ? "padding-left:" + (12 + 20 * it.nivel) + "px" : ""}">${svgI(it.ico || "")}${esc(it.txt)}</button>`).join("");
+    $("#acL").innerHTML = itens.map((it, i) => `<button type="button" data-i="${i}"${it.perigo ? ' class="perigo"' : ""}${it.atual ? ' aria-current="true"' : ""}${it.desligado ? " disabled" : ""} style="${it.nivel ? "padding-left:" + (12 + 20 * it.nivel) + "px" : ""}">${it.cor !== undefined ? `<span class="bola" style="background:${it.cor || "transparent"}"></span>` : svgI(it.ico || "")}${esc(it.txt)}</button>`).join("");
     $("#acL").classList.toggle("arvore", itens.length > 7);
     $("#acL").onclick = ev => { const b = ev.target.closest("[data-i]"); if (!b || b.disabled) return; d.close(); itens[+b.dataset.i].fazer(); };
     d.querySelector("[data-fechar]").onclick = () => d.close();
@@ -636,6 +859,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* ---------- opções da prova ---------- */
   function opcoesProva(id){
     const e = acha(id); if (!e) return;
+    if (e.mosaico) return opcoesMosaico(e);
     const nome = nomeDe(e), renomeada = nome !== e.titulo;
     const itens = [
       {txt: "Renomear", ico: I.lapis, fazer: async () => {
@@ -669,7 +893,112 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     d.returnValue = ""; d.showModal();
   }
 
+  /* ---------- mosaicos ---------- */
+  function opcoesMosaico(e){
+    const m = QI.mosaicos.ler(e.id); if (!m) return;
+    acoes(m.nome, [
+      {txt: "Renomear", ico: I.lapis, fazer: async () => { const n = await pedirTexto("Renomear", m.nome); if (n){ QI.mosaicos.gravar(m.id, n, m.refs); desenhar(); } }},
+      {txt: "Editar", ico: BI.camadas, fazer: () => abrirMosaico(m.id)},
+      {txt: "Mover", ico: I.mover, fazer: () => escolherPasta("Mover para", QI.org.pastaDe(m.id), new Set(), destino => { QI.org.mover(m.id, destino); desenhar(); aviso("Movido"); })},
+      {txt: "Excluir", ico: I.lixo, perigo: true, fazer: () => {
+        if (!confirm(`Excluir o mosaico “${m.nome}”?`)) return;   /* as respostas ficam nas provas de origem */
+        QI.mosaicos.apagar(m.id); QI.apagarResultados(m.id); QI.recentes.tirar(m.id); desenhar(); aviso("Excluído");
+      }}
+    ]);
+  }
+  /* montar: escolher listas → filtrar por tema → marcar questões (ou o tema inteiro) → nome */
+  const SEPT = /\s+[—–]\s+/;
+  const blocoQ = q => (q.bloco || String(q.tema || "").split(SEPT)[0] || "Geral").trim();
+  const subQ = q => { const t = String(q.tema || ""), b = blocoQ(q), pts = t.split(SEPT); return pts.length > 1 && pts[0].trim() === b ? pts.slice(1).join(" — ") : t === b ? "" : t; };
+  const txtQ = h => { const d = document.createElement("div"); d.innerHTML = String(h || "").replace(/<(svg|style|script)[\s\S]*?<\/\1>/gi, " "); return d.textContent.replace(/\s+/g, " ").trim(); };
+  let mos = null;
+  const refK = (pid, qid) => pid + "|" + qid;
+  async function abrirMosaico(id){
+    const m = id ? QI.mosaicos.ler(id) : null;
+    mos = {id: m ? m.id : null, sel: new Set((m ? m.refs : []).map(r => refK(r[0], r[1]))), provas: m ? [...new Set(m.refs.map(r => r[0]))] : [], P: new Map(), abertos: new Set()};
+    $("#mosT").textContent = m ? "Editar mosaico" : "Novo mosaico";
+    $("#mosNome").value = m ? m.nome : ""; $("#mosFiltro").value = "";
+    pintaMos(); $("#dlgMos").showModal();
+    if (!m) $("#mosNome").focus();
+    for (const pid of mos.provas) await carregaMos(pid);
+  }
+  async function carregaMos(pid){
+    if (mos.P.has(pid)) return;
+    mos.P.set(pid, null); pintaMos();
+    try { mos.P.set(pid, await QI.provaInteira(pid, chave)); } catch(e){ mos.P.delete(pid); aviso("Sem conexão"); }
+    pintaMos();
+  }
+  function pintaMos(){
+    if (!mos) return;
+    const L = provasSo().filter(e => !QI.ocultas.lista().includes(e.id) || mos.provas.includes(e.id)).sort((a, b) => nomeDe(a).localeCompare(nomeDe(b), "pt-BR"));
+    $("#mosProvas").innerHTML = L.map(e => `<button class="chip" type="button" data-mp="${esc(e.id)}" aria-pressed="${mos.provas.includes(e.id)}">${esc(nomeDe(e))}</button>`).join("");
+    const f = sem($("#mosFiltro").value), varias = mos.provas.length > 1;
+    let html = "";
+    for (const pid of mos.provas){
+      const P = mos.P.get(pid), e = acha(pid);
+      if (varias) html += `<p class="mb-p">${esc(e ? nomeDe(e) : pid)}</p>`;
+      if (!P){ html += '<p class="m">…</p>'; continue; }
+      const blocos = new Map();
+      for (const q of P.questoes){
+        const b = blocoQ(q); if (f && !combina(b + " " + (q.tema || ""), f)) continue;
+        if (!blocos.has(b)) blocos.set(b, []); blocos.get(b).push(q);
+      }
+      for (const [b, qs] of blocos){
+        const k = pid + "|" + b, n = qs.filter(q => mos.sel.has(refK(pid, q.id))).length;
+        html += `<div class="mb${mos.abertos.has(k) ? " aberto" : ""}"><div class="mb-h">
+          <label><input type="checkbox" data-bx="${esc(k)}"${n === qs.length ? " checked" : ""} data-parcial="${n && n < qs.length ? 1 : ""}"> <span>${esc(b)}</span></label>
+          <span class="q-n">${n ? n + "/" : ""}${qs.length}</span>
+          <button type="button" data-bt="${esc(k)}" aria-label="Questões de ${esc(b)}" aria-expanded="${mos.abertos.has(k)}">${svgI(I.seta)}</button></div>
+          <div class="mb-l">${mos.abertos.has(k) ? qs.map(q => `<label><input type="checkbox" data-qx="${esc(refK(pid, q.id))}"${mos.sel.has(refK(pid, q.id)) ? " checked" : ""}> <span>Q${esc(q.numero)}${subQ(q) ? " · " + esc(subQ(q)) : ""} <span class="pv">· ${esc(txtQ(q.enunciado).slice(0, 90))}</span></span></label>`).join("") : ""}</div></div>`;
+      }
+      if (!blocos.size && f) html += '<p class="m">—</p>';
+    }
+    const lista = $("#mosLista"), y = lista.scrollTop;
+    lista.innerHTML = html; lista.scrollTop = y;
+    lista.querySelectorAll('[data-parcial="1"]').forEach(c => c.indeterminate = true);
+    $("#mosN").textContent = qtdQ(mos.sel.size);
+    $("#mosOk").disabled = !mos.sel.size;
+  }
+  $("#dlgMos").addEventListener("click", async ev => {
+    const d = ev.currentTarget;
+    if (ev.target.closest("[data-fechar]")){ d.close(); mos = null; return; }
+    const c = ev.target.closest("[data-mp]");
+    if (c){
+      const pid = c.dataset.mp;
+      if (mos.provas.includes(pid)){ mos.provas = mos.provas.filter(x => x !== pid); for (const k of [...mos.sel]) if (k.startsWith(pid + "|")) mos.sel.delete(k); pintaMos(); }
+      else { mos.provas.push(pid); await carregaMos(pid); }
+      return;
+    }
+    const bt = ev.target.closest("[data-bt]");
+    if (bt){ const k = bt.dataset.bt; if (mos.abertos.has(k)) mos.abertos.delete(k); else mos.abertos.add(k); pintaMos(); return; }
+    if (ev.target.closest("#mosOk")){
+      const nome = $("#mosNome").value.trim();
+      if (!nome){ tremer($("#mosNome")); $("#mosNome").focus(); return; }
+      const refs = [];
+      for (const pid of mos.provas){ const P = mos.P.get(pid); if (P) for (const q of P.questoes) if (mos.sel.has(refK(pid, q.id))) refs.push([pid, q.id]); }
+      const novo = !mos.id, id = QI.mosaicos.gravar(mos.id, nome, refs);
+      if (novo && atual()) QI.org.mover(id, atual());
+      d.close(); mos = null; desenhar(); aviso(novo ? "Mosaico criado" : "Mosaico salvo");
+    }
+  });
+  $("#dlgMos").addEventListener("change", ev => {
+    const bx = ev.target.closest("[data-bx]"), qx = ev.target.closest("[data-qx]");
+    if (qx){ if (qx.checked) mos.sel.add(qx.dataset.qx); else mos.sel.delete(qx.dataset.qx); pintaMos(); return; }
+    if (!bx) return;
+    const [pid, ...r] = bx.dataset.bx.split("|"), b = r.join("|"), P = mos.P.get(pid), f = sem($("#mosFiltro").value);
+    if (!P) return;
+    for (const q of P.questoes) if (blocoQ(q) === b && (!f || combina(b + " " + (q.tema || ""), f))){
+      if (bx.checked) mos.sel.add(refK(pid, q.id)); else mos.sel.delete(refK(pid, q.id));
+    }
+    pintaMos();
+  });
+  $("#mosFiltro").addEventListener("input", () => pintaMos());
+  $("#dlgMos").addEventListener("cancel", () => { mos = null; });
+  $("#btMosaico").onclick = () => abrirMosaico(null);
+
   /* ---------- opções da pasta ---------- */
+  const CORES_PASTA = [["Sem cor", ""], ["Azul", "#1c5fa8"], ["Turquesa", "#0e8a9c"], ["Verde", "#2f7d4f"], ["Oliva", "#6f7f2a"], ["Âmbar", "#b7791f"],
+    ["Laranja", "#c46a3c"], ["Vermelho", "#b3261e"], ["Rosa", "#b02f68"], ["Roxo", "#5a52a8"], ["Ameixa", "#6b3f7f"], ["Grafite", "#4b5563"]];
   function opcoesPasta(id){
     const p = QI.org.pastas().find(x => x.id === id); if (!p) return;
     acoes(p.nome, [
@@ -677,6 +1006,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       {txt: "Mover", ico: I.mover, fazer: () => escolherPasta("Mover para", p.pai, descendentes(id), destino => {
         QI.org.moverPasta(id, destino); desenhar(); aviso("Movida");
       })},
+      {txt: "Cor", ico: I.cor, fazer: () => acoes("Cor", CORES_PASTA.map(([nome, cor]) => ({txt: nome, cor, atual: (p.cor || "") === cor,
+        fazer: () => { QI.org.corPasta(id, cor); desenhar(); }})))},
       {txt: "Excluir", ico: I.lixo, perigo: true, fazer: () => {
         if (!confirm(`Excluir a pasta “${p.nome}”?`)) return;   /* o conteúdo sobe um nível; nenhuma prova é apagada */
         if (atual() && descendentes(id).has(atual())) irPara(p.pai);
@@ -775,6 +1106,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* ---------- cliques ---------- */
   document.addEventListener("click", ev => {
     const t = ev.target;
+    if (t.closest("[data-geralopc]")){ abrirGeral(); return; }
+    if (t.closest("[data-geral]")){ if (contaGeral()) location.href = "prova.html?p=_geral"; else abrirGeral(); return; }
+    const iq = t.closest("[data-irq]"); if (iq){ location.href = "prova.html?p=" + encodeURIComponent(iq.dataset.irq) + "&q=" + encodeURIComponent(iq.dataset.q); return; }
     const a = t.closest("[data-abrir]"); if (a){ location.href = "prova.html?p=" + encodeURIComponent(a.dataset.abrir); return; }
     const p = t.closest("[data-pasta]"); if (p){ irPara(p.dataset.pasta); return; }
     const ir = t.closest("[data-ir]"); if (ir){ irPara(ir.dataset.ir || null); return; }
@@ -813,6 +1147,34 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     await carregarImportadas(); if (chave || doAparelho.length) desenhar();
     if (erros.length) alert("Não importadas:\n\n" + erros.join("\n"));
     if (nomes.length) aviso(nomes.length === 1 ? "Importada" : `${nomes.length} importadas`);
+  });
+
+  /* ---------- ajustes padrão (valem para todas as provas; cada prova pode mudar os seus) ---------- */
+  const AJ = [
+    ["layout", "Tela", "auto", [["auto","Auto"],["desktop","Notebook"],["mobile","Celular"]]],
+    ["tema", "Tema", "auto", [["auto","Auto"],["claro","Claro"],["escuro","Escuro"]]],
+    ["paleta", "Cores", "oceano", [["oceano","Oceano",["#1c5fa8","#3a3f95","#0e8a9c","#2b3a5c"]],["floresta","Floresta",["#2f7468","#2b8aa0","#55803a","#6f7f2a"]],
+      ["lavanda","Lavanda",["#5a52a8","#7d4fa8","#6b3f7f","#7a6fc4"]],["goiaba","Goiaba",["#b02f68","#c9575a","#9a4777","#c46a3c"]],["nanquim","Nanquim",["#3d4552","#5a6472","#4b5873","#6e6862"]],["pergaminho","Pergaminho",["#8a5a2b","#a0522d","#7a6a2f","#6b4f3a"]]]],
+    ["ordem", "Ordem", "original", [["original","Original"],["tema","Por tema"],["aleatoria","Aleatória"]]],
+    ["nav:d", "Navegação no notebook", "rolagem", [["uma","Uma por vez"],["rolagem","Rolagem"]]],
+    ["nav:m", "Navegação no celular", "dedo", [["dedo","Deslizar"],["uma","Uma por vez"],["rolagem","Rolagem"]]],
+    ["relogio", "Relógio", "1", [["1","Visível"],["0","Oculto"]]]
+  ];
+  const ajLer = (k, padrao) => { try { return localStorage.getItem("qi:" + k) || padrao; } catch(e){ return padrao; } };
+  function pintaAjustes(){
+    $("#ajL").innerHTML = AJ.map(([k, rot, padrao, ops]) => { const v = ajLer(k, padrao);
+      return `<div class="aj-l"><span>${rot}</span><div class="seg" role="radiogroup" aria-label="${esc(rot)}">${ops.map(([o, n, cs]) =>
+        `<button type="button" role="radio" aria-checked="${o === v}" data-aj="${k}" data-v="${o}">${cs ? `<span class="sws">${cs.map(c => `<span class="sw" style="background:${c}"></span>`).join("")}</span>` : ""}${n}</button>`).join("")}</div></div>`; }).join("");
+  }
+  $("#btAjustes2").onclick = () => $("#btAjustes").onclick();
+  $("#btAjustes").onclick = () => { fecharMenu(); pintaAjustes(); $("#dlgAjustes").showModal(); };
+  $("#dlgAjustes").addEventListener("click", ev => {
+    const d = ev.currentTarget;
+    if (ev.target === d || ev.target.closest("[data-fechar]")) return d.close();
+    const b = ev.target.closest("[data-aj]"); if (!b) return;
+    try { localStorage.setItem("qi:" + b.dataset.aj, b.dataset.v); } catch(e){}
+    window.qiLayout(); window.qiTema(); window.qiPaleta(); pintaAjustes();
+    const n = $(`[data-aj="${b.dataset.aj}"][data-v="${b.dataset.v}"]`); if (n) n.focus();
   });
 
   /* ---------- menu ---------- */

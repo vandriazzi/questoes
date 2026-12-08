@@ -70,16 +70,18 @@
   let dbP = null;
   function db(){
     return dbP ||= new Promise((ok, erro) => {
-      const r = indexedDB.open("qi-site", 1);
-      r.onupgradeneeded = () => r.result.createObjectStore("provas", {keyPath:"id"});
+      const r = indexedDB.open("qi-site", 2);
+      r.onupgradeneeded = () => { const d = r.result;
+        if (!d.objectStoreNames.contains("provas")) d.createObjectStore("provas", {keyPath:"id"});
+        if (!d.objectStoreNames.contains("indice")) d.createObjectStore("indice", {keyPath:"id"}); };
       r.onsuccess = () => ok(r.result);
       r.onerror = () => erro(r.error);
     });
   }
-  async function tx(modo, fn){
+  async function tx(modo, fn, loja = "provas"){
     const d = await db();
     return new Promise((ok, erro) => {
-      const t = d.transaction("provas", modo), r = fn(t.objectStore("provas"));
+      const t = d.transaction(loja, modo), r = fn(t.objectStore(loja));
       t.oncomplete = () => ok(r ? r.result : undefined);
       t.onerror = () => erro(t.error);
     });
@@ -154,7 +156,7 @@
     /* pastas válidas; pai que sumiu ou que forma um ciclo vira "sem pai" */
     pastas(){
       const o = org.ler(), m = new Map();
-      for (const k in o) if (k.startsWith("p:") && o[k] && o[k].nome) m.set(k.slice(2), {id: k.slice(2), nome: String(o[k].nome), pai: o[k].pai || null});
+      for (const k in o) if (k.startsWith("p:") && o[k] && o[k].nome) m.set(k.slice(2), {id: k.slice(2), nome: String(o[k].nome), pai: o[k].pai || null, cor: o[k].cor || ""});
       for (const p of m.values()){
         const vistos = new Set([p.id]); let q = p.pai;
         while (q){ if (!m.has(q) || vistos.has(q)){ p.pai = null; break; } vistos.add(q); q = m.get(q).pai; }
@@ -167,6 +169,7 @@
     mover: (id, pasta) => org.mudar(o => { if (pasta) o["o:" + id] = pasta; else delete o["o:" + id]; }),
     criarPasta(nome, pai){ const id = novoId(); org.mudar(o => o["p:" + id] = {nome, pai: pai || null}); return id; },
     renomearPasta: (id, nome) => org.mudar(o => { if (o["p:" + id]) o["p:" + id] = Object.assign({}, o["p:" + id], {nome}); }),
+    corPasta: (id, cor) => org.mudar(o => { if (o["p:" + id]){ const p = Object.assign({}, o["p:" + id]); if (cor) p.cor = cor; else delete p.cor; o["p:" + id] = p; } }),
     moverPasta: (id, pai) => org.mudar(o => { if (o["p:" + id]) o["p:" + id] = Object.assign({}, o["p:" + id], {pai: pai || null}); }),
     /* apagar pasta: o que estava dentro sobe um nível */
     apagarPasta(id){
@@ -182,10 +185,152 @@
     esquecerProva: id => org.mudar(o => { delete o["o:" + id]; delete o["n:" + id]; })
   };
 
+  /* ---------- prova inteira (importada neste aparelho ou publicada, destrancada) ---------- */
+  let catP = null;
+  const catalogoCache = chave => catP ||= catalogo(chave).catch(e => { catP = null; throw e; });
+  async function provaInteira(id, chave){
+    const imp = await importadas.ler(id);
+    if (imp) return imp.prova;
+    if (!chave) return null;
+    const e = (await catalogoCache(chave)).find(x => x.id === id);
+    return e ? JSON.parse(await lerBin(e.arquivo, chave)) : null;
+  }
+  /* questões e itens de uma prova: [[idDaQuestão, [ids dos itens]], …] */
+  const qsDe = P => P.questoes.map(q => [q.id, q.itens.map(i => i.id)]);
+
+  /* ---------- situação de cada questão: vale a resposta mais recente (Questões, Revisão ou última tentativa) ----------
+     A hora de cada resposta vem do registro da sincronização (qi-sync:meta). Uma resposta em Questões ou na Revisão
+     é sempre mais nova que a última tentativa guardada (Nova tentativa apaga as duas). Empate: vale a da Revisão. */
+  function situacao(id, qs){
+    const S = lsLer("qi:" + id, {}) || {}, R = lsLer("qi:" + id + ":revisao", {}) || {};
+    const meta = lsLer("qi-sync:meta", {}) || {};
+    const mS = (meta["qi:" + id] || {}).sub || {}, mR = (meta["qi:" + id + ":revisao"] || {}).sub || {};
+    const H = lsLer("qi:" + id + ":tentativas", []), ult = Array.isArray(H) && H.length ? (H[H.length - 1].its || {}) : {};
+    const st = i => { const a = S[i] && S[i].status, b = R[i] && R[i].status;
+      if (a && b) return (mS[i] || 0) > (mR[i] || 0) ? a : b;
+      return b || a || ult[i] || ""; };
+    const m = S.__m || {};
+    return (qs || []).map(([q, its]) => ({q, marcada: !!m[q], st: its.map(st)}));
+  }
+  /* Revisão geral: o que entra (erradas, marcadas, parciais) e de quais provas (null = todas) */
+  const LS_GERAL = "qi-site:geral";
+  const geral = {
+    ler: () => Object.assign({err: 1, mar: 1, parc: 0, provas: null}, lsLer(LS_GERAL, {}) || {}),
+    gravar: o => lsGravar(LS_GERAL, o),
+    entra: (x, f) => (f.mar && x.marcada) || x.st.some(s => (f.err && s === "errada") || (f.parc && s === "parcial")),
+    /* questões que entram, prova a prova: [{id, qids}] */
+    questoes(lista, f = geral.ler()){
+      const ok = f.provas ? new Set(f.provas) : null;
+      return lista.filter(e => e.qs && (!ok || ok.has(e.id)))
+        .map(e => ({id: e.id, qids: situacao(e.id, e.qs).filter(x => geral.entra(x, f)).map(x => x.q)}))
+        .filter(x => x.qids.length);
+    }
+  };
+
+  /* ---------- prova montada de várias (Revisão geral, mosaicos) ----------
+     As questões são copiadas com ids novos (p<n>_<id>); as respostas e marcas ficam na prova de origem:
+     - Revisão geral: o que se responde vai para a Revisão da prova de origem (qi:<id>:revisao); não há aba Revisão aqui.
+     - Mosaico: aba Questões ↔ Questões da origem, aba Revisão ↔ Revisão da origem.
+     - Marcas: sempre as da prova de origem (S.__m). */
+  function montarVirtual({id, titulo, disciplina, tipo, partes}){
+    const Q = [], mapaI = {}, mapaQ = {}, chaves = new Set(), icones = {};
+    const SEP = /\s+[—–]\s+/;
+    partes.forEach((pt, k) => {
+      const pref = "p" + k + "_", byId = new Map(pt.P.questoes.map(q => [q.id, q]));
+      for (const qid of pt.qids){
+        const q0 = byId.get(qid); if (!q0) continue;
+        const q = JSON.parse(JSON.stringify(q0)), n = Q.length + 1, velho = String(q.numero);
+        q.bloco = pt.bloco || q.bloco || String(q.tema || "").split(SEP)[0] || "Geral";
+        q.id = pref + q0.id; q.numero = n;
+        q.itens.forEach(it => {
+          mapaI[pref + it.id] = [pt.P.id, it.id]; it.id = pref + it.id;
+          if (q.itens.length === 1) it.rotulo = String(n);
+          else if (it.rotulo && String(it.rotulo).startsWith(velho)) it.rotulo = n + String(it.rotulo).slice(velho.length);
+        });
+        mapaQ[q.id] = [pt.P.id, qid];
+        Q.push(q);
+      }
+      if (pt.bloco){ if (pt.P.disciplina && pt.P.disciplina.icone) icones[pt.bloco] = pt.P.disciplina.icone; }
+      else Object.assign(icones, pt.P.icones || {});
+      chaves.add("qi:" + pt.P.id); chaves.add("qi:" + pt.P.id + ":revisao");
+    });
+    const ehGeral = tipo === "geral";
+    const armazem = {
+      chaves,
+      ler(qual){
+        const o = {}, cache = {}, L = k => cache[k] ||= (lsLer(k, {}) || {});
+        if (qual === "R" && ehGeral) return o;
+        for (const [v, [p, i]] of Object.entries(mapaI)){
+          const src = L("qi:" + p + (qual === "R" || ehGeral ? ":revisao" : ""));
+          if (src[i]) o[v] = src[i];
+          if (qual === "R" && src.__fora && src.__fora[i]) (o.__fora ||= {})[v] = 1;
+        }
+        if (qual === "S") for (const [v, [p, q]] of Object.entries(mapaQ)){ const s = L("qi:" + p); if (s.__m && s.__m[q]) (o.__m ||= {})[v] = 1; }
+        return o;
+      },
+      gravar(S, R){
+        const cache = {}, mud = new Set(), L = k => cache[k] ||= (lsLer(k, {}) || {});
+        const poe = (k, i, val) => {
+          const d = L(k), vazio = !val || !Object.keys(val).length;
+          if (vazio && !(i in d)) return;
+          if (JSON.stringify(d[i]) === JSON.stringify(val || {})) return;
+          d[i] = val || {}; mud.add(k);
+        };
+        const liga = (k, campo, i, on) => { const d = L(k), tinha = !!(d[campo] && d[campo][i]); if (on === tinha) return;
+          d[campo] ||= {}; if (on) d[campo][i] = 1; else delete d[campo][i]; mud.add(k); };
+        for (const [v, [p, i]] of Object.entries(mapaI)){
+          if (v in S) poe("qi:" + p + (ehGeral ? ":revisao" : ""), i, S[v]);
+          if (!ehGeral){ if (v in R) poe("qi:" + p + ":revisao", i, R[v]); liga("qi:" + p + ":revisao", "__fora", i, !!(R.__fora && R.__fora[v])); }
+        }
+        for (const [v, [p, q]] of Object.entries(mapaQ)) liga("qi:" + p, "__m", q, !!(S.__m && S.__m[v]));
+        mud.forEach(k => lsGravar(k, cache[k]));
+      }
+    };
+    return {prova: {id, titulo, disciplina, ordem: "original", virtual: tipo, icones, questoes: Q}, armazem};
+  }
+
+  /* ---------- mosaicos: listas montadas com questões de outras (só referências: prova + questão) ----------
+     Ficam em qi-site:org como "m:<id>" → {nome, refs: [[prova, questão], …]}, e sincronizam com as pastas. */
+  const mosaicos = {
+    lista(){ const o = org.ler(); return Object.keys(o).filter(k => k.startsWith("m:") && o[k] && Array.isArray(o[k].refs))
+      .map(k => ({id: k.slice(2), nome: String(o[k].nome || "Mosaico"), refs: o[k].refs})); },
+    ler: id => mosaicos.lista().find(m => m.id === id) || null,
+    gravar(id, nome, refs){ id ||= "mos-" + novoId(); org.mudar(o => o["m:" + id] = {nome, refs}); return id; },
+    apagar: id => org.mudar(o => { delete o["m:" + id]; delete o["o:" + id]; })
+  };
+
+  /* ---------- índice da busca de questões: texto de cada questão, guardado no aparelho por versão da prova ---------- */
+  const semAcento = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const textoDe = h => String(h || "").replace(/<(svg|style|script)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+  function indexar(P){
+    return P.questoes.map(q => {
+      const corpo = textoDe(q.enunciado) + " " + q.itens.map(i => textoDe(i.enunciado) + " " + (i.alternativas || []).map(a => textoDe(a.texto)).join(" ")).join(" ");
+      return {q: q.id, n: q.numero, tema: textoDe(q.tema), prev: corpo.slice(0, 3000), txt: semAcento(textoDe(q.tema) + " " + corpo)};
+    });
+  }
+  async function indiceBusca(lista, chave, aoAvancar){
+    const r = [];
+    for (const e of lista){
+      const v = "2:" + (e.importada ? "imp:" + (e.importadaEm || 0) : e.v || "");   // "2:" = formato do índice
+      let reg = null; try { reg = await tx("readonly", s => s.get(e.id), "indice"); } catch(_){}
+      if (!reg || reg.v !== v){
+        try {
+          const P = await provaInteira(e.id, chave); if (!P) continue;
+          reg = {id: e.id, v, qs: indexar(P)};
+          try { await tx("readwrite", s => s.put(reg), "indice"); } catch(_){}
+        } catch(_){ continue; }
+      }
+      r.push(reg); if (aoAvancar) aoAvancar(r.length);
+    }
+    return r;
+  }
+
   /* funciona sem internet depois da primeira visita */
   if ("serviceWorker" in navigator && location.protocol !== "file:")
     navigator.serviceWorker.register("sw.js").catch(() => {});
 
   window.QI = {chaveValida, entrar, esquecerSenha, catalogo, lerBin, importadas, validar, itensDe,
-    progresso, apagarResultados, ocultas, recentes, chaveTexto, usarChave, org};
+    progresso, apagarResultados, ocultas, recentes, chaveTexto, usarChave, org,
+    catalogoCache, provaInteira, qsDe, situacao, geral, montarVirtual, mosaicos, indiceBusca, semAcento};
 })();

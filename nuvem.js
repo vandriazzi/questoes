@@ -14,7 +14,7 @@
   const CFG = window.GABARITO_FIREBASE || null;
   const SDK = "https://www.gstatic.com/firebasejs/11.0.2/";
   const LS_META = "qi-sync:meta";
-  const SO_DO_APARELHO = new Set(["layout", "tema", "paleta", "relogio", "rev", "nav", "tutorial"]);
+  const SO_DO_APARELHO = new Set(["layout", "tema", "paleta", "relogio", "rev", "nav", "tutorial", "ordem", "_geral"]);
   const ORG = "qi-site:org";
 
   /* ---------- a que grupo pertence uma chave do localStorage ---------- */

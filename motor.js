@@ -1,5 +1,7 @@
 (function(){
   "use strict";
+  window.QI_PROVA_ID = PROVA.id;
+  window.qiLayout(); window.qiTema(); window.qiPaleta();   /* ajustes que você mudou só nesta prova */
   const KEY = "qi:" + PROVA.id;
   const FATOR = {certa:1, parcial:0.5, errada:0};
   const ROT = {certa:"Certa", parcial:"Parcial", errada:"Errada"};
@@ -7,10 +9,14 @@
   /* S = respostas da aba Questões (1ª tentativa, nunca apagadas pela revisão);
      R = respostas da aba Revisão (refazer), salvas à parte em KEY + ":revisao" */
   const KEY_R = KEY + ":revisao";
-  const load = (k = KEY) => { try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch(e) { return {}; } };
+  /* v5.13: no site, a Revisão geral e os mosaicos juntam questões de várias provas; window.QI_ARMAZEM lê e grava
+     as respostas nas provas de origem (veja site.js, montarVirtual) */
+  const ARM = window.QI_ARMAZEM || null;
+  if (PROVA.virtual) document.body.classList.add("virtual", "v-" + PROVA.virtual);
+  const load = (k = KEY) => { if (ARM) return ARM.ler(k === KEY ? "S" : "R"); try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch(e) { return {}; } };
   let S = load(), R = load(KEY_R);
   let saveT;
-  const grava = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(KEY_R, JSON.stringify(R)); }catch(e){} };
+  const grava = () => { if (ARM) return ARM.gravar(S, R); try{ localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(KEY_R, JSON.stringify(R)); }catch(e){} };
   function save(){ clearTimeout(saveT); saveT = setTimeout(grava, 150); }
   window.addEventListener("pagehide", ()=>{ clearTimeout(saveT); grava(); });
   document.addEventListener("visibilitychange", ()=>{ if (document.hidden && saveT){ clearTimeout(saveT); saveT = 0; grava(); } });
@@ -202,7 +208,7 @@
 
   const nav = $("#nav");
   nav.innerHTML = `<div class="sheet-head"><strong id="idxT">Questões por tema</strong><button class="btn ghost m-only" data-close type="button">Fechar</button></div>` +
-    GRUPOS.map(g => `<details class="grp" open data-g="${g.id}"><summary><span class="bi ${g.tn}">${g.ico}</span><span class="grp-n">${g.nome}</span><span class="grp-c" data-gc="${g.id}"></span></summary>
+    GRUPOS.map(g => `<details class="grp" data-g="${g.id}"><summary><span class="bi ${g.tn}">${g.ico}</span><span class="grp-n">${g.nome}</span><span class="grp-c" data-gc="${g.id}"></span></summary>
       <div class="grp-l">${g.qs.map(q=>`<button class="qa" type="button" data-go="${q.id}" data-qa="${q.id}"><span class="n">Q${q.numero} <span class="qmk">${svgI(BI_FLAG)}</span></span><span class="t">${subDe(q)}</span><span class="dots">${q.itens.map(it=>`<i class="dot" data-dot="${it.id}" title="${esc(it.rotulo)}"></i>`).join("")}</span></button>`).join("")}</div></details>`).join("") +
     `<p class="idx-empty cad-only" id="idxEmpty" hidden>Nenhum item na lista de erros.</p>`;
 
@@ -235,6 +241,7 @@
     uma:      '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',
     rolagem:  '<rect x="5" y="2.5" width="14" height="8" rx="1.5"/><rect x="5" y="13.5" width="14" height="8" rx="1.5"/>',
     dedo:     '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M4.5 9 2 12l2.5 3M19.5 9 22 12l-2.5 3"/>',
+    padrao:   '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/>',
     ajustes:  '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'
   };
   const svg = svgI;
@@ -438,6 +445,7 @@
   ordBtn.addEventListener("click", ()=>{
     const m = prox(ORDS, ordem);
     try { localStorage.setItem(ORD_KEY, m); } catch(_){}
+    pintaPadrao();
     aplicarOrdem(m); showTip(ordBtn, 1500);   /* troca a ordem sem mover a tela */
   });
   reshuf.addEventListener("click", ()=>{
@@ -446,7 +454,7 @@
   });
   {
     let m = ORD_PADRAO;
-    try { const s = localStorage.getItem(ORD_KEY); if (ORDS.some(o=>o[0]===s)) m = s; } catch(_){}
+    try { const g = localStorage.getItem("qi:ordem"), s = localStorage.getItem(ORD_KEY); if (ORDS.some(o=>o[0]===g)) m = g; if (ORDS.some(o=>o[0]===s)) m = s; } catch(_){}
     aplicarOrdem(m);
   }
 
@@ -458,15 +466,15 @@
     pintaTgl($("#telaBtn"), "Tela", TELA, h.getAttribute("data-pref"));
     pintaTgl($("#temaBtn"), "Tema", TEMA, h.getAttribute("data-tema") === "auto" ? temaVisto() : h.getAttribute("data-tema"));
   }
-  function relayout(){ window.qiLayout(); syncPrefs(); if (!isMobile()) sheet(null); setBarH(); if (pronto) aplicaNav(); }
+  function relayout(){ window.qiLayout(); syncPrefs(); if (!isMobile()) sheet(null); setBarH(); if (pronto){ aplicaNav(); sumarioLayout(); } }
   $("#telaBtn").addEventListener("click", ()=>{
-    try { localStorage.setItem("qi:layout", prox(TELA, document.documentElement.getAttribute("data-pref"))); } catch(_){}
+    window.qiPrefGravar("layout", prox(TELA, document.documentElement.getAttribute("data-pref"))); pintaPadrao();
     relayout(); requestAnimationFrame(()=>{ relayout(); showTip($("#telaBtn"), 1500); });
   });
   /* tema em uso agora (no automático, o do sistema) */
   const temaVisto = () => { const h = document.documentElement.getAttribute("data-theme"); return h ? (h === "dark" ? "escuro" : "claro") : (matchMedia("(prefers-color-scheme: dark)").matches ? "escuro" : "claro"); };
   $("#temaBtn").addEventListener("click", ()=>{
-    try { localStorage.setItem("qi:tema", temaVisto() === "escuro" ? "claro" : "escuro"); } catch(_){}
+    window.qiPrefGravar("tema", temaVisto() === "escuro" ? "claro" : "escuro"); pintaPadrao();
     window.qiTema(); syncPrefs(); showTip($("#temaBtn"), 1500);
   });
   window.addEventListener("resize", relayout);
@@ -478,7 +486,8 @@
     ["floresta", "Floresta", ["#2f7468","#2b8aa0","#55803a","#6f7f2a"]],
     ["lavanda",  "Lavanda",  ["#5a52a8","#7d4fa8","#6b3f7f","#7a6fc4"]],
     ["goiaba",   "Goiaba",   ["#b02f68","#c9575a","#9a4777","#c46a3c"]],
-    ["nanquim",  "Nanquim",  ["#3d4552","#5a6472","#4b5873","#6e6862"]]];
+    ["nanquim",  "Nanquim",  ["#3d4552","#5a6472","#4b5873","#6e6862"]],
+    ["pergaminho", "Pergaminho", ["#8a5a2b","#a0522d","#7a6a2f","#6b4f3a"]]];
   const palBtn = $("#palBtn"), palPop = $("#palPop");
   palBtn.innerHTML = svg(IC.paleta);
   function pintaPal(){
@@ -500,7 +509,7 @@
   palBtn.addEventListener("click", ()=>palAbre(palPop.hidden));
   palPop.addEventListener("click", e=>{
     const b = e.target.closest("[data-pal]"); if (!b) return;
-    try { localStorage.setItem("qi:paleta", b.dataset.pal); } catch(_){}
+    window.qiPrefGravar("paleta", b.dataset.pal); pintaPadrao();
     window.qiPaleta(); pintaPal();
     const atual = palPop.querySelector(`[data-pal="${b.dataset.pal}"]`); if (atual) atual.focus({preventScroll:true});
   });
@@ -509,6 +518,28 @@
   document.addEventListener("click", e=>{ if (!palPop.hidden && !dentro(e, "#palBtn,#palPop")) palAbre(false); });
   document.addEventListener("keydown", e=>{ if (e.key==="Escape" && !palPop.hidden){ palAbre(false); palBtn.focus({preventScroll:true}); } });
   pintaPal();
+
+  /* ---------- voltar ao padrão: aparece quando esta prova tem ajustes próprios ---------- */
+  const padraoBtn = $("#padraoBtn");
+  padraoBtn.innerHTML = svg(IC.padrao);
+  padraoBtn.dataset.tip = "Voltar ao padrão";
+  padraoBtn.setAttribute("aria-label", "Voltar aos ajustes padrão");
+  function pintaPadrao(){
+    let ord = null; try { ord = localStorage.getItem(ORD_KEY); } catch(_){}
+    padraoBtn.hidden = !Object.keys(window.qiPrefsDaProva()).length && !ord;
+  }
+  function aplicaAjustes(){
+    window.qiTema(); window.qiPaleta(); pintaPal();
+    relogio = window.qiPrefLer("relogio") !== "0"; crPinta();
+    let m = ORD_PADRAO;
+    try { const g = localStorage.getItem("qi:ordem"), s = localStorage.getItem(ORD_KEY); if (ORDS.some(o=>o[0]===g)) m = g; if (ORDS.some(o=>o[0]===s)) m = s; } catch(_){}
+    if (m !== ordem) aplicarOrdem(m);
+    relayout(); pintaPadrao();
+  }
+  padraoBtn.addEventListener("click", ()=>{
+    try { localStorage.removeItem("qi-pref:" + PROVA.id); localStorage.removeItem(ORD_KEY); } catch(_){}
+    hideTip(); aplicaAjustes(); toast("Padrão");
+  });
 
   /* ---------- painel de ajustes no celular (engrenagem) ---------- */
   const prefBtn = $("#prefBtn"), prefsEl = $("#prefs");
@@ -544,7 +575,7 @@
   function crSalva(){ crSalvoEm = Date.now(); try { localStorage.setItem(CR_KEY, JSON.stringify(Object.assign({}, CR, {vivo: Date.now()}))); } catch(_){} }
   const crBtn = $("#crBtn"), crPop = $("#crPop"), crShow = $("#crShow"), relBtn = $("#relBtn");
   crBtn.innerHTML = svg(IC.crono);
-  let relogio = true; try { relogio = localStorage.getItem("qi:relogio") !== "0"; } catch(_){}
+  let relogio = window.qiPrefLer("relogio") !== "0";
   let zeraT = null;
   function crPinta(){
     const tt = fmtT(crTotal()), corre = !!CR.ini, usado = corre || crTotal() >= 1;
@@ -603,7 +634,7 @@
   $("#crShowPlay").addEventListener("click", crAlterna);
   $("#crShowT").addEventListener("click", ()=>{ if (isMobile()) prefsAbre(true); crAbre(true); });
   relBtn.addEventListener("click", ()=>{
-    relogio = !relogio; try { localStorage.setItem("qi:relogio", relogio ? "1" : "0"); } catch(_){}
+    relogio = !relogio; window.qiPrefGravar("relogio", relogio ? "1" : "0"); pintaPadrao();
     crPinta(); showTip(relBtn, 1500);
   });
   document.addEventListener("click", e=>{ if (!crPop.hidden && !dentro(e, "#crBtn,#crPop,#crShow")) crAbre(false); });
@@ -649,7 +680,7 @@
   function revealActive(force){
     const a = ativo && nav.querySelector(`[data-qa="${ativo}"]`); if (!a || !a.offsetParent) return;
     if (!force && isMobile()) return;
-    const det = a.closest("details"); if (det && !det.open) det.open = true;
+    const det = a.closest("details"); if (det && !det.open){ if (!force) return; det.open = true; }
     const r = a.getBoundingClientRect(), n = nav.getBoundingClientRect();
     if (r.top < n.top + 50 || r.bottom > n.bottom - 10) nav.scrollTop += r.top - n.top - n.height/3;
   }
@@ -668,6 +699,7 @@
   function marcaGrupo(g){
     if (g === grupoAt) return;
     grupoAt = g;
+    sumarioSegue(g);
     $$(".grp.at", nav).forEach(x=>x.classList.remove("at"));
     $$("button.on", faixa).forEach(x=>x.classList.remove("on"));
     if (!g) return;
@@ -677,6 +709,49 @@
       b.classList.add("on");
       requestAnimationFrame(()=>{ faixa.scrollTo({left: b.offsetLeft - faixa.clientWidth/2 + b.offsetWidth/2}); });
     }
+  }
+  /* v5.13: caixas que abrem e fecham deslizando (sumário, Fontes, Conceito cobrado, tabelas do resultado) */
+  function abreFecha(det, abrir, animar = true){
+    const de = det.getBoundingClientRect().height;
+    if (det._anim) det._anim.cancel();
+    if (det.open === abrir && !det.classList.contains("fechando")) return;
+    if (!animar || !det.animate || !det.getClientRects().length){ det.classList.remove("fechando"); det.open = abrir; return; }
+    det.open = true; det.classList.toggle("fechando", !abrir);
+    const sum = det.querySelector(":scope > summary"), cs = getComputedStyle(det);
+    const ate = abrir ? det.getBoundingClientRect().height
+      : sum.getBoundingClientRect().bottom - det.getBoundingClientRect().top + parseFloat(cs.paddingBottom) + parseFloat(cs.borderBottomWidth);
+    det.style.overflow = "hidden";
+    const a = det._anim = det.animate([{height: de + "px"}, {height: ate + "px"}], {duration: 200, easing: "cubic-bezier(.2,.7,.2,1)"});
+    const fim = () => { if (det._anim !== a) return; det._anim = null; det.style.overflow = ""; det.classList.remove("fechando"); };
+    a.onfinish = () => { const ok = det._anim === a; fim(); if (ok && !abrir) det.open = false; };
+    a.oncancel = fim;
+  }
+  document.addEventListener("click", e=>{
+    const s = e.target.closest("details.grp > summary, details.fontes > summary, details.ideia > summary, details.fold > summary");
+    if (!s) return;
+    e.preventDefault();
+    const d = s.parentElement;
+    abreFecha(d, !d.open || d.classList.contains("fechando"));
+  });
+  /* sumário do computador: só o bloco da questão na tela fica aberto (troca depois de ~0,5 s parada no tema novo,
+     para não abrir e fechar a cada questão ao rolar). Abrir à mão vale até mudar de tema. Celular: tudo aberto. */
+  let grupoAberto, abreT = 0;
+  function sumarioSegue(g){
+    clearTimeout(abreT);
+    if (isMobile()) return;
+    const faz = primeira => {
+      if (g === grupoAberto) return;
+      grupoAberto = g;
+      $$(".grp", nav).forEach(d=>abreFecha(d, !!g && d.dataset.g === g.id, !primeira));
+      setTimeout(()=>revealActive(false), primeira ? 0 : 230);
+    };
+    if (grupoAberto === undefined){ if (g) faz(true); else $$(".grp", nav).forEach(d=>abreFecha(d, false, false)); }
+    else abreT = setTimeout(faz, 500);
+  }
+  function sumarioLayout(){
+    clearTimeout(abreT);
+    if (isMobile()){ grupoAberto = undefined; $$(".grp", nav).forEach(d=>abreFecha(d, true, false)); }
+    else if (grupoAberto === undefined) sumarioSegue(grupoAt);
   }
   faixa.addEventListener("click", e=>{
     const b = e.target.closest("[data-gs]"); if (!b) return;
@@ -838,8 +913,8 @@
   const NAVS_TODAS = [["uma","Uma por vez",IC.uma],["dedo","Deslizar",IC.dedo],["rolagem","Rolagem contínua",IC.rolagem]];
   const navsAqui = () => NAVS_TODAS.filter(o => o[0] !== "dedo" || isMobile());
   let DEDO = false;
-  const navKey = () => "qi:nav:" + (isMobile() ? "m" : "d");
-  const navPref = () => { let v = null; try { v = localStorage.getItem(navKey()); } catch(_){} return navsAqui().some(o=>o[0]===v) ? v : (isMobile() ? "dedo" : "rolagem"); };
+  const navKey = () => "nav:" + (isMobile() ? "m" : "d");
+  const navPref = () => { const v = window.qiPrefLer(navKey()); return navsAqui().some(o=>o[0]===v) ? v : (isMobile() ? "dedo" : "rolagem"); };
   let UM = false, pg = null;
   const pgDe = {q:null, cad:null};
   const navBtn = $("#navBtn"), pager = $("#pager");
@@ -955,7 +1030,7 @@
     }
   }
   navBtn.addEventListener("click", ()=>{
-    try { localStorage.setItem(navKey(), prox(navsAqui(), navPref())); } catch(_){}
+    window.qiPrefGravar(navKey(), prox(navsAqui(), navPref())); pintaPadrao();
     aplicaNav(); showTip(navBtn, 1500);
   });
   document.addEventListener("click", e=>{
@@ -1317,9 +1392,11 @@
 
   /* sincroniza abas abertas da mesma prova e as preferências */
   window.addEventListener("storage", e=>{
-    if (e.key === KEY){ S = load(); pintaMarcas(); refresh(); }
+    if (ARM && ARM.chaves.has(e.key)){ clearTimeout(saveT); saveT = 0; S = load(); R = load(KEY_R); pintaMarcas(); refresh(); }
+    else if (e.key === KEY){ S = load(); pintaMarcas(); refresh(); }
     else if (e.key === KEY_R){ R = load(KEY_R); refresh(); }
     else if (e.key === HIST_KEY){ HIST = carregaHist(); refresh(); }
+    else if (e.key === "qi-pref:" + PROVA.id || e.key === "qi:ordem" || e.key === "qi:nav:m" || e.key === "qi:nav:d"){ aplicaAjustes(); }
     else if (e.key === "qi:layout"){ relayout(); }
     else if (e.key === "qi:tema"){ window.qiTema(); syncPrefs(); }
     else if (e.key === "qi:paleta"){ window.qiPaleta(); pintaPal(); }
@@ -1539,9 +1616,11 @@
   }
 
   try { if (localStorage.getItem(KEY+":parc")) $("#incParc").checked = true; } catch(_){}
-  syncPrefs(); pintaMarcas(); setBarH();
+  syncPrefs(); pintaMarcas(); setBarH(); sumarioLayout(); pintaPadrao();
   pronto = true;
   setView(viewFromHash(), {restore:false});
   aplicaNav();
   if (view==="cad") window.scrollTo({top:topOfContent(), behavior:"instant"});
+  /* aberta pela busca: vai direto à questão */
+  if (window.QI_IR && qById.has(window.QI_IR)){ const alvo = window.QI_IR; if (view === "cad") setView("q", {restore:false}); setTimeout(()=>go(alvo), 0); }
 })();
