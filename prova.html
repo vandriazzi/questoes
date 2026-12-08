@@ -81,7 +81,7 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    começa oculto (só "Gabarito · Mostrar"; a certa já fica verde), na discursiva começa aberto; classe .passos para a
    resolução passo a passo. Navegação "Uma por vez" (uma questão por tela, barra Anterior/Próxima) ou "Rolagem";
    padrão: uma por vez no celular, rolagem no notebook; a escolha fica salva por tipo de tela. O resultado mostra
-   quantas questões foram marcadas e quantas delas saíram certas. A aba Revisão tem respostas próprias (KEY + ":revisao"):
+   quantas questões foram marcadas. A aba Revisão tem respostas próprias (KEY + ":revisao"):
    refazer lá não apaga a 1ª tentativa da aba Questões; no fim da aba, "Resultado da revisão" mostra recuperadas,
    mantidas e por questão. "Nova tentativa" (no resultado) guarda a tentativa atual no histórico (KEY + ":tentativas")
    e recomeça do zero; o histórico compara as tentativas no total, por tema e por questão. Na Revisão, as alternativas
@@ -92,7 +92,14 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    ocultar; ao confirmar, a certa dá um pequeno salto com brilho verde e a errada treme; com o gabarito oculto, as outras
    alternativas ficam esmaecidas (a certa e a sua em destaque); pulso ao marcar e ao classificar; troca de ícone com
    esmaecer e desfoque; a barra de progresso cresce aos poucos; na navegação "Uma por vez", a questão nova entra deslizando
-   (da direita ao avançar, da esquerda ao voltar). Só um botão de ocultar o gabarito (o do cabeçalho); saiu o do fim. */
+   (da direita ao avançar, da esquerda ao voltar). Só um botão de ocultar o gabarito (o do cabeçalho); saiu o do fim.
+   v5.7: siglas da questão (q.siglas) no recolhível do fim, que vira "Fontes e siglas" ("Siglas" ou "Fontes" quando só há
+   um dos dois); as siglas vêm antes, em ordem alfabética.
+   v5.8: trocar Erradas / Marcadas / As duas na Revisão mantém na lista o que já foi refeito (antes sumia, e a barra
+   recomeçava do zero); o resultado mostra só quantas são as marcadas (marca-se o que se acertou e se quer rever);
+   tutorial explica o uso da marcação; a Revisão abre em "As duas" por padrão.
+   v5.9: tutorial explica os botões da Revisão (parciais, Atualizar lista, Refazer todos, Copiar) e do resultado
+   (Nova tentativa, Apagar histórico, Apagar todas as respostas); "Refazer todos" pede confirmação. */
 /* Paleta: --hue = destaque no tema claro, --hue-d = no escuro. Fundos e linhas recebem um toque da cor. */
 /* Paletas: 4 cores cada (uma linha de cartela). --hue = cor principal (botões, destaques) no claro;
    --hue-d = a principal no escuro; --t2..--t4 = cores de apoio: alternam nos ícones dos temas e tingem os painéis.
@@ -349,6 +356,8 @@ th{font-weight:600;background:var(--surface-2)}
 .fontes{font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px}
 .fontes summary{cursor:pointer;color:var(--accent);font-weight:500}
 .fontes ol{margin:.5em 0 0;padding-left:1.3em}
+.fontes dl{margin:.5em 0 0;display:grid;grid-template-columns:auto 1fr;gap:2px 12px}
+.fontes dt{font-weight:600;color:var(--ink)} .fontes dd{margin:0}
 
 /* objetivas */
 .alts{display:grid;gap:8px;margin:0;padding:0;list-style:none}
@@ -686,7 +695,7 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
         <div class="row">
           <label class="switch" id="parcLbl"><input type="checkbox" id="incParc"> Incluir parciais</label>
           <button class="btn" id="cadUpd" type="button">Atualizar lista</button>
-          <button class="btn" id="redoAll" type="button">Refazer todos</button>
+          <span id="redoZone"><button class="btn" id="redoAll" type="button">Refazer todos</button></span>
           <span style="flex:1"></span>
           <button class="btn ghost" id="copyCad" type="button">Copiar como texto</button>
           <button class="btn ghost" id="newTab" type="button">Abrir em nova aba ↗</button>

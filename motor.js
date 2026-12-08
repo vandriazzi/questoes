@@ -171,13 +171,23 @@
       <div class="item-h"><span class="lbl">${label}</span><span class="pts">${num(it.pontos,1)} pt</span>${it.dificuldade?`<span class="dif ${it.dificuldade}">${DIF[it.dificuldade]}</span>`:""}<span class="sp"></span><span class="pill" data-pill>Pendente</span></div>
       <div class="item-b">${b}</div></article>`;
   }
+  /* recolhível do fim da questão: siglas (em ordem alfabética) e fontes */
+  function fontesHTML(q){
+    const sig = Object.entries(q.siglas || {}).sort((a, b) => a[0].localeCompare(b[0], "pt"));
+    const fon = q.fontes || [];
+    if (!sig.length && !fon.length) return "";
+    const tit = sig.length && fon.length ? "Fontes e siglas" : sig.length ? "Siglas" : "Fontes";
+    return `<details class="fontes"><summary>${tit}</summary>`
+      + (sig.length ? `<dl>${sig.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>` : "")
+      + (fon.length ? `<ol>${fon.map(f => `<li>${f}</li>`).join("")}</ol>` : "") + `</details>`;
+  }
   function questaoHTML(q, o){
     return `<section class="q" id="${q.id}" data-q="${q.id}" style="--o:${o}">
       <div class="q-head"><h3>Questão <span data-qn>${q.numero}</span></h3><span class="pts">${num(q.pontos,1)} pontos</span><span class="chip">${q.tema}</span><button class="qflag" type="button" data-flag="${q.id}" aria-pressed="false" title="Marcar para revisar (M)">${svgI(BI_FLAG)}<span class="ql">Marcar</span></button></div>
       <div class="stem">${q.enunciado}</div>
       ${q.figura ? `<figure><figcaption>${q.figura.legenda}</figcaption><div class="figbox">${q.figura.svg || `<img src="${q.figura.img}" alt="${esc(q.figura.alt||q.figura.legenda)}">`}</div>${q.figura.nota?`<div class="note">${q.figura.nota}</div>`:""}</figure>` : ""}
       ${q.itens.map(itemHTML).join("")}
-      ${q.fontes ? `<details class="fontes"><summary>Fontes do gabarito</summary><ol>${q.fontes.map(f=>`<li>${f}</li>`).join("")}</ol></details>` : ""}
+      ${fontesHTML(q)}
     </section>`;
   }
   const mainEl = $("#prova");
@@ -702,7 +712,7 @@
     });
   }
   const REVS = {err:"Erradas", mar:"Marcadas", amb:"As duas"};
-  let rev = "err"; try { const r = localStorage.getItem("qi:rev"); if (REVS[r]) rev = r; } catch(_){}
+  let rev = "amb"; try { const r = localStorage.getItem("qi:rev"); if (REVS[r]) rev = r; } catch(_){}
   /* itens da revisão, definidos pela 1ª tentativa (erradas) e pelas marcações.
      pendentes = true tira os erros já recuperados na revisão (é a lista que "Atualizar lista" monta) */
   function errosLista(pendentes){
@@ -723,12 +733,16 @@
     const b = e.target.closest("[data-rev]"); if (!b || b.dataset.rev === rev) return;
     rev = b.dataset.rev; try { localStorage.setItem("qi:rev", rev); } catch(_){}
     pintaRev();
-    if (view === "cad"){ buildCad(); window.scrollTo({top:topOfContent(), behavior:"instant"}); }
+    if (view === "cad"){ buildCad(true); window.scrollTo({top:topOfContent(), behavior:"instant"}); }
     refresh();
   });
   pintaRev();
-  function buildCad(){
-    const L = errosLista(true), key = rev + ":" + L.map(i=>i.id).join(",");
+  /* manter = true (troca de Erradas / Marcadas / As duas): o que já estava na lista e ainda vale no modo novo continua,
+     inclusive o que já foi refeito; o mesmo ao voltar para a aba; só "Atualizar lista" (e recarregar a página) tira os recuperados */
+  function buildCad(manter){
+    let L = errosLista(true);
+    if (manter){ const ok = new Set(L.map(i=>i.id)); L = errosLista(false).filter(i=>ok.has(i.id) || CAD.has(i.id)); }
+    const key = rev + ":" + L.map(i=>i.id).join(",");
     const changed = key !== cadKey; cadKey = key;
     CAD = new Set(L.map(i=>i.id));
     garanteRev([...CAD]); if (emRev) aplicarAlts();
@@ -745,7 +759,8 @@
     });
     $("#cadEmpty").hidden = CAD.size > 0;
     $("#idxEmpty").hidden = CAD.size > 0;
-    $("#redoAll").disabled = $("#copyCad").disabled = !CAD.size;
+    const rb = $("#redoAll"); if (rb) rb.disabled = !CAD.size;
+    $("#copyCad").disabled = !CAD.size;
     if (UM && view === "cad") mostraPg(pg, {rolar:false});
     return changed;
   }
@@ -753,7 +768,7 @@
   function setView(v, {restore=true}={}){
     if (v === view) return;
     if (view) scrollPos[view] = window.scrollY;
-    const changed = v==="cad" ? buildCad() : false;
+    const changed = v==="cad" ? buildCad(true) : false;
     view = v; emRev = v === "cad";
     aplicarAlts();
     body.classList.toggle("v-cad", v==="cad");
@@ -1033,8 +1048,8 @@
       <div class="stat mid"><span class="v">${c.parcial}</span><span class="k">parciais</span></div>
       <div class="stat bad"><span class="v">${c.errada}</span><span class="k">erradas</span></div>
       <div class="stat"><span class="v">${tot-done.length}</span><span class="k">não avaliados</span></div>
-      ${(()=>{ const mq = PROVA.questoes.filter(q=>marcada(q.id)), ok = mq.filter(q=>qStatus(q, s1)==="certa").length, av = mq.filter(q=>qStatus(q, s1)).length;
-        return `<div class="stat"><span class="v">${mq.length}</span><span class="k">${mq.length===1?"questão marcada":"questões marcadas"}${av ? ` · ${ok} ${ok===1?"certa":"certas"} de ${av} ${av===1?"respondida":"respondidas"}` : ""}</span></div>`; })()}
+      ${(()=>{ const n = PROVA.questoes.filter(q=>marcada(q.id)).length;   /* marca-se o que se acertou e se quer rever: contar acertos aqui não diz nada */
+        return n ? `<div class="stat"><span class="v">${n}</span><span class="k">${n===1?"marcada":"marcadas"}</span></div>` : ""; })()}
       ${crTotal() >= 1 ? `<div class="stat"><span class="v">${fmtT(crTotal())}</span><span class="k">tempo no cronômetro · média de ${fmtT(crTotal()/PROVA.questoes.length)} por questão</span></div>` : ""}`;
     const comT = crTotal() >= 1, tQ = qs => fmtT(qs.reduce((a,q)=>a+crDe(q.id),0));
     $("#byt").innerHTML = `<thead><tr><th>Tema</th><th class="num">Itens</th><th class="num">Certas</th><th class="num">Parciais</th><th class="num">Erradas</th><th class="num">Pontos</th><th class="num">%</th>${comT?`<th class="num">Tempo</th>`:""}</tr></thead><tbody>` +
@@ -1199,11 +1214,18 @@
 
   $("#incParc").addEventListener("change", ()=>{
     try{ localStorage.setItem(KEY+":parc", $("#incParc").checked?"1":""); }catch(_){}
-    if (view==="cad"){ buildCad(); window.scrollTo({top:topOfContent(), behavior:"instant"}); }
+    if (view==="cad"){ buildCad(true); window.scrollTo({top:topOfContent(), behavior:"instant"}); }
     refresh();
   });
   $("#cadUpd").addEventListener("click", ()=>{ buildCad(); refresh(); window.scrollTo({top:topOfContent(), behavior:"instant"}); toast("Lista atualizada"); });
-  $("#redoAll").addEventListener("click", ()=>{
+  /* Refazer todos apaga as respostas da revisão da lista: pede confirmação, como os outros botões que apagam */
+  const redoZone = $("#redoZone"), redoBtn = `<button class="btn" id="redoAll" type="button">Refazer todos</button>`;
+  redoZone.addEventListener("click", e=>{
+    const id = e.target.id;
+    if (id === "redoAll"){ redoZone.innerHTML = `<span class="confirm">Apagar o que refez aqui? <button class="btn" id="redoSim" type="button">Refazer</button><button class="btn ghost" id="redoNao" type="button">Cancelar</button></span>`; return; }
+    if (id === "redoNao"){ redoZone.innerHTML = redoBtn; return; }
+    if (id !== "redoSim") return;
+    redoZone.innerHTML = redoBtn;
     const ids = [...CAD]; ids.forEach(redo); refresh();
     if (ids[0]){ if (UM) mostraPg(ITENS.find(i=>i.id===ids[0])._q.id); else document.getElementById(ids[0]).scrollIntoView({block:"start"}); }
   });
@@ -1307,13 +1329,15 @@
         ? `<p>Cada ícone é um tema: toque para ir direto a ele (o tema em que você está mostra o nome). ${ii("lista")} abre o sumário completo e ${ii("mapa")} o mapa das questões.</p>`
         : `<p>${ii("lista")} abre o sumário das questões e ${ii("mapa")} o mapa, com a cor de cada questão conforme o resultado.</p>`},
     {sel:"#map", soD:true, pulaSeOculto:true, t:"Mapa das questões", x:`<p>Cada quadrado é uma questão, colorido conforme o resultado. Clique para ir até ela. Embaixo fica o link para o resultado por tema e por dificuldade.</p>`},
-    {sel:"body.um main > section.q.pg .qflag, body:not(.um) section.q .qflag", pulaSeOculto:true, t:"Marcar para revisar", x:`<p>Ficou em dúvida ou chutou? <b>Marque</b> a questão, antes ou depois de responder. As marcadas ganham um canto colorido no mapa.</p>`},
-    {sel:"#tabC", t:"Revisão", x:`<p>Junta o que você quer rever, separado por tema: só as <b>erradas</b>, só as <b>marcadas</b> ou <b>as duas</b>, num seletor no alto da aba. Lá as alternativas vêm embaralhadas, para você lembrar a resposta e não a letra. O que você refaz não apaga suas respostas da aba Questões, e no fim da aba aparece quanto você recuperou.</p>`},
+    {sel:"body.um main > section.q.pg .qflag, body:not(.um) section.q .qflag", pulaSeOculto:true, t:"Marcar para revisar", x:`<p>Acertou, mas chutou ou ficou em dúvida? <b>Marque</b> a questão. As erradas já vão sozinhas para a Revisão; a marcação serve para as certas que você quer rever. As marcadas ganham um canto colorido no mapa.</p>`},
+    {sel:"#tabC", t:"Revisão", x:`<p>Junta o que você quer rever, separado por tema: só as <b>erradas</b>, só as <b>marcadas</b> ou <b>as duas</b>, num seletor no alto da aba. Trocar o seletor no meio da revisão mantém o que você já refez. Lá as alternativas vêm embaralhadas, para você lembrar a resposta e não a letra. O que você refaz não apaga suas respostas da aba Questões, e no fim da aba aparece quanto você recuperou.</p>`},
+    {t:"Botões da Revisão", x:`<p><b>Incluir parciais</b>: põe na lista também os itens que ficaram parciais.</p><p><b>Atualizar lista</b>: tira as que você já recuperou e as que desmarcou, e traz os erros novos. Sem ele, a lista fica parada enquanto você revisa (recarregar a página também atualiza).</p><p><b>Refazer todos</b>: apaga o que você refez na Revisão, para começar a revisão de novo. Pede confirmação; a aba Questões não muda.</p><p><b>Copiar como texto</b>: copia a lista (tema, ideia e enunciado de cada item) para colar nas suas anotações.</p>`},
     {sel:"#score", pulaSeOculto:true, t:"Progresso e acertos", x:`<p>A barra mostra quantos itens você já avaliou e, ao lado, a pontuação e a porcentagem de acerto. O resultado completo fica no fim da página.</p>`},
     {sel:"#prefs", selM:"#prefBtn", t:"Ajustes", xM:`<p>${ii("ajustes")} abre os ajustes:</p>`, x:"",
       fim:`<p>${ii("aleatoria")} <b>Ordem</b>: por tema, aleatória (como simulado)${TEM_ORIGINAL ? " ou a da prova" : ""}.<br>${ii("auto")} <b>Tela</b>: celular ou computador.<br>${ii("uma")} <b>Navegação</b>: uma questão por vez, com Anterior e Próxima, ou todas em rolagem.<br>${ii("temaAuto")} <b>Tema</b>: claro ou escuro.<br>${ii("paleta")} <b>Paleta</b> de cores.<br>${ii("crono")} <b>Cronômetro</b>: o tempo de cada questão vai para o resultado.<br>${ii("olho")} <b>Relógio</b>: mostra ou esconde o tempo na barra.</p><p>Ficam na barra, que acompanha a rolagem, e as escolhas ficam salvas neste navegador.</p>`},
     {soD:true, t:"Atalhos de teclado", x:`<div class="atalhos"><span><span class="kbd">A</span>–<span class="kbd">E</span></span><span>marca a alternativa da questão na tela</span><span><span class="kbd">Shift</span> + letra</span><span>risca (elimina) a alternativa</span><span><span class="kbd">Enter</span></span><span>confirma a resposta</span><span><span class="kbd">M</span></span><span>marca a questão para revisar</span><span><span class="kbd">G</span></span><span>mostra ou oculta o gabarito</span><span><span class="kbd">←</span> <span class="kbd">→</span></span><span>questão anterior / próxima</span><span><span class="kbd">T</span></span><span>inicia ou pausa o cronômetro</span></div>`},
-    {t:"Pronto", x:`<p>Seu progresso fica salvo neste navegador. Para refazer a prova outro dia, use <b>Nova tentativa</b>, no resultado: ela guarda esta tentativa no histórico e recomeça do zero.</p><p>O ${ii("ajuda")} reabre este tutorial quando quiser.</p>`}
+    {t:"Resultado", x:`<p>No fim da aba Questões. Os botões que apagam pedem confirmação antes:</p><p><b>Nova tentativa</b>: guarda esta tentativa no histórico (com o resultado por tema e por questão) e recomeça a prova do zero. A revisão e as marcações também recomeçam.</p><p><b>Apagar histórico</b>: apaga as tentativas guardadas. A tentativa atual continua.</p><p><b>Apagar todas as respostas</b>: apaga a tentativa atual, a revisão e as marcações, sem guardar no histórico. Não dá para desfazer.</p>`},
+    {t:"Pronto", x:`<p>Seu progresso fica salvo neste navegador.</p><p>O ${ii("ajuda")} reabre este tutorial quando quiser.</p>`}
   ];
   const DEMO_OBJ = {enunciado:"Quanto é 15% de 80?", correta:"C", alts:[
     ["A","8","8 é 10% de 80."], ["B","10","10 é 12,5% de 80."], ["C","12","Correta: 10% de 80 = 8; 5% = 4; 8 + 4 = 12."],
