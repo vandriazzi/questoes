@@ -87,7 +87,11 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    e recomeça do zero; o histórico compara as tentativas no total, por tema e por questão. Na Revisão, as alternativas
    das objetivas aparecem sempre embaralhadas (a certa muda de letra), com novo sorteio a cada "Refazer".
    v5.5: no celular, tocar no ícone de um tema na faixa leva à 1ª questão desse tema na ordem da tela, também na
-   navegação "Uma por vez" (antes não fazia nada nela) e em qualquer ordem (Original, Por tema, Aleatória). */
+   navegação "Uma por vez" (antes não fazia nada nela) e em qualquer ordem (Original, Por tema, Aleatória).
+   v5.6: movimento curto e suave (roda mesmo com os efeitos de animação do Windows desligados): o gabarito cresce ao mostrar e encolhe ao
+   ocultar; ao confirmar, a certa dá um pequeno salto com brilho verde e a errada treme; com o gabarito oculto, as outras
+   alternativas ficam esmaecidas (a certa e a sua em destaque); pulso ao marcar e ao classificar; troca de ícone com
+   esmaecer e desfoque; a barra de progresso cresce aos poucos. */
 /* Paleta: --hue = destaque no tema claro, --hue-d = no escuro. Fundos e linhas recebem um toque da cor. */
 /* Paletas: 4 cores cada (uma linha de cartela). --hue = cor principal (botões, destaques) no claro;
    --hue-d = a principal no escuro; --t2..--t4 = cores de apoio: alternam nos ícones dos temas e tingem os painéis.
@@ -559,6 +563,23 @@ nav.idx .qa.marc .qmk{display:inline}
 .tgl.run svg{animation:bate 2s steps(2) infinite}
 @keyframes bate{50%{opacity:.45}}
 .cr-pop{width:250px;padding:12px}
+/* v5.6: movimento. Foco na correção: com o gabarito oculto, as alternativas que não são a certa nem a sua esmaecem */
+.alts.foco .alt:not(.right):not(.wrong){opacity:.55}
+.alts.foco .alt:not(.right):not(.wrong):hover{opacity:1}
+/* rodam mesmo com "reduzir movimento" do sistema: são curtas e pequenas (o Windows desliga os efeitos de animação
+   em muitos notebooks, e aí o app ficaria parado) */
+.track i{transition:width .4s cubic-bezier(.2,.7,.2,1)}
+.alt{transition:opacity .25s ease,border-color .2s ease,background-color .2s ease}
+.alt.pula{animation:pula .34s cubic-bezier(.3,.7,.4,1.3)}
+.alt.treme{animation:treme .36s ease}
+.ico-troca svg{animation:troca .22s ease}
+.qflag.pulso,.cls.pulso{animation:pulsoBtn .28s ease}
+.entra{animation:entra .24s ease-out}
+@keyframes pula{0%{transform:scale(1)}45%{transform:scale(1.035);box-shadow:0 0 0 5px color-mix(in srgb,var(--ok) 28%,transparent)}100%{transform:scale(1);box-shadow:0 0 0 0 transparent}}
+@keyframes treme{20%{transform:translateX(-5px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@keyframes troca{from{opacity:0;filter:blur(3px);transform:scale(.8)}to{opacity:1;filter:none;transform:none}}
+@keyframes pulsoBtn{50%{transform:scale(1.1)}}
+@keyframes entra{from{opacity:0;transform:translateY(-4px)}}
 .cr-big{font:700 30px/1.1 var(--f-body);font-variant-numeric:tabular-nums;letter-spacing:-.01em;text-align:center;padding:4px 0 10px}
 .cr-big.oculto{color:var(--muted);font-size:15px;font-weight:500;padding:12px 0 14px}
 .cr-pop .row{justify-content:center;margin-bottom:10px}

@@ -235,9 +235,34 @@
   /* opções na sequência de cada clique */
   const TELA = [["auto","Auto",IC.auto],["desktop","Notebook",IC.desktop],["mobile","Celular",IC.mobile]];
   const TEMA = [["auto","Auto",IC.temaAuto],["escuro","Escuro",IC.escuro],["claro","Claro",IC.claro]];
+  /* movimento (v5.6) */
+  function anima(el, cls){
+    if (!el || !el.getClientRects().length) return;   /* fora da tela (outra página): não guarda a animação para depois */
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+    el.addEventListener("animationend", ()=>el.classList.remove(cls), {once:true});
+  }
+  /* troca o ícone só quando muda, esmaecendo com desfoque (não anima na primeira pintura) */
+  function trocaIco(el, chave, html){
+    if (el.dataset.ic === chave) return;
+    const antes = el.dataset.ic; el.dataset.ic = chave; el.innerHTML = html;
+    if (antes !== undefined) anima(el, "ico-troca");
+  }
+  /* altura de 0 até a natural (abrir) ou o contrário (fechar); fim() roda ao terminar */
+  function animaAltura(els, abrir, fim){
+    els = els.filter(e=>e && !e.hidden && e.getClientRects().length);
+    if (!els.length || !els[0].animate){ if (fim) fim(); return; }
+    let falta = els.length;
+    els.forEach(e=>{
+      const h = e.scrollHeight + "px", cs = getComputedStyle(e), mt = cs.marginTop;
+      const ini = {height:"0px", opacity:0, marginTop:"0px"}, cheio = {height:h, opacity:1, marginTop:mt};
+      e.style.overflow = "hidden";
+      const a = e.animate(abrir ? [ini, cheio] : [cheio, ini], {duration: abrir ? 260 : 200, easing:"cubic-bezier(.2,.7,.2,1)"});
+      a.onfinish = a.oncancel = ()=>{ e.style.overflow = ""; if (!--falta && fim) fim(); };
+    });
+  }
   function pintaTgl(el, tipo, ops, val){
     const o = ops.find(x=>x[0]===val) || ops[0];
-    el.innerHTML = svg(o[2]);
+    trocaIco(el, o[0], svg(o[2]));
     el.dataset.tip = `${tipo}: ${o[1]}`;
     el.setAttribute("aria-label", `${tipo}: ${o[1]}. Clique para trocar.`);
   }
@@ -515,13 +540,13 @@
     crShow.hidden = !(relogio && usado);
     crShow.classList.toggle("pausa", !corre); crShow.classList.toggle("corre", corre);
     $("#crShowT").innerHTML = svg(IC.crono) + tt;
-    $("#crShowPlay").innerHTML = svg(corre ? IC.pausa : IC.play);
+    trocaIco($("#crShowPlay"), corre ? "pausa" : "play", svg(corre ? IC.pausa : IC.play));
     $("#crShowPlay").setAttribute("aria-label", corre ? "Pausar o cronômetro (T)" : "Continuar o cronômetro (T)");
     $("#crShowPlay").title = corre ? "Pausar (T)" : "Continuar (T)";
     crBtn.dataset.tip = usado ? `Cronômetro: ${tt}${corre ? "" : " (pausado)"}` : "Cronômetro";
     crBtn.setAttribute("aria-label", crBtn.dataset.tip + ". Clique para abrir.");
     crBtn.classList.toggle("run", corre);
-    relBtn.innerHTML = svg(relogio ? IC.olho : IC.olhoNao);
+    trocaIco(relBtn, relogio ? "olho" : "olhoNao", svg(relogio ? IC.olho : IC.olhoNao));
     relBtn.setAttribute("aria-pressed", String(relogio));
     relBtn.dataset.tip = `Relógio na barra: ${relogio ? "visível" : "oculto"}`;
     relBtn.setAttribute("aria-label", relBtn.dataset.tip + ". Clique para trocar.");
@@ -665,6 +690,7 @@
     const m = (S.__m ||= {});
     if (on) m[id] = 1; else delete m[id];
     save(); pintaMarcas(); refresh();
+    anima(document.querySelector(`[data-flag="${id}"]`), "pulso");
   }
   function pintaMarcas(){
     PROVA.questoes.forEach(q=>{
@@ -865,6 +891,7 @@
     if (it.tipo === "objetiva"){
       const locked = !!s.confirmado, risc = s.riscadas || {};
       el.querySelector(".alts").classList.toggle("locked", locked);
+      el.querySelector(".alts").classList.toggle("foco", locked && !gabVis(it));
       el.querySelectorAll(".alt").forEach(l=>{
         const id=l.dataset.alt, inp=l.querySelector("input");
         l.classList.toggle("riscada", !!risc[id]);
@@ -910,12 +937,19 @@
   /* ocultar/mostrar o gabarito; se o cabeçalho do gabarito ficou acima da tela, volta até ele */
   function alternaGab(it, oc){
     const s = st(it.id), el = document.getElementById(it.id);
-    s.gab = oc === undefined ? !gabVis(it) : !oc; save(); paint(it);
-    if (!s.gab){
-      const a = el.querySelector(".ans"), r = a.getBoundingClientRect(), bar = $(".bar");
-      const topo = bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0;
-      if (r.top < topo + 8) window.scrollBy({top: r.top - topo - 80, behavior:"instant"});
-    }
+    const ver = oc === undefined ? !gabVis(it) : !oc;
+    if (el._gabAnim) return;   /* ainda encolhendo do clique anterior */
+    const partes = () => [el.querySelector(".ans-b"), ...el.querySelectorAll(".alt .cm")];
+    const aplica = () => {
+      s.gab = ver; save(); paint(it);
+      if (!s.gab){
+        const a = el.querySelector(".ans"), r = a.getBoundingClientRect(), bar = $(".bar");
+        const topo = bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0;
+        if (r.top < topo + 8) window.scrollBy({top: r.top - topo - 80, behavior:"instant"});
+      }
+    };
+    if (!ver && gabVis(it)){ el._gabAnim = true; animaAltura(partes(), false, ()=>{ el._gabAnim = false; aplica(); }); }
+    else { const tinha = gabVis(it); aplica(); if (ver && !tinha) animaAltura(partes(), true); }
   }
   const gabAberto = it => { const s = st(it.id); return it.tipo === "objetiva" ? !!s.confirmado : !!s.revelado; };
   /* cor da questão no mapa: sem item avaliado = neutra; tudo certo = verde; tudo errado = vermelha; misto/parcial = amarela */
@@ -950,7 +984,9 @@
 
     pintaPager();
     $("#progTxt").innerHTML = `${doneV.length} de ${tot}<span class="sc-l"> ${emRev ? "itens refeitos" : "itens avaliados"}</span>`;
-    $("#track").innerHTML = tot ? ["certa","parcial","errada"].map(k=>`<i class="t-${k==="certa"?"ok":k==="parcial"?"mid":"bad"}" style="width:${cV[k]/tot*100}%"></i>`).join("") : "";
+    const trk = $("#track");   /* as três faixas ficam; só a largura muda, para crescer aos poucos */
+    if (trk.children.length !== 3) trk.innerHTML = `<i class="t-ok"></i><i class="t-mid"></i><i class="t-bad"></i>`;
+    ["certa","parcial","errada"].forEach((k,j)=>{ trk.children[j].style.width = (tot ? cV[k]/tot*100 : 0) + "%"; });
     $("#score").innerHTML = `<b>${num(gV,0)}</b> / ${num(avV,0)} · ${pct(gV,avV)}<span class="sc-l"> ${emRev ? "na revisão" : "dos avaliados"}</span>`;
     const nErr = errosLista(true).length, badge = $("#errN");
     badge.textContent = nErr; badge.classList.toggle("has", nErr>0);
@@ -1146,6 +1182,13 @@
     else return;
     save(); refresh();
     if (act==="refazer"){ const ta = el.querySelector("textarea"); if (ta) ta.focus(); }
+    if (act==="confirmar"){
+      if (s.status === "certa") anima(el.querySelector(".alt.right"), "pula");
+      else anima(el.querySelector(".alt.wrong"), "treme");
+      anima(el.querySelector(".ans"), "entra");
+    }
+    if (act==="revelar" || act==="naosei") anima(el.querySelector("[data-post]"), "entra");
+    if (b.dataset.v) anima(b, "pulso");
   });
 
   $("#incParc").addEventListener("change", ()=>{
