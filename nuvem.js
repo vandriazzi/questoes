@@ -1,0 +1,216 @@
+/* Gabarito — login com Google e sincronização dos resultados entre aparelhos (Firebase).
+   - Sem configuração (nuvem-config.js com null), nada vai para a nuvem; o site funciona igual.
+   - O que sincroniza: os resultados de cada prova (localStorage "qi:<id>" e "qi:<id>:…") e as pastas,
+     nomes e recentes (qi-site:org, qi-site:recentes). Preferências do aparelho (tema, layout, paleta…) e a ordem embaralhada das questões e
+     alternativas ficam só no aparelho.
+   - Como junta: cada gravação no localStorage é anotada com a hora, item por item (registro em
+     "qi-sync:meta"). Ao sincronizar, para cada item vale a versão mais recente, deste aparelho ou da
+     nuvem; o que foi apagado também conta (fica a hora em que foi apagado). Assim, responder questões
+     diferentes no celular e no notebook, mesmo sem internet, não faz um apagar o outro.
+   - Na nuvem: usuarios/{uid} guarda a chave das provas (só a sua conta lê, pelas regras do Firestore);
+     usuarios/{uid}/grupos/{id da prova ou "_org"} guarda os resultados. */
+(function(){
+  "use strict";
+  const CFG = window.GABARITO_FIREBASE || null;
+  const SDK = "https://www.gstatic.com/firebasejs/11.0.2/";
+  const LS_META = "qi-sync:meta";
+  const SO_DO_APARELHO = new Set(["layout", "tema", "paleta", "relogio", "rev", "nav", "tutorial"]);
+  const ORG = "qi-site:org";
+
+  /* ---------- a que grupo pertence uma chave do localStorage ---------- */
+  function grupoDe(k){
+    if (k === ORG || k === "qi-site:recentes") return "_org";   // pastas, nomes e recentes andam juntos
+    const m = /^qi:([^:]+)(?::|$)/.exec(k);
+    if (/:(alts|altsRev|seq)$/.test(k)) return null;   // embaralhamento de cada aparelho: não muda de lugar no meio de uma revisão
+    return m && !SO_DO_APARELHO.has(m[1]) ? m[1] : null;
+  }
+
+  /* ---------- registro das gravações (hora de cada item) ---------- */
+  const ls = window.localStorage;
+  const proto = Object.getPrototypeOf(ls);
+  const setOrig = proto.setItem, remOrig = proto.removeItem, getOrig = proto.getItem;
+  const lerMeta = () => { try { return JSON.parse(getOrig.call(ls, LS_META) || "{}") || {}; } catch(e){ return {}; } };
+  const gravarMeta = m => { try { setOrig.call(ls, LS_META, JSON.stringify(m)); } catch(e){} };
+  const objeto = v => { try { const o = JSON.parse(v); return o && typeof o === "object" && !Array.isArray(o) ? o : undefined; } catch(e){ return undefined; } };
+  /* compara pelo conteúdo, sem ligar para a ordem das chaves */
+  const canon = x => Array.isArray(x) ? x.map(canon) : x && typeof x === "object" ? Object.keys(x).sort().reduce((o, k) => (o[k] = canon(x[k]), o), {}) : x;
+  const igual = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
+  /* item sem conteúdo ({} de questão não respondida): o motor cria ao abrir a prova; não é informação sua */
+  const vazio = x => x == null || x === "" || (typeof x === "object" && !Object.keys(x).length);
+  let sujos = new Set(), aoSujar = null;
+
+  /* hora "agora", sempre crescente (dois registros no mesmo milissegundo não empatam) */
+  let ultimo = 0;
+  const agora = () => (ultimo = Math.max(Date.now(), ultimo + 1));
+
+  function anotar(k, antes, depois){
+    const g = grupoDe(k); if (!g) return;
+    const meta = lerMeta(), t = agora();
+    const reg = meta[k] || {t: 0, sub: {}};
+    const oA = antes == null ? {} : objeto(antes), oD = depois == null ? {} : objeto(depois);
+    if (oA !== undefined && oD !== undefined){
+      let mudou = false;
+      for (const s of new Set([...Object.keys(oA), ...Object.keys(oD)]))
+        if (!igual(oA[s], oD[s])){
+          mudou = true;
+          if (!(s in oA) && vazio(oD[s])) continue;   // item vazio recém-criado: sem hora, não passa na frente de respostas de outro aparelho
+          reg.sub[s] = t;
+        }
+      if (!mudou && (antes == null) === (depois == null)) return;
+    } else if (antes === depois) return;
+    reg.t = t;
+    meta[k] = reg; gravarMeta(meta);
+    sujos.add(g); if (aoSujar) aoSujar(g);
+  }
+  proto.setItem = function(k, v){
+    if (this !== ls) return setOrig.call(this, k, v);
+    const antes = getOrig.call(ls, k);
+    setOrig.call(ls, k, v);
+    anotar(String(k), antes, String(v));
+  };
+  proto.removeItem = function(k){
+    if (this !== ls) return remOrig.call(this, k);
+    const antes = getOrig.call(ls, k);
+    remOrig.call(ls, k);
+    if (antes !== null) anotar(String(k), antes, null);
+  };
+
+  /* ---------- juntar duas versões de uma chave: {v: texto|null, t, sub:{item: hora}} ---------- */
+  function fundir(L, N){
+    if (!N) return L; if (!L) return N;
+    const oL = L.v == null ? {} : objeto(L.v), oN = N.v == null ? {} : objeto(N.v);
+    if (oL === undefined || oN === undefined || (L.v == null && N.v == null))
+      return N.t >= L.t ? N : L;                                  // texto ou lista: vale o mais recente (empate: a nuvem)
+    const sL = L.sub || {}, sN = N.sub || {}, sub = {}, res = {};
+    for (const s of new Set([...Object.keys(oL), ...Object.keys(oN), ...Object.keys(sL), ...Object.keys(sN)])){
+      const tL = sL[s] || 0, tN = sN[s] || 0;
+      /* empate: vale a que tem conteúdo; se as duas têm (ou nenhuma), a nuvem, para todos chegarem ao mesmo */
+      const fonte = tN > tL ? oN : tL > tN ? oL : vazio(oN[s]) && !vazio(oL[s]) ? oL : (s in oN ? oN : oL);
+      if (s in fonte) res[s] = fonte[s];
+      sub[s] = Math.max(tL, tN);
+    }
+    const apagada = !Object.keys(res).length && (L.v == null || N.v == null);
+    return {v: apagada ? null : JSON.stringify(res), t: Math.max(L.t || 0, N.t || 0), sub};
+  }
+
+  /* o que este aparelho tem de um grupo (inclui o que foi apagado aqui) */
+  function local(g){
+    const meta = lerMeta(), r = {};
+    const ks = new Set(Object.keys(meta).filter(k => grupoDe(k) === g));
+    for (let i = 0; i < ls.length; i++){ const k = ls.key(i); if (grupoDe(k) === g) ks.add(k); }
+    for (const k of ks){
+      const v = getOrig.call(ls, k), m = meta[k] || {t: 0, sub: {}};
+      r[k] = {v, t: m.t || 0, sub: m.sub || {}};
+    }
+    return r;
+  }
+  function aplicar(g, juntos){
+    const meta = lerMeta();
+    for (const [k, e] of Object.entries(juntos)){
+      try { if (e.v == null) remOrig.call(ls, k); else if (getOrig.call(ls, k) !== e.v) setOrig.call(ls, k, e.v); } catch(_){}
+      meta[k] = {t: e.t, sub: e.sub};
+    }
+    gravarMeta(meta);
+  }
+  function juntarGrupo(g, remoto){
+    const loc = local(g), rem = {};
+    for (const e of (remoto || [])) rem[e.k] = {v: e.v, t: e.t, sub: e.sub || {}};
+    const juntos = {};
+    for (const k of new Set([...Object.keys(loc), ...Object.keys(rem)])) juntos[k] = fundir(loc[k], rem[k]);
+    aplicar(g, juntos);
+    return {juntos, mudouNuvem: !igual(juntos, rem)};
+  }
+  const paraNuvem = juntos => Object.entries(juntos).map(([k, e]) => ({k, v: e.v, t: e.t, sub: e.sub}));
+
+  /* ---------- Firebase (carregado só quando há configuração) ---------- */
+  let fb = null, usuario = null, prontoP = null;
+  const ouvintes = new Set();
+  const avisar = () => ouvintes.forEach(f => { try { f(usuario); } catch(e){} });
+
+  function carregar(){
+    if (!CFG) return Promise.resolve(null);
+    return prontoP ||= (async () => {
+      const [app, auth, fs] = await Promise.all([
+        import(SDK + "firebase-app.js"), import(SDK + "firebase-auth.js"), import(SDK + "firebase-firestore-lite.js")]);
+      const a = app.initializeApp(CFG);
+      fb = {auth, fs, A: auth.getAuth(a), D: fs.getFirestore(a)};
+      fb.A.languageCode = "pt";
+      await new Promise(ok => { let primeiro = true; auth.onAuthStateChanged(fb.A, u => { usuario = u; avisar(); if (primeiro){ primeiro = false; ok(); } }); });
+      return fb;
+    })().catch(e => { prontoP = null; throw e; });
+  }
+  const docGrupo = g => fb.fs.doc(fb.D, "usuarios", usuario.uid, "grupos", g);
+
+  async function entrar(){
+    await carregar(); if (!fb) throw new Error("A nuvem ainda não foi configurada.");
+    const prov = new fb.auth.GoogleAuthProvider();
+    prov.setCustomParameters({prompt: "select_account"});
+    try { await fb.auth.signInWithPopup(fb.A, prov); }
+    catch(e){
+      if (/popup-blocked|operation-not-supported|web-storage-unsupported/.test(e.code || "")) return fb.auth.signInWithRedirect(fb.A, prov);
+      if (/popup-closed|cancelled-popup/.test(e.code || "")) return null;
+      throw e;
+    }
+    return usuario;
+  }
+  async function sair(){ await carregar(); if (fb) await fb.auth.signOut(fb.A); }
+
+  /* chave das provas: sobe a deste aparelho; num aparelho novo, desce a da conta */
+  async function trocarChave(){
+    if (!usuario) return false;
+    const ref = fb.fs.doc(fb.D, "usuarios", usuario.uid);
+    const snap = await fb.fs.getDoc(ref);
+    const naNuvem = snap.exists() ? snap.data().chave : null, aqui = QI.chaveTexto();
+    if (aqui && (await QI.chaveValida())){
+      if (naNuvem !== aqui) await fb.fs.setDoc(ref, {chave: aqui}, {merge: true});
+      return false;
+    }
+    return naNuvem ? QI.usarChave(naNuvem) : false;
+  }
+
+  let correndo = Promise.resolve();
+  /* sincroniza os grupos pedidos (ou todos, sem argumento); devolve quantos grupos mudaram aqui */
+  function sincronizar(grupos){
+    const tarefa = correndo.then(async () => {
+      await carregar(); if (!fb || !usuario) return 0;
+      let lista = grupos;
+      const remotos = new Map();
+      if (!lista){
+        const q = await fb.fs.getDocs(fb.fs.collection(fb.D, "usuarios", usuario.uid, "grupos"));
+        q.forEach(d => remotos.set(d.id, d.data().chaves || []));
+        const meus = new Set(remotos.keys());
+        for (let i = 0; i < ls.length; i++){ const g = grupoDe(ls.key(i)); if (g) meus.add(g); }
+        Object.keys(lerMeta()).forEach(k => { const g = grupoDe(k); if (g) meus.add(g); });
+        lista = [...meus];
+      }
+      let mudaram = 0;
+      for (const g of lista){
+        let rem = remotos.get(g);
+        if (rem === undefined){ const d = await fb.fs.getDoc(docGrupo(g)); rem = d.exists() ? d.data().chaves || [] : []; }
+        const antes = JSON.stringify(local(g));
+        const {juntos, mudouNuvem} = juntarGrupo(g, rem);
+        if (mudouNuvem) await fb.fs.setDoc(docGrupo(g), {chaves: paraNuvem(juntos), em: Date.now()});
+        if (JSON.stringify(local(g)) !== antes) mudaram++;
+        sujos.delete(g);
+      }
+      return mudaram;
+    });
+    correndo = tarefa.catch(() => {});
+    return tarefa;
+  }
+
+  /* depois de mexer: espera um pouco e envia; ao sair da página, envia na hora */
+  let espera = null;
+  aoSujar = () => { if (!usuario) return; clearTimeout(espera); espera = setTimeout(() => sincronizar([...sujos]).catch(() => {}), 4000); };
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden" && usuario && sujos.size){ clearTimeout(espera); sincronizar([...sujos]).catch(() => {}); }
+  });
+
+  window.QI_NUVEM = {
+    configurada: !!CFG,
+    carregar, entrar, sair, sincronizar, trocarChave,
+    usuario: () => usuario,
+    aoMudarUsuario: f => { ouvintes.add(f); return () => ouvintes.delete(f); },
+    _fundir: fundir, _grupoDe: grupoDe, _juntar: (g, rem) => { const r = juntarGrupo(g, rem); return r.mudouNuvem ? paraNuvem(r.juntos) : rem; }   // para testes
+  };
+})();

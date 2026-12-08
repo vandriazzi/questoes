@@ -1,12 +1,13 @@
 {
- "name": "Questões Interativas",
- "short_name": "Questões",
+ "name": "Gabarito",
+ "short_name": "Gabarito",
+ "description": "Suas provas e questões, com gabarito comentado",
  "lang": "pt-BR",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#ffffff",
- "theme_color": "#1c5fa8",
+ "background_color": "#14325c",
+ "theme_color": "#14325c",
  "icons": [
   {
    "src": "icone-192.png",

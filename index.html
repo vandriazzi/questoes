@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Questões</title>
+<title>Gabarito</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#1c5fa8">
+<meta name="apple-mobile-web-app-title" content="Gabarito">
+<meta name="theme-color" content="#14325c">
 <script>
 /* Preferências globais (valem para todas as provas):
    qi:layout = "auto" | "mobile" | "desktop"  → visualização celular (m) × notebook (d)
@@ -94,39 +95,59 @@ h1,h2{margin:0;letter-spacing:-.015em;line-height:1.25}
 .btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
 .btn svg{width:18px;height:18px;flex:none}
 .ico{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:560px){ .btn .rot{display:none} .acoes .btn{padding:0 11px} }
 
 /* topo */
-.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
-.marca{width:44px;height:44px;border-radius:12px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}
-.marca svg{width:26px;height:26px}
-.top h1{font-size:clamp(22px,4vw,28px);flex:1;min-width:150px}
-.acoes{display:flex;gap:8px;align-items:center}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.marca{width:44px;height:44px;flex:none;display:block}
+.marca svg{width:100%;height:100%;display:block}
+.top h1{font-size:clamp(22px,4vw,28px);flex:1;min-width:0}
+.acoes{display:flex;gap:6px;align-items:center}
 .menu{position:relative}
-.menu-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:10;min-width:250px;background:var(--bg);border:1px solid var(--line);border-radius:12px;
+.menu-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:10;min-width:260px;background:var(--bg);border:1px solid var(--line);border-radius:12px;
   box-shadow:0 12px 30px rgba(0,0,0,.18);padding:6px;display:grid}
 .menu-pop button{border:0;background:transparent;color:var(--ink);text-align:left;padding:11px 12px;border-radius:8px;min-height:44px}
 .menu-pop button:hover{background:var(--surface)}
+.menu-pop .conta{padding:10px 12px 8px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line);margin-bottom:4px;overflow-wrap:anywhere}
+.foto{width:28px;height:28px;border-radius:50%;object-fit:cover;display:block}
 
-/* senha */
-.senha{max-width:420px;margin:8vh auto 0;display:grid;gap:12px;padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
-.senha h2{font-size:19px}
-.senha p{margin:0;color:var(--muted);font-size:14.5px}
-.senha input{width:100%;min-height:46px;border:1px solid var(--line);border-radius:var(--r);padding:0 12px;background:var(--bg);color:var(--ink)}
-.senha .erro{color:var(--bad);font-size:14px}
-.senha.tremer{animation:tremer .32s ease-in-out}
+/* trilha das pastas */
+.trilha{display:flex;align-items:center;flex-wrap:wrap;gap:2px;min-height:36px;margin:4px 0 4px -8px;font-size:14.5px}
+.trilha button{border:0;background:transparent;color:var(--accent);padding:6px 8px;border-radius:8px;min-height:36px}
+.trilha button:hover{background:var(--surface)}
+.trilha .aqui{color:var(--ink);font-weight:650;padding:6px 8px}
+.trilha .sep{color:var(--muted)}
+
+/* entrada */
+.entrada{max-width:420px;margin:7vh auto 0;display:grid;gap:12px;padding:24px;border:1px solid var(--line);border-radius:16px;background:var(--surface);text-align:center}
+.entrada .marca{width:64px;height:64px;margin:0 auto 4px}
+.entrada h2{font-size:20px}
+.entrada p{margin:0;color:var(--muted);font-size:14.5px}
+.entrada form{display:grid;gap:10px;text-align:left}
+.entrada input{width:100%;min-height:46px;border:1px solid var(--line);border-radius:var(--r);padding:0 12px;background:var(--bg);color:var(--ink)}
+.entrada .erro{color:var(--bad);font-size:14px}
+.ou{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+.ou::before,.ou::after{content:"";flex:1;height:1px;background:var(--line)}
+.btn.google{background:var(--bg);font-weight:600}
+.btn.google svg{width:20px;height:20px}
+.tremer{animation:tremer .32s ease-in-out}
 @keyframes tremer{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 
 /* listas */
-.secao{margin-top:26px}
+.secao{margin-top:22px}
 .secao > h2{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
 .grade{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
-.card{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 13px;align-items:start;padding:15px 52px 15px 15px;
-  border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);text-align:left;width:100%;min-height:96px;
+.grade.pastas{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
+.card-w{position:relative}
+.card{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 13px;align-items:start;align-content:center;padding:15px 52px 15px 15px;
+  border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);text-align:left;width:100%;min-height:74px;
   transition:border-color .15s,transform .15s,box-shadow .15s}
 .card:hover{border-color:var(--accent);box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 14%,transparent)}
 .card:active{transform:scale(.985)}
 .card.destaque{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
-.logo{grid-row:span 3;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--dc,var(--accent));color:#fff}
+.card.pasta{min-height:0;align-items:center;padding-block:12px}
+.card.pasta .logo{grid-row:auto;background:var(--surface-2);color:var(--accent)}
+.logo{grid-row:span 3;align-self:start;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--dc,var(--accent));color:#fff}
 .logo svg{width:25px;height:25px}
 .card .t{font-weight:650;font-size:15.5px;line-height:1.3}
 .card .m{font-size:13px;color:var(--muted)}
@@ -135,22 +156,34 @@ h1,h2{margin:0;letter-spacing:-.015em;line-height:1.25}
 .barra i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .3s ease-out}
 .etq{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--surface-2);color:var(--muted);margin-left:6px;vertical-align:1px}
 .mais{position:absolute;top:8px;right:6px;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--muted);display:grid;place-items:center}
+.card-w .card.pasta + .mais{top:50%;transform:translateY(-50%)}
 .mais:hover{background:var(--surface);color:var(--ink)}
 .mais svg{width:20px;height:20px}
-.vazio{border:1px dashed var(--line);border-radius:14px;padding:28px 20px;text-align:center;color:var(--muted)}
+.vazio{border:1px dashed var(--line);border-radius:14px;padding:28px 20px;text-align:center;color:var(--muted);margin-top:22px}
 .vazio p{margin:0 0 12px}
+.vazio .linha{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .ocultas-btn{margin-top:18px}
 .oculta{opacity:.6}
 
-/* diálogo de excluir */
-dialog{border:1px solid var(--line);border-radius:16px;padding:20px;max-width:min(440px,calc(100vw - 24px));background:var(--bg);color:var(--ink)}
+/* diálogos */
+dialog{border:1px solid var(--line);border-radius:16px;padding:20px;width:min(440px,calc(100vw - 24px));max-width:none;background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:var(--scrim)}
-dialog h2{font-size:18px;margin-bottom:8px}
+dialog h2{font-size:18px;margin-bottom:8px;overflow-wrap:anywhere}
 dialog p{margin:0 0 12px;color:var(--muted);font-size:14.5px}
 dialog label{display:flex;gap:10px;align-items:flex-start;padding:10px 0;font-size:14.5px;cursor:pointer}
 dialog input[type=checkbox]{width:20px;height:20px;margin:1px 0 0;accent-color:var(--bad);flex:none}
+dialog input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);border-radius:var(--r);padding:0 12px;background:var(--bg);color:var(--ink);margin-bottom:4px}
 .dlg-acoes{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
 .btn.perigo{background:var(--bad);border-color:var(--bad);color:#fff}
+.lista-acoes{display:grid;gap:2px;margin:4px -8px 0}
+.lista-acoes button{display:flex;align-items:center;gap:12px;border:0;background:transparent;color:var(--ink);text-align:left;padding:12px;border-radius:10px;min-height:48px;font-size:15px}
+.lista-acoes button:hover{background:var(--surface)}
+.lista-acoes button svg{width:20px;height:20px;color:var(--muted);flex:none}
+.lista-acoes button.perigo{color:var(--bad)}
+.lista-acoes button.perigo svg{color:var(--bad)}
+.lista-acoes button[aria-current="true"]{background:var(--accent-soft);font-weight:600}
+.lista-acoes button:disabled{opacity:.45;cursor:default;background:transparent}
+.arvore{max-height:min(55vh,420px);overflow:auto}
 
 /* aviso rápido */
 .aviso{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;z-index:30;
@@ -163,52 +196,78 @@ dialog input[type=checkbox]{width:20px;height:20px;margin:1px 0 0;accent-color:v
 <body>
 <div class="wrap">
   <header class="top">
-    <span class="marca" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" stroke-width="2.2"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v14.5H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/><path d="m8.5 9.5 2.2 2.2 4.6-4.6"/></svg></span>
-    <h1>Questões</h1>
-    <div class="acoes">
-      <button class="btn" type="button" id="btImportar"><svg class="ico" viewBox="0 0 24 24"><path d="M12 15V3M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Importar</button>
+    <span class="marca" aria-hidden="true" data-logo></span>
+    <h1>Gabarito</h1>
+    <div class="acoes" id="acoes" hidden>
+      <button class="btn" type="button" id="btPasta" aria-label="Nova pasta"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10.5v5M9.5 13h5"/></svg><span class="rot">Nova pasta</span></button>
+      <button class="btn" type="button" id="btImportar" aria-label="Importar prova"><svg class="ico" viewBox="0 0 24 24"><path d="M12 15V3M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span class="rot">Importar</span></button>
       <div class="menu">
-        <button class="btn ghost" type="button" id="btMenu" aria-haspopup="true" aria-expanded="false" aria-label="Mais opções">
-          <svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button>
+        <button class="btn ghost" type="button" id="btMenu" aria-haspopup="true" aria-expanded="false" aria-label="Conta e opções">
+          <svg class="ico" viewBox="0 0 24 24" id="icoMenu"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button>
         <div class="menu-pop" id="menuPop" hidden>
-          <button type="button" id="btEsquecer">Esquecer a senha neste aparelho</button>
+          <div class="conta" id="mConta" hidden></div>
+          <button type="button" id="btEntrarG" hidden>Entrar com Google</button>
+          <button type="button" id="btSinc" hidden>Sincronizar</button>
+          <button type="button" id="btSair" hidden>Sair</button>
+          <button type="button" id="btEsquecer">Esquecer senha</button>
         </div>
       </div>
     </div>
   </header>
+  <nav class="trilha" id="trilha" aria-label="Pastas" hidden></nav>
   <input type="file" id="arq" accept=".json,application/json" multiple hidden>
 
-  <form class="senha" id="senha" hidden>
-    <h2>Digite a senha das provas</h2>
-    <p>Só uma vez neste aparelho. Depois as provas abrem direto, mesmo sem internet.</p>
-    <input type="password" id="senhaTxt" autocomplete="current-password" aria-label="Senha" required>
-    <p class="erro" id="senhaErro" hidden></p>
-    <button class="btn primary" type="submit" id="senhaOk">Entrar</button>
-  </form>
+  <section class="entrada" id="entrada" hidden>
+    <span class="marca" aria-hidden="true" data-logo></span>
+    <p id="entradaTxt" hidden></p>
+    <button class="btn google" type="button" id="btGoogle" hidden>
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>
+      Entrar com Google</button>
+    <div class="ou" id="ou" hidden>ou</div>
+    <form id="senha">
+      <input type="password" id="senhaTxt" autocomplete="current-password" aria-label="Senha das provas" placeholder="Senha" required>
+      <p class="erro" id="senhaErro" hidden></p>
+      <button class="btn primary" type="submit" id="senhaOk">Entrar</button>
+    </form>
+  </section>
 
   <main id="principal" hidden>
-    <section class="secao" id="secCont" hidden><h2>Continuar de onde parei</h2><div class="grade" id="gCont"></div></section>
+    <section class="secao" id="secCont" hidden><h2>Mais recentes</h2><div class="grade" id="gCont"></div></section>
+    <section class="secao" id="secPastas" hidden><h2>Pastas</h2><div class="grade pastas" id="gPastas"></div></section>
     <section class="secao" id="secTodas"><h2 id="tTodas">Provas</h2><div class="grade" id="gTodas"></div></section>
-    <div class="vazio" id="vazio" hidden><p>Nenhuma prova por aqui ainda.</p><button class="btn primary" type="button" id="btImportar2">Importar uma prova (.json)</button></div>
+    <div class="vazio" id="vazio" hidden><p id="vazioTxt"></p><div class="linha" id="vazioBts"></div></div>
     <button class="btn ghost ocultas-btn" type="button" id="btOcultas" hidden></button>
-    <section class="secao" id="secOcultas" hidden><h2>Ocultas neste aparelho</h2><div class="grade" id="gOcultas"></div></section>
+    <section class="secao" id="secOcultas" hidden><h2>Ocultas</h2><div class="grade" id="gOcultas"></div></section>
   </main>
 </div>
 
 <dialog id="dlg">
   <form method="dialog">
     <h2 id="dlgT"></h2>
-    <p id="dlgP"></p>
-    <label><input type="checkbox" id="dlgRes"> <span>Apagar também meus resultados desta prova neste aparelho (respostas, marcadas e tempo). Não dá para desfazer.</span></label>
+    <label id="dlgResL"><input type="checkbox" id="dlgRes"> <span>Apagar também os resultados</span></label>
     <div class="dlg-acoes">
       <button class="btn" value="nao" type="submit">Cancelar</button>
       <button class="btn perigo" value="sim" type="submit" id="dlgOk">Excluir</button>
     </div>
   </form>
 </dialog>
+<dialog id="dlgAcoes"><h2 id="acT"></h2><div class="lista-acoes" id="acL"></div>
+  <div class="dlg-acoes"><button class="btn" type="button" data-fechar>Cancelar</button></div></dialog>
+<dialog id="dlgTexto">
+  <form method="dialog" id="txF">
+    <h2 id="txT"></h2>
+    <input type="text" id="txI" maxlength="80" autocomplete="off" aria-labelledby="txT">
+    <div class="dlg-acoes">
+      <button class="btn" type="button" id="txNao">Cancelar</button>
+      <button class="btn primary" value="sim" type="submit" id="txOk">Salvar</button>
+    </div>
+  </form>
+</dialog>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
 <script src="site.js"></script>
+<script src="nuvem-config.js"></script>
+<script src="nuvem.js"></script>
 <script>
 (function(){
   "use strict";
@@ -249,8 +308,20 @@ dialog input[type=checkbox]{width:20px;height:20px;margin:1px 0 0;accent-color:v
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
   const svgI = p => `<svg class="ico" viewBox="0 0 24 24">${p}</svg>`;
-  const ICO_MAIS = '<circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/>';
-  const ICO_VOLTA = '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>';
+  const LOGO = '<svg viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="#14325c"/><path d="M69.6 26.5 A30.7 30.7 0 1 0 78.2 42.6 L61.9 42.6 L61.9 53.6 L66.8 53.6 A19.6 19.6 0 1 1 61.9 34.1 Z" fill="#fff"/><circle cx="48" cy="48" r="9.5" fill="#fff"/></svg>';
+  document.querySelectorAll("[data-logo]").forEach(e => e.innerHTML = LOGO);
+  const I = {
+    mais: '<circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/>',
+    volta: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    pasta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    novaPasta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10.5v5M9.5 13h5"/>',
+    inicio: '<path d="m3 11 9-7 9 7"/><path d="M5 10v10h14V10"/>',
+    lapis: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+    mover: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M10 13h6m-2.5-2.5L16 13l-2.5 2.5"/>',
+    lixo: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    esconder: '<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a15 15 0 0 1-2.6 3.2M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6a8.6 8.6 0 0 0 3.9-.9"/>'
+  };
+  const NUVEM = window.QI_NUVEM;
   let chave = null, publicadas = [], doAparelho = [], verOcultas = false;
 
   function aviso(txt){
@@ -258,49 +329,95 @@ dialog input[type=checkbox]{width:20px;height:20px;margin:1px 0 0;accent-color:v
     clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove("on"), 3200);
   }
 
+  /* ---------- onde estou (pasta atual fica no endereço: o botão voltar do celular funciona) ---------- */
+  const atual = () => { const m = /^#p=(.+)$/.exec(location.hash); const id = m ? decodeURIComponent(m[1]) : null; return id && QI.org.pastas().some(p => p.id === id) ? id : null; };
+  const irPara = id => { if (id === atual()) return; location.hash = id ? "p=" + encodeURIComponent(id) : ""; if (!id) history.replaceState(null, "", location.pathname + location.search); desenhar(); };
+  window.addEventListener("hashchange", () => desenhar());
+  function caminho(id){ const ps = QI.org.pastas(), r = []; let p = ps.find(x => x.id === id); while (p){ r.unshift(p); p = ps.find(x => x.id === p.pai); } return r; }
+  const descendentes = id => { const ps = QI.org.pastas(), r = new Set([id]); let mudou = true; while (mudou){ mudou = false; for (const p of ps) if (p.pai && r.has(p.pai) && !r.has(p.id)){ r.add(p.id); mudou = true; } } return r; };
+
+  /* ---------- dados ---------- */
+  const todas = () => { const ids = new Set(doAparelho.map(e => e.id)); return [...doAparelho, ...publicadas.filter(e => !ids.has(e.id))]; };
+  const nomeDe = e => QI.org.nome(e.id, e.titulo);
+  function acha(id){ return doAparelho.find(e => e.id === id) || publicadas.find(e => e.id === id); }
+
   /* ---------- cartões ---------- */
   function cartao(e, destaque){
     const D = e.disciplina || {}, cor = /^#[0-9a-f]{6}$/i.test(D.cor || "") ? D.cor : "";
     const pr = QI.progresso(e.id, e.itens);
     const pct = pr.total ? Math.round(100 * pr.feitos / pr.total) : 0;
-    const txt = !pr.feitos ? "Não começada"
-      : `${pr.feitos} de ${pr.total} respondidas · ${Math.round(100 * pr.acerto)}% de acerto`;
+    const txt = !pr.feitos ? "" : `${pr.feitos}/${pr.total} · ${Math.round(100 * pr.acerto)}% de acerto`;
     const meta = [e.origem, `${e.n} ${e.n === 1 ? "questão" : "questões"}`].filter(Boolean).join(" · ");
-    const oculta = QI.ocultas.lista().includes(e.id);
-    return `<div class="card-w" style="position:relative">
+    const oculta = QI.ocultas.lista().includes(e.id), nome = nomeDe(e);
+    return `<div class="card-w">
       <button class="card${destaque ? " destaque" : ""}${oculta ? " oculta" : ""}" type="button" data-abrir="${esc(e.id)}">
         <span class="logo" style="${cor ? "--dc:" + cor : ""}" aria-hidden="true">${svgI(BI[D.icone] || BI.livro)}</span>
-        <span class="t">${esc(e.titulo)}${e.importada ? '<span class="etq">Importada</span>' : ""}</span>
+        <span class="t">${esc(nome)}${e.importada ? '<span class="etq">Importada</span>' : ""}</span>
         <span class="m">${esc(meta)}</span>
-        <span class="p"><span class="barra"><i style="width:${pct}%"></i></span><span class="m">${txt}</span></span>
+        ${pr.feitos ? `<span class="p"><span class="barra"><i style="width:${pct}%"></i></span><span class="m">${txt}</span></span>` : ""}
       </button>
       ${oculta && !e.importada
-        ? `<button class="mais" type="button" data-opc="${esc(e.id)}" aria-label="Trazer ${esc(e.titulo)} de volta para a lista" title="Trazer de volta">${svgI(ICO_VOLTA)}</button>`
-        : `<button class="mais" type="button" data-opc="${esc(e.id)}" aria-label="Opções de ${esc(e.titulo)}">${svgI(ICO_MAIS)}</button>`}
+        ? `<button class="mais" type="button" data-volta="${esc(e.id)}" aria-label="Trazer ${esc(nome)} de volta para a lista" title="Trazer de volta">${svgI(I.volta)}</button>`
+        : `<button class="mais" type="button" data-opc="${esc(e.id)}" aria-label="Opções de ${esc(nome)}">${svgI(I.mais)}</button>`}
+    </div>`;
+  }
+  function cartaoPasta(p, lista){
+    const dentro = descendentes(p.id), n = lista.filter(e => dentro.has(QI.org.pastaDe(e.id))).length;
+    return `<div class="card-w">
+      <button class="card pasta" type="button" data-pasta="${esc(p.id)}">
+        <span class="logo" aria-hidden="true">${svgI(I.pasta)}</span>
+        <span><span class="t">${esc(p.nome)}</span><br><span class="m">${n || ""}</span></span>
+      </button>
+      <button class="mais" type="button" data-opcp="${esc(p.id)}" aria-label="Opções da pasta ${esc(p.nome)}">${svgI(I.mais)}</button>
     </div>`;
   }
 
   function desenhar(){
+    if (!chave && !doAparelho.length) return;
+    const aqui = atual();
+    try { sessionStorage.setItem("qi-site:onde", location.hash); } catch(e){}
     const ocultas = QI.ocultas.lista(), rec = QI.recentes.lista();
-    const idsImp = new Set(doAparelho.map(e => e.id));
-    const todas = [...doAparelho, ...publicadas.filter(e => !idsImp.has(e.id))];
-    const visiveis = todas.filter(e => !ocultas.includes(e.id));
+    const tudo = todas(), visiveis = tudo.filter(e => !ocultas.includes(e.id));
     const pos = id => { const i = rec.indexOf(id); return i < 0 ? 1e9 : i; };
-    visiveis.sort((a, b) => pos(a.id) - pos(b.id) || a.titulo.localeCompare(b.titulo, "pt-BR"));
-    const cont = visiveis.find(e => rec.includes(e.id));
-    $("#secCont").hidden = !cont;
-    $("#gCont").innerHTML = cont ? cartao(cont, true) : "";
-    const resto = visiveis.filter(e => e !== cont);
-    $("#secTodas").hidden = !resto.length;
-    $("#tTodas").textContent = cont ? "Outras provas" : "Provas";
-    $("#gTodas").innerHTML = resto.map(e => cartao(e)).join("");
-    $("#vazio").hidden = visiveis.length > 0;
-    const esc_ = todas.filter(e => ocultas.includes(e.id));
+    const ordenar = l => l.sort((a, b) => pos(a.id) - pos(b.id) || nomeDe(a).localeCompare(nomeDe(b), "pt-BR"));
+
+    /* trilha */
+    const tr = $("#trilha");
+    if (aqui){
+      const cam = caminho(aqui);
+      tr.innerHTML = `<button type="button" data-ir="">Início</button>` + cam.map((p, i) => '<span class="sep" aria-hidden="true">›</span>' +
+        (i === cam.length - 1 ? `<span class="aqui" aria-current="page">${esc(p.nome)}</span>` : `<button type="button" data-ir="${esc(p.id)}">${esc(p.nome)}</button>`)).join("");
+      tr.hidden = false;
+    } else tr.hidden = true;
+
+    /* recentes: só no início, as 5 abertas por último (de qualquer pasta); a primeira em destaque */
+    const recentes = !aqui ? ordenar(visiveis.filter(e => rec.includes(e.id))).slice(0, 5) : [];
+    const cont = recentes[0] || null, ehRecente = new Set(recentes);
+    $("#secCont").hidden = !recentes.length;
+    $("#gCont").innerHTML = recentes.map((e, i) => cartao(e, i === 0)).join("");
+
+    const pastas = QI.org.pastas().filter(p => p.pai === aqui).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    $("#secPastas").hidden = !pastas.length;
+    $("#gPastas").innerHTML = pastas.map(p => cartaoPasta(p, visiveis)).join("");
+
+    const daqui = ordenar(visiveis.filter(e => QI.org.pastaDe(e.id) === aqui && !ehRecente.has(e)));
+    $("#secTodas").hidden = !daqui.length;
+    $("#tTodas").textContent = "Provas";
+    $("#gTodas").innerHTML = daqui.map(e => cartao(e)).join("");
+
+    const vazio = !cont && !pastas.length && !daqui.length;
+    $("#vazio").hidden = !vazio;
+    if (vazio){
+      $("#vazioTxt").textContent = aqui ? "Pasta vazia" : "Nenhuma prova";
+      $("#vazioBts").innerHTML = aqui ? "" : '<button class="btn primary" type="button" data-importar>Importar</button>';
+    }
+
+    const esc_ = !aqui ? tudo.filter(e => ocultas.includes(e.id)) : [];
     $("#btOcultas").hidden = !esc_.length;
-    $("#btOcultas").textContent = verOcultas ? "Esconder as ocultas" : `Mostrar ${esc_.length === 1 ? "1 prova oculta" : esc_.length + " provas ocultas"}`;
+    $("#btOcultas").textContent = verOcultas ? "Esconder ocultas" : `Ocultas (${esc_.length})`;
     $("#secOcultas").hidden = !verOcultas || !esc_.length;
     $("#gOcultas").innerHTML = esc_.map(e => cartao(e)).join("");
-    $("#principal").hidden = false;
+    $("#principal").hidden = false; $("#acoes").hidden = false;
   }
 
   async function carregarImportadas(){
@@ -314,61 +431,205 @@ dialog input[type=checkbox]{width:20px;height:20px;margin:1px 0 0;accent-color:v
   async function iniciar(){
     await carregarImportadas();
     try { chave = await QI.chaveValida(); }
-    catch(e){ chave = null; desenhar(); aviso(e.message); return; }
-    if (!chave){ $("#senha").hidden = false; $("#principal").hidden = true; $("#senhaTxt").focus(); return; }
-    $("#senha").hidden = true;
+    catch(e){ chave = null; if (doAparelho.length) desenhar(); aviso(e.message); return; }
+    if (!chave && NUVEM.usuario()){ try { if (await NUVEM.trocarChave()) chave = await QI.chaveValida(); } catch(e){} }
+    if (!chave){ mostrarEntrada(); return; }
+    $("#entrada").hidden = true;
     try { publicadas = await QI.catalogo(chave); } catch(e){ publicadas = []; aviso(e.message); }
     desenhar();
   }
 
-  /* ---------- senha ---------- */
+  /* ---------- entrada: Google ou senha ---------- */
+  function mostrarEntrada(){
+    $("#principal").hidden = true; $("#acoes").hidden = true; $("#trilha").hidden = true;
+    const nuvem = NUVEM.configurada, logado = !!NUVEM.usuario();
+    $("#btGoogle").hidden = !nuvem || logado; $("#ou").hidden = !nuvem || logado;
+    $("#entradaTxt").textContent = "Digite a senha uma vez";   /* conta Google ainda sem a chave das provas */
+    $("#entradaTxt").hidden = !logado;
+    $("#entrada").hidden = false;
+    if (!nuvem || logado) $("#senhaTxt").focus();
+  }
+  function tremer(el){ el.classList.remove("tremer"); void el.offsetWidth; el.classList.add("tremer"); }
   $("#senha").addEventListener("submit", async ev => {
     ev.preventDefault();
     const b = $("#senhaOk"); b.disabled = true; b.textContent = "Conferindo…";
     let ok = false;
     try { ok = await QI.entrar($("#senhaTxt").value); } catch(e){ $("#senhaErro").textContent = e.message; $("#senhaErro").hidden = false; }
     b.disabled = false; b.textContent = "Entrar";
-    if (ok){ $("#senhaTxt").value = ""; $("#senhaErro").hidden = true; iniciar(); return; }
-    if ($("#senhaErro").hidden){ $("#senhaErro").textContent = "Senha errada. Tente de novo."; $("#senhaErro").hidden = false; }
-    const f = $("#senha"); f.classList.remove("tremer"); void f.offsetWidth; f.classList.add("tremer");
-    $("#senhaTxt").select();
+    if (ok){
+      $("#senhaTxt").value = ""; $("#senhaErro").hidden = true;
+      if (NUVEM.usuario()) NUVEM.trocarChave().then(() => NUVEM.sincronizar()).then(desenhar).catch(() => {});
+      iniciar(); return;
+    }
+    if ($("#senhaErro").hidden){ $("#senhaErro").textContent = "Senha errada"; $("#senhaErro").hidden = false; }
+    tremer($("#entrada")); $("#senhaTxt").select();
   });
+  async function entrarGoogle(){
+    fecharMenu();
+    try {
+      const u = await NUVEM.entrar(); if (!u) return;
+      aviso("Conectado");
+      await NUVEM.trocarChave();
+      await sincronizarAgora(true);
+      if (!chave) iniciar();
+    } catch(e){ aviso(e && e.code === "auth/unauthorized-domain" ? "Domínio não autorizado no Firebase" : "Sem conexão"); }
+  }
+  $("#btGoogle").onclick = entrarGoogle;
+  $("#btEntrarG").onclick = entrarGoogle;
 
-  /* ---------- abrir, opções, excluir ---------- */
-  document.addEventListener("click", ev => {
-    const a = ev.target.closest("[data-abrir]");
-    if (a){ location.href = "prova.html?p=" + encodeURIComponent(a.dataset.abrir); return; }
-    const o = ev.target.closest("[data-opc]");
-    if (o){ opcoes(o.dataset.opc); return; }
-    if (!ev.target.closest(".menu")) fecharMenu();
-  });
-  function acha(id){ return doAparelho.find(e => e.id === id) || publicadas.find(e => e.id === id); }
-  function opcoes(id){
+  /* ---------- sincronização ---------- */
+  let sincT = 0;
+  async function sincronizarAgora(calado){
+    if (!NUVEM.usuario()) return;
+    try {
+      const n = await NUVEM.sincronizar();
+      sincT = Date.now(); contaNoMenu();
+      if (n) desenhar();
+      if (!calado) aviso("Sincronizado");
+    } catch(e){ if (!calado) aviso("Sem conexão"); }
+  }
+  $("#btSinc").onclick = () => { fecharMenu(); sincronizarAgora(false); };
+  $("#btSair").onclick = async () => {
+    fecharMenu();
+    if (!confirm("Sair da conta?")) return;
+    await NUVEM.sair();
+  };
+  function contaNoMenu(){
+    const u = NUVEM.usuario(), nuvem = NUVEM.configurada;
+    $("#mConta").hidden = !u;
+    if (u) $("#mConta").textContent = (u.email || u.displayName) + (sincT ? ` · ${new Date(sincT).toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}` : "");
+    $("#btEntrarG").hidden = !nuvem || !!u; $("#btSinc").hidden = !u; $("#btSair").hidden = !u;
+    const ico = $("#btMenu");
+    ico.innerHTML = u && u.photoURL ? `<img class="foto" src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">`
+      : '<svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>';
+  }
+  if (NUVEM.configurada){
+    NUVEM.aoMudarUsuario(() => contaNoMenu());
+    NUVEM.carregar().then(async () => {
+      contaNoMenu();
+      if (!NUVEM.usuario()) return;
+      const tinha = !!chave;
+      try { await NUVEM.trocarChave(); } catch(e){}
+      await sincronizarAgora(true);
+      if (!tinha && !chave) iniciar();
+    }).catch(() => {});
+  }
+
+  /* ---------- diálogos ---------- */
+  function acoes(titulo, itens){
+    const d = $("#dlgAcoes");
+    $("#acT").textContent = titulo;
+    $("#acL").innerHTML = itens.map((it, i) => `<button type="button" data-i="${i}"${it.perigo ? ' class="perigo"' : ""}${it.atual ? ' aria-current="true"' : ""}${it.desligado ? " disabled" : ""} style="${it.nivel ? "padding-left:" + (12 + 20 * it.nivel) + "px" : ""}">${svgI(it.ico || "")}${esc(it.txt)}</button>`).join("");
+    $("#acL").classList.toggle("arvore", itens.length > 7);
+    $("#acL").onclick = ev => { const b = ev.target.closest("[data-i]"); if (!b || b.disabled) return; d.close(); itens[+b.dataset.i].fazer(); };
+    d.querySelector("[data-fechar]").onclick = () => d.close();
+    d.showModal();
+  }
+  function pedirTexto(titulo, valor, rotuloOk){
+    return new Promise(ok => {
+      const d = $("#dlgTexto"), i = $("#txI");
+      $("#txT").textContent = titulo; $("#txOk").textContent = rotuloOk || "Salvar";
+      i.value = valor || "";
+      d.onclose = () => ok(d.returnValue === "sim" ? i.value.trim() : null);
+      d.returnValue = ""; d.showModal(); i.select();
+    });
+  }
+  $("#txNao").onclick = () => $("#dlgTexto").close("nao");   /* fora do submit: o Enter do teclado salva, não cancela */
+  $("#txF").addEventListener("submit", ev => { if (ev.submitter && ev.submitter.value === "sim" && !$("#txI").value.trim()){ ev.preventDefault(); tremer($("#txI")); } });
+  $("#dlgAcoes").addEventListener("click", ev => { if (ev.target === ev.currentTarget) ev.currentTarget.close(); });
+
+  /* escolher pasta de destino (árvore), com opção de criar uma nova ali */
+  function escolherPasta(titulo, atualId, proibidas, fazer){
+    const ps = QI.org.pastas(), itens = [{txt: "Início", ico: I.inicio, atual: !atualId, fazer: () => fazer(null)}];
+    const filhos = pai => ps.filter(p => p.pai === pai).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    (function ramo(pai, nivel){ for (const p of filhos(pai)){
+      itens.push({txt: p.nome, ico: I.pasta, nivel, atual: p.id === atualId, desligado: proibidas.has(p.id), fazer: () => fazer(p.id)});
+      ramo(p.id, nivel + 1);
+    } })(null, 1);
+    itens.push({txt: "Nova pasta", ico: I.novaPasta, fazer: async () => {
+      const nome = await pedirTexto("Nova pasta", "", "Criar"); if (!nome) return;
+      fazer(QI.org.criarPasta(nome, atual()));
+    }});
+    acoes(titulo, itens);
+  }
+
+  /* ---------- opções da prova ---------- */
+  function opcoesProva(id){
     const e = acha(id); if (!e) return;
-    const oculta = QI.ocultas.lista().includes(id);
-    if (oculta && !e.importada){ QI.ocultas.mostrar(id); desenhar(); aviso("A prova voltou para a lista."); return; }
-    $("#dlgT").textContent = `Excluir “${e.titulo}”?`;
-    $("#dlgP").textContent = e.importada
-      ? "A prova importada sai deste aparelho. Para tê-la de novo, importe o arquivo outra vez."
-      : "A prova sai da lista deste aparelho, mas continua no site: dá para trazê-la de volta em “provas ocultas”.";
+    const nome = nomeDe(e), renomeada = nome !== e.titulo;
+    const itens = [
+      {txt: "Renomear", ico: I.lapis, fazer: async () => {
+        const n = await pedirTexto("Renomear", nome);
+        if (n === null) return;
+        QI.org.renomear(id, n && n !== e.titulo ? n : ""); desenhar();
+      }},
+      {txt: "Mover", ico: I.mover, fazer: () => escolherPasta("Mover para", QI.org.pastaDe(id), new Set(), destino => {
+        QI.org.mover(id, destino); desenhar();
+        aviso("Movida");
+      })},
+      {txt: e.importada ? "Excluir" : "Ocultar", ico: e.importada ? I.lixo : I.esconder, perigo: true, fazer: () => excluir(e)}
+    ];
+    if (renomeada) itens.splice(1, 0, {txt: "Nome original", ico: I.volta, fazer: () => { QI.org.renomear(id, ""); desenhar(); }});
+    acoes(nome, itens);
+  }
+  function excluir(e){
+    const nome = nomeDe(e);
+    $("#dlgT").textContent = e.importada ? `Excluir “${nome}”?` : `Ocultar “${nome}”?`;
+    $("#dlgOk").textContent = e.importada ? "Excluir" : "Ocultar";
     $("#dlgRes").checked = false;
     const d = $("#dlg");
     d.onclose = async () => {
       if (d.returnValue !== "sim") return;
-      if (e.importada) await QI.importadas.apagar(id); else QI.ocultas.ocultar(id);
-      if ($("#dlgRes").checked){ QI.apagarResultados(id); QI.recentes.tirar(id); }
+      if (e.importada) await QI.importadas.apagar(e.id); else QI.ocultas.ocultar(e.id);
+      if ($("#dlgRes").checked){ QI.apagarResultados(e.id); QI.recentes.tirar(e.id); }
+      if (e.importada) QI.org.esquecerProva(e.id);
       await carregarImportadas(); desenhar();
-      aviso($("#dlgRes").checked ? "Prova e resultados excluídos." : "Prova excluída da lista.");
+      aviso(e.importada ? "Excluída" : "Oculta");
     };
     d.returnValue = ""; d.showModal();
   }
+
+  /* ---------- opções da pasta ---------- */
+  function opcoesPasta(id){
+    const p = QI.org.pastas().find(x => x.id === id); if (!p) return;
+    acoes(p.nome, [
+      {txt: "Renomear", ico: I.lapis, fazer: async () => { const n = await pedirTexto("Renomear", p.nome); if (n){ QI.org.renomearPasta(id, n); desenhar(); } }},
+      {txt: "Mover", ico: I.mover, fazer: () => escolherPasta("Mover para", p.pai, descendentes(id), destino => {
+        QI.org.moverPasta(id, destino); desenhar(); aviso("Movida");
+      })},
+      {txt: "Excluir", ico: I.lixo, perigo: true, fazer: () => {
+        if (!confirm(`Excluir a pasta “${p.nome}”?`)) return;   /* o conteúdo sobe um nível; nenhuma prova é apagada */
+        if (atual() && descendentes(id).has(atual())) irPara(p.pai);
+        QI.org.apagarPasta(id); desenhar();
+      }}
+    ]);
+  }
+
+  /* ---------- cliques ---------- */
+  document.addEventListener("click", ev => {
+    const t = ev.target;
+    const a = t.closest("[data-abrir]"); if (a){ location.href = "prova.html?p=" + encodeURIComponent(a.dataset.abrir); return; }
+    const p = t.closest("[data-pasta]"); if (p){ irPara(p.dataset.pasta); return; }
+    const ir = t.closest("[data-ir]"); if (ir){ irPara(ir.dataset.ir || null); return; }
+    const o = t.closest("[data-opc]"); if (o){ opcoesProva(o.dataset.opc); return; }
+    const op = t.closest("[data-opcp]"); if (op){ opcoesPasta(op.dataset.opcp); return; }
+    const v = t.closest("[data-volta]"); if (v){ QI.ocultas.mostrar(v.dataset.volta); desenhar(); return; }
+    if (t.closest("[data-importar]")){ escolher(); return; }
+    if (!t.closest(".menu")) fecharMenu();
+  });
   $("#btOcultas").onclick = () => { verOcultas = !verOcultas; desenhar(); };
+  $("#btPasta").onclick = async () => {
+    const aqui = atual();
+    const nome = await pedirTexto("Nova pasta", "", "Criar");
+    if (!nome) return;
+    QI.org.criarPasta(nome, aqui); desenhar();
+  };
 
   /* ---------- importar ---------- */
   const escolher = () => $("#arq").click();
-  $("#btImportar").onclick = escolher; $("#btImportar2").onclick = escolher;
+  $("#btImportar").onclick = escolher;
   $("#arq").addEventListener("change", async ev => {
-    const nomes = [], erros = [];
+    const nomes = [], erros = [], aqui = atual();
     for (const f of ev.target.files){
       try {
         const P = JSON.parse((await f.text()).replace(/^﻿/, ""));
@@ -377,13 +638,14 @@ dialog input[type=checkbox]{width:20px;height:20px;margin:1px 0 0;accent-color:v
         delete P.saida;
         await QI.importadas.gravar({id: P.id, prova: P, importadaEm: Date.now()});
         QI.ocultas.mostrar(P.id);
+        if (aqui && !QI.org.pastaDe(P.id)) QI.org.mover(P.id, aqui);   /* importou dentro de uma pasta: fica nela */
         nomes.push(P.titulo);
       } catch(e){ erros.push(`${f.name}: não é um arquivo de prova (.json) válido`); }
     }
     ev.target.value = "";
     await carregarImportadas(); if (chave || doAparelho.length) desenhar();
-    if (erros.length) alert("Não deu para importar:\n\n" + erros.join("\n"));
-    if (nomes.length) aviso(nomes.length === 1 ? `Importada: ${nomes[0]}` : `${nomes.length} provas importadas.`);
+    if (erros.length) alert("Não importadas:\n\n" + erros.join("\n"));
+    if (nomes.length) aviso(nomes.length === 1 ? "Importada" : `${nomes.length} importadas`);
   });
 
   /* ---------- menu ---------- */
@@ -391,9 +653,10 @@ dialog input[type=checkbox]{width:20px;height:20px;margin:1px 0 0;accent-color:v
   $("#btMenu").onclick = () => { const p = $("#menuPop"); p.hidden = !p.hidden; $("#btMenu").setAttribute("aria-expanded", String(!p.hidden)); };
   $("#btEsquecer").onclick = () => {
     fecharMenu();
-    if (!confirm("Esquecer a senha neste aparelho? Para ver as provas do site de novo, será preciso digitá-la. Os resultados não são apagados.")) return;
+    if (!confirm("Esquecer a senha neste aparelho?")) return;
     QI.esquecerSenha(); chave = null; publicadas = []; iniciar();
   };
+  contaNoMenu();
 
   /* versão nova do site chegou logo na abertura: recarrega antes de você começar a mexer */
   if ("serviceWorker" in navigator && navigator.serviceWorker.controller){
@@ -401,8 +664,8 @@ dialog input[type=checkbox]{width:20px;height:20px;margin:1px 0 0;accent-color:v
     ["pointerdown", "keydown"].forEach(t => addEventListener(t, () => mexeu = true, {once: true}));
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (!mexeu && performance.now() < 15000) location.reload(); });
   }
-  /* volta à lista: atualiza o progresso */
-  window.addEventListener("pageshow", ev => { if (ev.persisted && !$("#principal").hidden) desenhar(); });
+  /* volta à lista: atualiza o progresso (e traz o que mudou em outro aparelho) */
+  window.addEventListener("pageshow", ev => { if (ev.persisted && !$("#principal").hidden){ desenhar(); sincronizarAgora(true); } });
   iniciar();
 })();
 </script>
