@@ -658,11 +658,13 @@ dialog input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);
   };
   contaNoMenu();
 
-  /* versão nova do site chegou logo na abertura: recarrega antes de você começar a mexer */
+  /* versão nova do site chegou: na lista, recarrega na hora (só espera se houver janela aberta ou campo em uso) */
   if ("serviceWorker" in navigator && navigator.serviceWorker.controller){
-    let mexeu = false;
-    ["pointerdown", "keydown"].forEach(t => addEventListener(t, () => mexeu = true, {once: true}));
-    navigator.serviceWorker.addEventListener("controllerchange", () => { if (!mexeu && performance.now() < 15000) location.reload(); });
+    const ocupado = () => document.querySelector("dialog[open]") || ["INPUT", "TEXTAREA"].includes((document.activeElement || {}).tagName);
+    navigator.serviceWorker.addEventListener("controllerchange", function tenta(){
+      if (!ocupado()) return location.reload();
+      setTimeout(tenta, 2000);
+    });
   }
   /* volta à lista: atualiza o progresso (e traz o que mudou em outro aparelho) */
   window.addEventListener("pageshow", ev => { if (ev.persisted && !$("#principal").hidden){ desenhar(); sincronizarAgora(true); } });

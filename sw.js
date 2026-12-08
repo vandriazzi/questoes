@@ -1,7 +1,7 @@
 /* Guarda o site e as provas no aparelho: abre na hora e funciona sem internet.
    A cada publicação muda a VERSAO; o aparelho baixa a versão nova em segundo plano e passa a usá-la
    na próxima vez que o site for aberto. */
-const VERSAO = "e3a0db96b7b8";
+const VERSAO = "0ef8d2ca6a3d";
 const ARQUIVOS = [
  "./",
  "provas/a60fdc209358ebede978.bin",
