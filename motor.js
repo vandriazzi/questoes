@@ -140,7 +140,6 @@
     ITENS.length !== PROVA.questoes.length ? `${ITENS.length} itens` : ""].filter(Boolean).join('<span class="sep">·</span>');
 
   const ansHead = h => `<div class="ans-h"><h4>${h}</h4><button class="btn ghost ans-t" data-act="ocultar" type="button" aria-expanded="false" title="Mostrar ou ocultar o gabarito (G)"><span data-tl>Mostrar</span><span class="car" aria-hidden="true">▴</span></button></div>`;
-  const ansFim = `<button class="btn ghost ans-fim" data-act="ocultar" type="button">Ocultar gabarito ▴</button>`;
   function itemHTML(it){
     const label = it._q.itens.length > 1 || it.rotulo !== String(it._q.numero) ? it.rotulo : "Resposta";
     let b = it.ideia ? `<details class="ideia cad-only"><summary>Conceito cobrado</summary><p>${it.ideia}</p></details>` : "";
@@ -149,7 +148,7 @@
       b += `<ul class="alts" role="radiogroup">` + it.alternativas.map(a =>
         `<li><button class="risca" type="button" data-risca="${a.id}" aria-pressed="false" title="Eliminar alternativa ${a.id}" aria-label="Eliminar alternativa ${a.id}">✕</button><label class="alt" data-alt="${a.id}"><input type="radio" name="r-${it.id}" value="${a.id}" id="r-${it.id}-${a.id}"><span><span class="L">${a.id}</span>${a.texto}</span><span class="cm" hidden>${a.comentario||""}</span></label></li>`).join("") + `</ul>
         <div class="row"><button class="btn primary" data-act="confirmar" type="button" disabled>Confirmar resposta</button><button class="btn ghost" data-act="refazer" type="button" hidden>Refazer</button></div>
-        <div class="ans" hidden>${ansHead("Gabarito")}<div class="ans-b">${it.resposta||""}${ansFim}</div></div>`;
+        <div class="ans" hidden>${ansHead("Gabarito")}<div class="ans-b">${it.resposta||""}</div></div>`;
     } else {
       b += `<textarea id="t-${it.id}" data-txt placeholder="Escreva sua resposta antes de consultar o gabarito."></textarea>
         <div class="row" data-pre>
@@ -157,7 +156,7 @@
           <button class="btn ghost" data-act="naosei" type="button">Não sei, mostrar resposta</button>
         </div>
         <div data-post hidden>
-          <div class="ans">${ansHead("Resposta sugerida")}<div class="ans-b">${it.resposta}${ansFim}</div></div>
+          <div class="ans">${ansHead("Resposta sugerida")}<div class="ans-b">${it.resposta}</div></div>
           ${it.pontosChave ? `<div data-keysbox><p class="hint" style="margin-bottom:6px">Confira os pontos-chave na sua resposta:</p><ul class="keys">${it.pontosChave.map((k,i)=>`<li><label><input type="checkbox" id="k-${it.id}-${i}" data-key="${i}"> <span>${k}</span></label></li>`).join("")}</ul></div>` : ""}
           <div class="self" style="margin-top:14px"><span class="lab">Sua resposta ficou:</span>
             <button class="cls" data-v="certa" type="button">Certa</button>

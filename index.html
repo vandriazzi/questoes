@@ -194,6 +194,21 @@ dialog input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);
   transition:opacity .2s,transform .2s;pointer-events:none}
 .aviso.on{opacity:1;transform:translate(-50%,0)}
 /* sem desligar o movimento por "reduzir movimento": o Windows desliga os efeitos de animação em muitos notebooks */
+/* segurar e arrastar: prova ou pasta para dentro de outra pasta (ou para a trilha, para subir) */
+.card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.card.arrastando{opacity:.3;transform:scale(.97)}
+.fantasma{position:fixed;left:0;top:0;z-index:50;pointer-events:none;margin:0;
+  box-shadow:0 18px 40px rgba(0,0,0,.35);border-color:var(--accent);scale:1.04;rotate:-1.5deg;
+  transition:scale .2s ease,opacity .2s ease;animation:pega .22s cubic-bezier(.2,.7,.3,1.3)}
+@keyframes pega{from{scale:1;rotate:0deg}}
+.fantasma.sobre{scale:.72;opacity:.8}   /* sobre a pasta: encolhe para mostrar onde vai cair */
+body.arrasto .card.pasta:not(.proibida):not(.fantasma){outline:2px dashed color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:2px}
+body.arrasto .trilha button{outline:2px dashed color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:-2px}
+body.arrasto .card.pasta.proibida{opacity:.4}
+.alvo,.trilha button.alvo{background:var(--accent-soft)!important;border-color:var(--accent)!important;outline:2px solid var(--accent)!important;transform:scale(1.04)}
+.card.pasta{transition:border-color .15s,transform .2s,box-shadow .15s,background-color .2s}
+.card.caiu{animation:caiu .5s ease}
+@keyframes caiu{30%{transform:scale(1.07)}}
 </style>
 </head>
 <body>
@@ -614,6 +629,93 @@ dialog input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);
       }}
     ]);
   }
+
+  /* ---------- segurar e arrastar ----------
+     Celular: segurar ~0,4 s e arrastar. Computador: clicar e arrastar. Soltar numa pasta (ou num nível da trilha) move. */
+  (function(){
+    const SEGURA = 380, FOLGA = 8;
+    let ini = null, timer = 0, drag = null, rolar = 0, engoleClique = false;
+    const alvoEm = (x, y) => {
+      const el = document.elementFromPoint(x, y); if (!el) return null;
+      const a = el.closest(".card.pasta, .trilha button[data-ir]");
+      if (!a || a.classList.contains("proibida")) return null;
+      const pasta = a.dataset.pasta !== undefined ? a.dataset.pasta : (a.dataset.ir || null);
+      if (pasta === drag.origem) return null;   /* já está aí */
+      return {el: a, pasta};
+    };
+    function comeca(){
+      const c = ini.card, r = c.getBoundingClientRect();
+      const ehPasta = c.dataset.pasta !== undefined, id = ehPasta ? c.dataset.pasta : c.dataset.abrir;
+      const proib = ehPasta ? descendentes(id) : new Set();
+      drag = {c, id, ehPasta, dx: ini.x - r.left, dy: ini.y - r.top, alvo: null,
+        origem: ehPasta ? (QI.org.pastas().find(p => p.id === id) || {}).pai || null : QI.org.pastaDe(id) || null};
+      const g = c.cloneNode(true); g.classList.add("fantasma"); g.style.width = r.width + "px"; g.removeAttribute("data-abrir"); g.removeAttribute("data-pasta");
+      g.style.transformOrigin = drag.dx + "px " + drag.dy + "px";   /* encolhe em direção ao dedo */
+      document.body.appendChild(g); drag.g = g;
+      c.classList.add("arrastando"); document.body.classList.add("arrasto");
+      document.querySelectorAll(".card.pasta").forEach(p => p.classList.toggle("proibida", proib.has(p.dataset.pasta)));
+      move(ini.x, ini.y);
+      if (navigator.vibrate) try { navigator.vibrate(12); } catch(e){}
+      const passo = () => { if (!drag) return; if (rolar) window.scrollBy(0, rolar); requestAnimationFrame(passo); };
+      requestAnimationFrame(passo);
+    }
+    function move(x, y){
+      drag.x = x; drag.y = y;
+      drag.g.style.translate = (x - drag.dx) + "px " + (y - drag.dy) + "px";
+      const a = alvoEm(x, y);
+      if ((a && a.el) !== (drag.alvo && drag.alvo.el)){
+        if (drag.alvo) drag.alvo.el.classList.remove("alvo");
+        if (a) a.el.classList.add("alvo");
+        drag.alvo = a; drag.g.classList.toggle("sobre", !!a);
+      }
+      rolar = y < 70 ? -8 : y > innerHeight - 70 ? 8 : 0;   /* perto da borda, a lista rola */
+    }
+    function solta(){
+      const d = drag; drag = null; rolar = 0;
+      document.body.classList.remove("arrasto");
+      document.querySelectorAll(".proibida").forEach(p => p.classList.remove("proibida"));
+      const g = d.g, fim = (dx, dy, extra) => g.animate([{}, Object.assign({translate: dx + "px " + dy + "px"}, extra)],
+        {duration: 280, easing: "cubic-bezier(.2,.7,.2,1)", fill: "forwards"}).finished;
+      if (d.alvo){
+        const r = d.alvo.el.getBoundingClientRect();
+        d.alvo.el.classList.remove("alvo");
+        fim(r.left + r.width / 2 - d.dx, r.top + r.height / 2 - d.dy, {scale: ".2", opacity: 0}).then(() => {
+          g.remove();
+          if (d.ehPasta) QI.org.moverPasta(d.id, d.alvo.pasta); else QI.org.mover(d.id, d.alvo.pasta);
+          const ficou = d.alvo.el.isConnected && d.alvo.el.classList.contains("card") ? d.alvo.pasta : null;
+          desenhar();
+          const novo = ficou && document.querySelector('.card.pasta[data-pasta="' + CSS.escape(ficou) + '"]');
+          if (novo){ novo.classList.add("caiu"); setTimeout(() => novo.classList.remove("caiu"), 600); }
+          const nome = d.alvo.pasta ? (QI.org.pastas().find(p => p.id === d.alvo.pasta) || {}).nome : "Início";
+          aviso("Movida para " + nome);
+        });
+      } else {
+        const r = d.c.getBoundingClientRect();
+        fim(r.left, r.top, {scale: "1", rotate: "0deg"}).then(() => { g.remove(); d.c.classList.remove("arrastando"); });
+      }
+    }
+    function limpa(){ clearTimeout(timer); ini = null; }
+    document.addEventListener("pointerdown", ev => {
+      if (drag || ev.button > 0) return;
+      const c = ev.target.closest("#principal .card[data-abrir], #principal .card[data-pasta]");
+      if (!c || c.classList.contains("oculta")) return;
+      ini = {card: c, x: ev.clientX, y: ev.clientY, toque: ev.pointerType !== "mouse"};
+      if (ini.toque) timer = setTimeout(() => { if (ini){ comeca(); } }, SEGURA);
+    });
+    document.addEventListener("pointermove", ev => {
+      if (drag){ move(ev.clientX, ev.clientY); return; }
+      if (!ini) return;
+      const longe = Math.hypot(ev.clientX - ini.x, ev.clientY - ini.y) > FOLGA;
+      if (!longe) return;
+      if (ini.toque) limpa();          /* mexeu antes de segurar: é rolagem */
+      else { comeca(); move(ev.clientX, ev.clientY); }
+    });
+    document.addEventListener("pointerup", () => { if (drag){ engoleClique = true; setTimeout(() => engoleClique = false, 50); solta(); } limpa(); });
+    document.addEventListener("pointercancel", () => { if (drag) solta(); limpa(); });
+    document.addEventListener("touchmove", ev => { if (drag) ev.preventDefault(); }, {passive: false});   /* sem rolar a tela enquanto arrasta */
+    document.addEventListener("contextmenu", ev => { if (drag || (ini && ini.toque) || ev.target.closest("#principal .card")) ev.preventDefault(); });
+    document.addEventListener("click", ev => { if (engoleClique){ ev.stopPropagation(); ev.preventDefault(); engoleClique = false; } }, true);
+  })();
 
   /* ---------- cliques ---------- */
   document.addEventListener("click", ev => {

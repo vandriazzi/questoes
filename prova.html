@@ -92,7 +92,7 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    ocultar; ao confirmar, a certa dá um pequeno salto com brilho verde e a errada treme; com o gabarito oculto, as outras
    alternativas ficam esmaecidas (a certa e a sua em destaque); pulso ao marcar e ao classificar; troca de ícone com
    esmaecer e desfoque; a barra de progresso cresce aos poucos; na navegação "Uma por vez", a questão nova entra deslizando
-   (da direita ao avançar, da esquerda ao voltar). */
+   (da direita ao avançar, da esquerda ao voltar). Só um botão de ocultar o gabarito (o do cabeçalho); saiu o do fim. */
 /* Paleta: --hue = destaque no tema claro, --hue-d = no escuro. Fundos e linhas recebem um toque da cor. */
 /* Paletas: 4 cores cada (uma linha de cartela). --hue = cor principal (botões, destaques) no claro;
    --hue-d = a principal no escuro; --t2..--t4 = cores de apoio: alternam nos ícones dos temas e tingem os painéis.
@@ -327,7 +327,6 @@ textarea[readonly]{background:var(--surface);color:var(--ink)}
 .ans-t .car{display:inline-block;transition:transform .15s}
 .ans.oculto .ans-t .car{transform:rotate(180deg)}
 .ans-b{display:grid;gap:4px;min-width:0;margin-top:4px}
-.ans-fim{justify-self:end;font-size:13px}
 .ans.oculto{padding-block:8px}
 ol.passos{margin:.2em 0;padding-left:1.4em;display:grid;gap:8px}
 ol.passos > li{padding-left:2px}
