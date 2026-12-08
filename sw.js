@@ -1,0 +1,43 @@
+/* Guarda o site e as provas no aparelho: abre na hora e funciona sem internet.
+   A cada publicação muda a VERSAO; o aparelho baixa a versão nova em segundo plano e passa a usá-la
+   na próxima vez que o site for aberto. */
+const VERSAO = "fb6bac5e8f4e";
+const ARQUIVOS = [
+ "./",
+ "provas/a60fdc209358ebede978.bin",
+ "provas/c93d532088e57f6cb98f.bin",
+ "provas/a4ef1698452de271bb91.bin",
+ "provas/ec8676c1486b98a17f78.bin",
+ "provas/17bb91031648d3d808d8.bin",
+ "provas/65cafec678caace67b68.bin",
+ "provas/ff255c553a5ae122d113.bin",
+ "catalogo.bin",
+ "cofre.json",
+ "index.html",
+ "prova.html",
+ "motor.js",
+ "site.js",
+ "carregar.js",
+ "icone-192.png",
+ "icone-512.png",
+ "icone-maskable-512.png",
+ "apple-touch-icon.png",
+ "manifest.webmanifest"
+];
+const CACHE = "qi-" + VERSAO;
+
+self.addEventListener("install", ev => {
+  ev.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", ev => {
+  ev.waitUntil(caches.keys()
+    .then(ks => Promise.all(ks.filter(k => k.startsWith("qi-") && k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+self.addEventListener("fetch", ev => {
+  const req = ev.request;
+  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  ev.respondWith(
+    caches.open(CACHE).then(c => c.match(req, {ignoreSearch: true}).then(r => r || fetch(req)))
+  );
+});

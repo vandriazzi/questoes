@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Questões</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#1c5fa8">
+<script>
+/* Preferências globais (valem para todas as provas):
+   qi:layout = "auto" | "mobile" | "desktop"  → visualização celular (m) × notebook (d)
+   qi:tema   = "auto" | "claro"  | "escuro"   → tema claro ou escuro
+   qi:paleta = "oceano" | "floresta" | "lavanda" | "goiaba" | "nanquim" → paleta de cores */
+window.qiLayout = function(){
+  var p = "auto"; try { p = localStorage.getItem("qi:layout") || "auto"; } catch(e){}
+  var html = document.documentElement, meta = document.querySelector('meta[name="viewport"]');
+  var small = (screen.width || 9999) < 1080;
+  var want = (p === "desktop" && small) ? "width=1280" : "width=device-width, initial-scale=1, viewport-fit=cover";
+  if (meta && meta.content !== want) meta.content = want;
+  var w = Math.min(window.innerWidth || 9999, screen.width || 9999);
+  html.setAttribute("data-layout", p === "mobile" ? "m" : p === "desktop" ? "d" : (w < 1080 ? "m" : "d"));
+  html.setAttribute("data-pref", p);
+  return p;
+};
+window.qiTema = function(){
+  var t = "auto"; try { t = localStorage.getItem("qi:tema") || "auto"; } catch(e){}
+  var html = document.documentElement;
+  if (t === "claro") html.setAttribute("data-theme", "light");
+  else if (t === "escuro") html.setAttribute("data-theme", "dark");
+  else html.removeAttribute("data-theme");
+  html.setAttribute("data-tema", t);
+  return t;
+};
+window.qiPaleta = function(){
+  var p = "oceano"; try { p = localStorage.getItem("qi:paleta") || "oceano"; } catch(e){}
+  if (["oceano","floresta","lavanda","goiaba","nanquim"].indexOf(p) < 0) p = "oceano";
+  document.documentElement.setAttribute("data-paleta", p);
+  return p;
+};
+window.qiLayout(); window.qiTema(); window.qiPaleta();
+</script>
+<style>
+:root{--hue:#1c5fa8; --hue-d:#7fb3ee; --t2:#3a3f95; --t3:#0e8a9c; --t4:#2b3a5c}
+:root[data-paleta="floresta"]{--hue:#2f7468; --hue-d:#74c7b4; --t2:#2b8aa0; --t3:#55803a; --t4:#6f7f2a}
+:root[data-paleta="lavanda"]{--hue:#5a52a8; --hue-d:#b2a8f0; --t2:#7d4fa8; --t3:#6b3f7f; --t4:#7a6fc4}
+:root[data-paleta="goiaba"]{--hue:#b02f68; --hue-d:#f39abf; --t2:#c9575a; --t3:#9a4777; --t4:#c46a3c}
+:root[data-paleta="nanquim"]{--hue:#3d4552; --hue-d:#cbd2dc; --t2:#5a6472; --t3:#4b5873; --t4:#6e6862}
+/* tom de cada ícone de tema (--tn), legível no claro e no escuro */
+.tn1{--tn:var(--hue)} .tn2{--tn:var(--t2)} .tn3{--tn:var(--t3)} .tn4{--tn:var(--t4)}
+:root{
+  --bg:#ffffff;
+  --surface:color-mix(in srgb,var(--hue) 4%,#f6f7f9); --surface-2:color-mix(in srgb,var(--hue) 9%,#eceef2);
+  --ink:color-mix(in srgb,var(--hue) 14%,#14171c); --muted:color-mix(in srgb,var(--hue) 22%,#5b626e);
+  --line:color-mix(in srgb,var(--hue) 13%,#dcdfe5);
+  --accent:var(--hue); --accent-ink:#ffffff; --accent-soft:color-mix(in srgb,var(--hue) 11%,#ffffff);
+  --ok:#1b7148; --ok-soft:#e3f2ea; --mid:#9a6200; --mid-soft:#fbf0dc; --bad:#b1291f; --bad-soft:#fae6e4;
+  --scrim:rgba(15,20,30,.45); --shadow:0 1px 2px rgba(15,20,30,.05);
+  --f-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-display:var(--f-body); --f-num:var(--f-body);
+  --f-mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --r:10px; --barh:64px; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:color-mix(in srgb,var(--hue) 10%,#0b0d11);
+  --surface:color-mix(in srgb,var(--hue) 13%,#12151a); --surface-2:color-mix(in srgb,var(--hue) 17%,#191d24);
+  --ink:#e8ebf0; --muted:color-mix(in srgb,var(--hue-d) 22%,#9aa1ac); --line:color-mix(in srgb,var(--hue) 24%,#262b33);
+  --accent:var(--hue-d); --accent-ink:#0b0d11; --accent-soft:color-mix(in srgb,var(--hue-d) 18%,#0f1216);
+  --ok:#6fcf9c; --ok-soft:#143326; --mid:#e7b45c; --mid-soft:#36290f; --bad:#f08b82; --bad-soft:#3a1916;
+  --scrim:rgba(0,0,0,.6); --shadow:none; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:color-mix(in srgb,var(--hue) 10%,#0b0d11);
+  --surface:color-mix(in srgb,var(--hue) 13%,#12151a); --surface-2:color-mix(in srgb,var(--hue) 17%,#191d24);
+  --ink:#e8ebf0; --muted:color-mix(in srgb,var(--hue-d) 22%,#9aa1ac); --line:color-mix(in srgb,var(--hue) 24%,#262b33);
+  --accent:var(--hue-d); --accent-ink:#0b0d11; --accent-soft:color-mix(in srgb,var(--hue-d) 18%,#0f1216);
+  --ok:#6fcf9c; --ok-soft:#143326; --mid:#e7b45c; --mid-soft:#36290f; --bad:#f08b82; --bad-soft:#3a1916;
+  --scrim:rgba(0,0,0,.6); --shadow:none; color-scheme:dark}
+*{box-sizing:border-box} [hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15.5px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:980px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 18px calc(48px + env(safe-area-inset-bottom,0px))}
+h1,h2{margin:0;letter-spacing:-.015em;line-height:1.25}
+.btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:var(--r);padding:0 14px;min-height:44px;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:14.5px;transition:border-color .15s,color .15s,transform .15s}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08);color:var(--accent-ink)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn svg{width:18px;height:18px;flex:none}
+.ico{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* topo */
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.marca{width:44px;height:44px;border-radius:12px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}
+.marca svg{width:26px;height:26px}
+.top h1{font-size:clamp(22px,4vw,28px);flex:1;min-width:150px}
+.acoes{display:flex;gap:8px;align-items:center}
+.menu{position:relative}
+.menu-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:10;min-width:250px;background:var(--bg);border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 12px 30px rgba(0,0,0,.18);padding:6px;display:grid}
+.menu-pop button{border:0;background:transparent;color:var(--ink);text-align:left;padding:11px 12px;border-radius:8px;min-height:44px}
+.menu-pop button:hover{background:var(--surface)}
+
+/* senha */
+.senha{max-width:420px;margin:8vh auto 0;display:grid;gap:12px;padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.senha h2{font-size:19px}
+.senha p{margin:0;color:var(--muted);font-size:14.5px}
+.senha input{width:100%;min-height:46px;border:1px solid var(--line);border-radius:var(--r);padding:0 12px;background:var(--bg);color:var(--ink)}
+.senha .erro{color:var(--bad);font-size:14px}
+.senha.tremer{animation:tremer .32s ease-in-out}
+@keyframes tremer{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+
+/* listas */
+.secao{margin-top:26px}
+.secao > h2{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.grade{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
+.card{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 13px;align-items:start;padding:15px 52px 15px 15px;
+  border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);text-align:left;width:100%;min-height:96px;
+  transition:border-color .15s,transform .15s,box-shadow .15s}
+.card:hover{border-color:var(--accent);box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 14%,transparent)}
+.card:active{transform:scale(.985)}
+.card.destaque{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.logo{grid-row:span 3;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--dc,var(--accent));color:#fff}
+.logo svg{width:25px;height:25px}
+.card .t{font-weight:650;font-size:15.5px;line-height:1.3}
+.card .m{font-size:13px;color:var(--muted)}
+.card .p{display:grid;gap:5px;margin-top:6px}
+.barra{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.barra i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .3s ease-out}
+.etq{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--surface-2);color:var(--muted);margin-left:6px;vertical-align:1px}
+.mais{position:absolute;top:8px;right:6px;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--muted);display:grid;place-items:center}
+.mais:hover{background:var(--surface);color:var(--ink)}
+.mais svg{width:20px;height:20px}
+.vazio{border:1px dashed var(--line);border-radius:14px;padding:28px 20px;text-align:center;color:var(--muted)}
+.vazio p{margin:0 0 12px}
+.ocultas-btn{margin-top:18px}
+.oculta{opacity:.6}
+
+/* diálogo de excluir */
+dialog{border:1px solid var(--line);border-radius:16px;padding:20px;max-width:min(440px,calc(100vw - 24px));background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:var(--scrim)}
+dialog h2{font-size:18px;margin-bottom:8px}
+dialog p{margin:0 0 12px;color:var(--muted);font-size:14.5px}
+dialog label{display:flex;gap:10px;align-items:flex-start;padding:10px 0;font-size:14.5px;cursor:pointer}
+dialog input[type=checkbox]{width:20px;height:20px;margin:1px 0 0;accent-color:var(--bad);flex:none}
+.dlg-acoes{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+.btn.perigo{background:var(--bad);border-color:var(--bad);color:#fff}
+
+/* aviso rápido */
+.aviso{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;z-index:30;
+  background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:12px;font-size:14.5px;max-width:calc(100vw - 32px);
+  transition:opacity .2s,transform .2s;pointer-events:none}
+.aviso.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="marca" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" stroke-width="2.2"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v14.5H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/><path d="m8.5 9.5 2.2 2.2 4.6-4.6"/></svg></span>
+    <h1>Questões</h1>
+    <div class="acoes">
+      <button class="btn" type="button" id="btImportar"><svg class="ico" viewBox="0 0 24 24"><path d="M12 15V3M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Importar</button>
+      <div class="menu">
+        <button class="btn ghost" type="button" id="btMenu" aria-haspopup="true" aria-expanded="false" aria-label="Mais opções">
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button>
+        <div class="menu-pop" id="menuPop" hidden>
+          <button type="button" id="btEsquecer">Esquecer a senha neste aparelho</button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <input type="file" id="arq" accept=".json,application/json" multiple hidden>
+
+  <form class="senha" id="senha" hidden>
+    <h2>Digite a senha das provas</h2>
+    <p>Só uma vez neste aparelho. Depois as provas abrem direto, mesmo sem internet.</p>
+    <input type="password" id="senhaTxt" autocomplete="current-password" aria-label="Senha" required>
+    <p class="erro" id="senhaErro" hidden></p>
+    <button class="btn primary" type="submit" id="senhaOk">Entrar</button>
+  </form>
+
+  <main id="principal" hidden>
+    <section class="secao" id="secCont" hidden><h2>Continuar de onde parei</h2><div class="grade" id="gCont"></div></section>
+    <section class="secao" id="secTodas"><h2 id="tTodas">Provas</h2><div class="grade" id="gTodas"></div></section>
+    <div class="vazio" id="vazio" hidden><p>Nenhuma prova por aqui ainda.</p><button class="btn primary" type="button" id="btImportar2">Importar uma prova (.json)</button></div>
+    <button class="btn ghost ocultas-btn" type="button" id="btOcultas" hidden></button>
+    <section class="secao" id="secOcultas" hidden><h2>Ocultas neste aparelho</h2><div class="grade" id="gOcultas"></div></section>
+  </main>
+</div>
+
+<dialog id="dlg">
+  <form method="dialog">
+    <h2 id="dlgT"></h2>
+    <p id="dlgP"></p>
+    <label><input type="checkbox" id="dlgRes"> <span>Apagar também meus resultados desta prova neste aparelho (respostas, marcadas e tempo). Não dá para desfazer.</span></label>
+    <div class="dlg-acoes">
+      <button class="btn" value="nao" type="submit">Cancelar</button>
+      <button class="btn perigo" value="sim" type="submit" id="dlgOk">Excluir</button>
+    </div>
+  </form>
+</dialog>
+<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+<script src="site.js"></script>
+<script>
+(function(){
+  "use strict";
+  const BI = {
+    coracao:     '<path d="M12 20.5 4.6 13.2a4.6 4.6 0 0 1 6.5-6.5l.9.9.9-.9a4.6 4.6 0 0 1 6.5 6.5z"/>',
+    pulmao:      '<path d="M12 3v7.5M12 10.5c0 1.2-.9 2-2 2.4M12 10.5c0 1.2.9 2 2 2.4"/><path d="M9.5 6.5C6.4 6.5 4 11.6 4 17c0 1.9 1.1 3 2.8 3 1.8 0 3.2-.9 3.2-2.8V8a1.5 1.5 0 0 0-.5-1.5zM14.5 6.5c3.1 0 5.5 5.1 5.5 10.5 0 1.9-1.1 3-2.8 3-1.8 0-3.2-.9-3.2-2.8V8a1.5 1.5 0 0 1 .5-1.5z"/>',
+    rim:         '<path d="M12.5 3.5c-4.1 0-7.5 3.9-7.5 8.8 0 4.6 2.9 8.2 6.6 8.2 2.4 0 4.1-1.7 4.1-3.9 0-1.9-1.5-2.7-1.5-4.6s1.5-2.7 1.5-4.6c0-2.2-1.3-3.9-3.2-3.9z"/><path d="M14.2 12h-3M14.2 12c2.3 0 4.3 1.8 4.3 4.5V21"/>',
+    cerebro:     '<path d="M12 5.5a3 3 0 0 0-5.6-1.2A3 3 0 0 0 4 8.2a3.2 3.2 0 0 0 .3 5.6A3.2 3.2 0 0 0 7.5 19a3 3 0 0 0 4.5.5M12 5.5a3 3 0 0 1 5.6-1.2A3 3 0 0 1 20 8.2a3.2 3.2 0 0 1-.3 5.6 3.2 3.2 0 0 1-3.2 5.2 3 3 0 0 1-4.5.5M12 5.5v14"/><path d="M8 9.5c1 0 2 .7 2 2M16 9.5c-1 0-2 .7-2 2M7.5 15c1.2 0 2-.5 2.5-1.3M16.5 15c-1.2 0-2-.5-2.5-1.3"/>',
+    estomago:    '<path d="M9.5 3v4.2c0 1.3-3.5 2.3-3.5 6.8a6 6 0 0 0 6 6h1.5c3 0 5.5-2.3 5.5-5.3 0-2.6-1.8-4.4-4-4.4-1.6 0-2.4.9-3.2 1.7-.7.7-2.3.2-2.3-1V3"/><path d="M13 20l.8 1.5"/>',
+    seringa:     '<path d="m18 2 4 4M16 4l4 4M18 6l-9.5 9.5-3-3L15 3zM11 10l1.5 1.5M8.5 12.5 10 14M5.5 15.5 2 19M7 17l-3 3"/>',
+    gota:        '<path d="M12 3s6.5 6.6 6.5 11.2a6.5 6.5 0 0 1-13 0C5.5 9.6 12 3 12 3z"/><path d="M9 14.5a3 3 0 0 0 3 3"/>',
+    virus:       '<circle cx="12" cy="12" r="4.5"/><path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21M5.6 5.6l3.2 3.2M15.2 15.2l3.2 3.2M5.6 18.4l3.2-3.2M15.2 8.8l3.2-3.2"/><circle cx="12" cy="3" r=".6" fill="currentColor"/><circle cx="12" cy="21" r=".6" fill="currentColor"/><circle cx="3" cy="12" r=".6" fill="currentColor"/><circle cx="21" cy="12" r=".6" fill="currentColor"/>',
+    osso:        '<path d="M8.6 10.4 13.6 15.4"/><path d="M8.6 10.4a2.3 2.3 0 1 1-2.9-3.3A2.3 2.3 0 1 1 9 4.2a2.3 2.3 0 0 1 1.3 4.4zM15.4 13.6a2.3 2.3 0 1 1 2.9 3.3A2.3 2.3 0 1 1 15 19.8a2.3 2.3 0 0 1-1.3-4.4z"/><path d="M10.3 8.6l5.1 5"/>',
+    bebe:        '<circle cx="12" cy="13" r="8"/><path d="M9.5 16.5a3.5 3.5 0 0 0 5 0M12 5c-1.3-1.6.2-3 1.6-2.2"/><circle cx="9" cy="12" r=".9" fill="currentColor"/><circle cx="15" cy="12" r=".9" fill="currentColor"/>',
+    feminino:    '<circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V22M8.5 18.5h7"/>',
+    masculino:   '<circle cx="10" cy="14" r="5.5"/><path d="M14 10l6.5-6.5M15 3.5h5.5V9"/>',
+    tesoura:     '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+    pulso:       '<path d="M2.5 12h4.5l2-5 4 10 2.5-6.5 1.5 1.5h4.5"/>',
+    comprimido:  '<rect x="2" y="8.5" width="20" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="m9.5 9.5 5 5"/>',
+    olho:        '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    microscopio: '<path d="M6 21h12M9 17.5h6M10 3h3l.5 8h-4zM11.5 11v6.5M15 8.5a5 5 0 0 1 1 8.5"/>',
+    dna:         '<path d="M7 3c0 5 10 4 10 9s-10 4-10 9M17 3c0 5-10 4-10 9s10 4 10 9M8.5 6.5h7M8.5 17.5h7M10 12h4"/>',
+    grafico:     '<path d="M4 20h16M4 20V4M8.5 16v-4M13 16V8M17.5 16v-6"/>',
+    estetoscopio:'<path d="M5 3H4v6a4.5 4.5 0 0 0 9 0V3h-1"/><path d="M8.5 13.5v1a5 5 0 0 0 10 0V13"/><circle cx="18.5" cy="11" r="2"/>',
+    camadas:     '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5M3 16.5l9 5 9-5"/>',
+    fita:        '<path d="M12 13.5c-2.2-2.7-4-5.3-4-7.5a4 4 0 0 1 8 0c0 2.2-1.8 4.8-4 7.5zm0 0-4.5 7.5M12 13.5l4.5 7.5"/>',
+    cruz:        '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 7.5v9M7.5 12h9"/>',
+    sigma:       '<path d="M17.5 5H6.5l6 7-6 7h11"/>',
+    atomo:       '<circle cx="12" cy="12" r="1.6" fill="currentColor"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(-60 12 12)"/>',
+    frasco:      '<path d="M9 3h6M10 3v6.2L4.6 18.3A1.8 1.8 0 0 0 6.1 21h11.8a1.8 1.8 0 0 0 1.5-2.7L14 9.2V3M7.2 15h9.6"/>',
+    folha:       '<path d="M5 20c0-9 5.5-15 15-15 0 9.5-6 15-15 15z"/><path d="M5 20l8-8"/>',
+    globo:       '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    coluna:      '<path d="M3 21h18M5 18h14M12 3 3.5 8h17zM6.5 8v10M12 8v10M17.5 8v10"/>',
+    caneta:      '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4"/>',
+    casa:        '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.8V20h13V9.8"/><path d="M12 17.5s-3-1.6-3-3.5c0-1.6 2-2.3 3-1 1-1.3 3-.6 3 1 0 1.9-3 3.5-3 3.5z"/>',
+    livro:       '<path d="M4 19.5V5a2 2 0 0 1 2-2h14v14.5H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/><path d="M8 7h8"/>'
+  };
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+  const svgI = p => `<svg class="ico" viewBox="0 0 24 24">${p}</svg>`;
+  const ICO_MAIS = '<circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/>';
+  const ICO_VOLTA = '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>';
+  let chave = null, publicadas = [], doAparelho = [], verOcultas = false;
+
+  function aviso(txt){
+    const a = $("#aviso"); a.textContent = txt; a.classList.add("on");
+    clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove("on"), 3200);
+  }
+
+  /* ---------- cartões ---------- */
+  function cartao(e, destaque){
+    const D = e.disciplina || {}, cor = /^#[0-9a-f]{6}$/i.test(D.cor || "") ? D.cor : "";
+    const pr = QI.progresso(e.id, e.itens);
+    const pct = pr.total ? Math.round(100 * pr.feitos / pr.total) : 0;
+    const txt = !pr.feitos ? "Não começada"
+      : `${pr.feitos} de ${pr.total} respondidas · ${Math.round(100 * pr.acerto)}% de acerto`;
+    const meta = [e.origem, `${e.n} ${e.n === 1 ? "questão" : "questões"}`].filter(Boolean).join(" · ");
+    const oculta = QI.ocultas.lista().includes(e.id);
+    return `<div class="card-w" style="position:relative">
+      <button class="card${destaque ? " destaque" : ""}${oculta ? " oculta" : ""}" type="button" data-abrir="${esc(e.id)}">
+        <span class="logo" style="${cor ? "--dc:" + cor : ""}" aria-hidden="true">${svgI(BI[D.icone] || BI.livro)}</span>
+        <span class="t">${esc(e.titulo)}${e.importada ? '<span class="etq">Importada</span>' : ""}</span>
+        <span class="m">${esc(meta)}</span>
+        <span class="p"><span class="barra"><i style="width:${pct}%"></i></span><span class="m">${txt}</span></span>
+      </button>
+      ${oculta && !e.importada
+        ? `<button class="mais" type="button" data-opc="${esc(e.id)}" aria-label="Trazer ${esc(e.titulo)} de volta para a lista" title="Trazer de volta">${svgI(ICO_VOLTA)}</button>`
+        : `<button class="mais" type="button" data-opc="${esc(e.id)}" aria-label="Opções de ${esc(e.titulo)}">${svgI(ICO_MAIS)}</button>`}
+    </div>`;
+  }
+
+  function desenhar(){
+    const ocultas = QI.ocultas.lista(), rec = QI.recentes.lista();
+    const idsImp = new Set(doAparelho.map(e => e.id));
+    const todas = [...doAparelho, ...publicadas.filter(e => !idsImp.has(e.id))];
+    const visiveis = todas.filter(e => !ocultas.includes(e.id));
+    const pos = id => { const i = rec.indexOf(id); return i < 0 ? 1e9 : i; };
+    visiveis.sort((a, b) => pos(a.id) - pos(b.id) || a.titulo.localeCompare(b.titulo, "pt-BR"));
+    const cont = visiveis.find(e => rec.includes(e.id));
+    $("#secCont").hidden = !cont;
+    $("#gCont").innerHTML = cont ? cartao(cont, true) : "";
+    const resto = visiveis.filter(e => e !== cont);
+    $("#secTodas").hidden = !resto.length;
+    $("#tTodas").textContent = cont ? "Outras provas" : "Provas";
+    $("#gTodas").innerHTML = resto.map(e => cartao(e)).join("");
+    $("#vazio").hidden = visiveis.length > 0;
+    const esc_ = todas.filter(e => ocultas.includes(e.id));
+    $("#btOcultas").hidden = !esc_.length;
+    $("#btOcultas").textContent = verOcultas ? "Esconder as ocultas" : `Mostrar ${esc_.length === 1 ? "1 prova oculta" : esc_.length + " provas ocultas"}`;
+    $("#secOcultas").hidden = !verOcultas || !esc_.length;
+    $("#gOcultas").innerHTML = esc_.map(e => cartao(e)).join("");
+    $("#principal").hidden = false;
+  }
+
+  async function carregarImportadas(){
+    try {
+      doAparelho = (await QI.importadas.listar()).map(r => ({
+        id: r.prova.id, titulo: r.prova.titulo, disciplina: r.prova.disciplina, origem: r.prova.origem,
+        n: r.prova.questoes.length, itens: QI.itensDe(r.prova), importada: true}));
+    } catch(e){ doAparelho = []; }
+  }
+
+  async function iniciar(){
+    await carregarImportadas();
+    try { chave = await QI.chaveValida(); }
+    catch(e){ chave = null; desenhar(); aviso(e.message); return; }
+    if (!chave){ $("#senha").hidden = false; $("#principal").hidden = true; $("#senhaTxt").focus(); return; }
+    $("#senha").hidden = true;
+    try { publicadas = await QI.catalogo(chave); } catch(e){ publicadas = []; aviso(e.message); }
+    desenhar();
+  }
+
+  /* ---------- senha ---------- */
+  $("#senha").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const b = $("#senhaOk"); b.disabled = true; b.textContent = "Conferindo…";
+    let ok = false;
+    try { ok = await QI.entrar($("#senhaTxt").value); } catch(e){ $("#senhaErro").textContent = e.message; $("#senhaErro").hidden = false; }
+    b.disabled = false; b.textContent = "Entrar";
+    if (ok){ $("#senhaTxt").value = ""; $("#senhaErro").hidden = true; iniciar(); return; }
+    if ($("#senhaErro").hidden){ $("#senhaErro").textContent = "Senha errada. Tente de novo."; $("#senhaErro").hidden = false; }
+    const f = $("#senha"); f.classList.remove("tremer"); void f.offsetWidth; f.classList.add("tremer");
+    $("#senhaTxt").select();
+  });
+
+  /* ---------- abrir, opções, excluir ---------- */
+  document.addEventListener("click", ev => {
+    const a = ev.target.closest("[data-abrir]");
+    if (a){ location.href = "prova.html?p=" + encodeURIComponent(a.dataset.abrir); return; }
+    const o = ev.target.closest("[data-opc]");
+    if (o){ opcoes(o.dataset.opc); return; }
+    if (!ev.target.closest(".menu")) fecharMenu();
+  });
+  function acha(id){ return doAparelho.find(e => e.id === id) || publicadas.find(e => e.id === id); }
+  function opcoes(id){
+    const e = acha(id); if (!e) return;
+    const oculta = QI.ocultas.lista().includes(id);
+    if (oculta && !e.importada){ QI.ocultas.mostrar(id); desenhar(); aviso("A prova voltou para a lista."); return; }
+    $("#dlgT").textContent = `Excluir “${e.titulo}”?`;
+    $("#dlgP").textContent = e.importada
+      ? "A prova importada sai deste aparelho. Para tê-la de novo, importe o arquivo outra vez."
+      : "A prova sai da lista deste aparelho, mas continua no site: dá para trazê-la de volta em “provas ocultas”.";
+    $("#dlgRes").checked = false;
+    const d = $("#dlg");
+    d.onclose = async () => {
+      if (d.returnValue !== "sim") return;
+      if (e.importada) await QI.importadas.apagar(id); else QI.ocultas.ocultar(id);
+      if ($("#dlgRes").checked){ QI.apagarResultados(id); QI.recentes.tirar(id); }
+      await carregarImportadas(); desenhar();
+      aviso($("#dlgRes").checked ? "Prova e resultados excluídos." : "Prova excluída da lista.");
+    };
+    d.returnValue = ""; d.showModal();
+  }
+  $("#btOcultas").onclick = () => { verOcultas = !verOcultas; desenhar(); };
+
+  /* ---------- importar ---------- */
+  const escolher = () => $("#arq").click();
+  $("#btImportar").onclick = escolher; $("#btImportar2").onclick = escolher;
+  $("#arq").addEventListener("change", async ev => {
+    const nomes = [], erros = [];
+    for (const f of ev.target.files){
+      try {
+        const P = JSON.parse((await f.text()).replace(/^﻿/, ""));
+        const prob = QI.validar(P);
+        if (prob){ erros.push(`${f.name}: ${prob}`); continue; }
+        delete P.saida;
+        await QI.importadas.gravar({id: P.id, prova: P, importadaEm: Date.now()});
+        QI.ocultas.mostrar(P.id);
+        nomes.push(P.titulo);
+      } catch(e){ erros.push(`${f.name}: não é um arquivo de prova (.json) válido`); }
+    }
+    ev.target.value = "";
+    await carregarImportadas(); if (chave || doAparelho.length) desenhar();
+    if (erros.length) alert("Não deu para importar:\n\n" + erros.join("\n"));
+    if (nomes.length) aviso(nomes.length === 1 ? `Importada: ${nomes[0]}` : `${nomes.length} provas importadas.`);
+  });
+
+  /* ---------- menu ---------- */
+  function fecharMenu(){ $("#menuPop").hidden = true; $("#btMenu").setAttribute("aria-expanded", "false"); }
+  $("#btMenu").onclick = () => { const p = $("#menuPop"); p.hidden = !p.hidden; $("#btMenu").setAttribute("aria-expanded", String(!p.hidden)); };
+  $("#btEsquecer").onclick = () => {
+    fecharMenu();
+    if (!confirm("Esquecer a senha neste aparelho? Para ver as provas do site de novo, será preciso digitá-la. Os resultados não são apagados.")) return;
+    QI.esquecerSenha(); chave = null; publicadas = []; iniciar();
+  };
+
+  /* versão nova do site chegou logo na abertura: recarrega antes de você começar a mexer */
+  if ("serviceWorker" in navigator && navigator.serviceWorker.controller){
+    let mexeu = false;
+    ["pointerdown", "keydown"].forEach(t => addEventListener(t, () => mexeu = true, {once: true}));
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (!mexeu && performance.now() < 15000) location.reload(); });
+  }
+  /* volta à lista: atualiza o progresso */
+  window.addEventListener("pageshow", ev => { if (ev.persisted && !$("#principal").hidden) desenhar(); });
+  iniciar();
+})();
+</script>
+</body>
+</html>

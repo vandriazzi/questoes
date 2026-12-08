@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Questões</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>
+/* Preferências globais (valem para todas as provas):
+   qi:layout = "auto" | "mobile" | "desktop"  → visualização celular (m) × notebook (d)
+   qi:tema   = "auto" | "claro"  | "escuro"   → tema claro ou escuro
+   qi:paleta = "oceano" | "floresta" | "lavanda" | "goiaba" | "nanquim" → paleta de cores */
+window.qiLayout = function(){
+  var p = "auto"; try { p = localStorage.getItem("qi:layout") || "auto"; } catch(e){}
+  var html = document.documentElement, meta = document.querySelector('meta[name="viewport"]');
+  var small = (screen.width || 9999) < 1080;
+  var want = (p === "desktop" && small) ? "width=1280" : "width=device-width, initial-scale=1, viewport-fit=cover";
+  if (meta && meta.content !== want) meta.content = want;
+  var w = Math.min(window.innerWidth || 9999, screen.width || 9999);
+  html.setAttribute("data-layout", p === "mobile" ? "m" : p === "desktop" ? "d" : (w < 1080 ? "m" : "d"));
+  html.setAttribute("data-pref", p);
+  return p;
+};
+window.qiTema = function(){
+  var t = "auto"; try { t = localStorage.getItem("qi:tema") || "auto"; } catch(e){}
+  var html = document.documentElement;
+  if (t === "claro") html.setAttribute("data-theme", "light");
+  else if (t === "escuro") html.setAttribute("data-theme", "dark");
+  else html.removeAttribute("data-theme");
+  html.setAttribute("data-tema", t);
+  return t;
+};
+window.qiPaleta = function(){
+  var p = "oceano"; try { p = localStorage.getItem("qi:paleta") || "oceano"; } catch(e){}
+  if (["oceano","floresta","lavanda","goiaba","nanquim"].indexOf(p) < 0) p = "oceano";
+  document.documentElement.setAttribute("data-paleta", p);
+  return p;
+};
+window.qiLayout(); window.qiTema(); window.qiPaleta();
+</script>
+<style>
+/* MODELO DE REFERÊNCIA — Questões Interativas v4.2
+   Reutilize este arquivo inteiro. Para cada nova prova/lista, troque SOMENTE o objeto PROVA
+   (bloco <script> de dados) e o <title>. <head>, CSS e motor JS não mudam.
+   NÃO remover <meta charset="utf-8">: sem ele, o .html aberto fora do navegador
+   (WhatsApp, arquivos do celular) mostra os acentos corrompidos.
+   v4: abas "Questões" e "Caderno de erros" (só os itens errados, agrupados por tema);
+   sumário por tema à esquerda e mapa colorido das questões à direita; seletores de
+   visualização (Auto / Celular / Notebook) e de tema (Auto / Claro / Escuro).
+   v4.1: destaque da questão atual no mapa passa a ser um anel interno ao quadrado (antes o
+   contorno externo se sobrepunha aos vizinhos e era cortado na visualização notebook).
+   v4.2: seletor de ordem das questões (Original / Por tema / Aleatória), definido por PROVA.ordem;
+   a ordem aleatória é fixa (PROVA.sorteio, gerado pelo Claude). Em qualquer modo a numeração
+   segue a posição na tela (a 1ª questão exibida é a Q1), e o mapa fica sempre 1, 2, 3…
+   v4.3: caixinha ✕ antes de cada alternativa para eliminá-la durante o raciocínio (risca o
+   texto; desmarcável). Ao confirmar a resposta, as eliminações são desfeitas.
+   v4.4: Ordem, Tela e Tema viram botões únicos com ícone, que alternam a opção a cada clique;
+   botão "Sortear de novo" (só na Aleatória) cria nova ordem aleatória, salva no navegador.
+   "Apagar todas as respostas" também volta ao sorteio original (PROVA.sorteio).
+   v4.5: botões só com ícone e balão explicativo; "Sortear de novo" fica embaixo do botão de
+   ordem (o botão de ordem não sai do lugar); ordem e sorteio também valem no caderno de erros.
+   v4.6: as alternativas eliminadas continuam indicadas pelo ✕ (travado) depois de confirmar, com o
+   texto sem risco para facilitar a leitura da correção; "Refazer" limpa.
+   v4.7: "Sortear de novo" também embaralha as alternativas das objetivas (só na ordem Aleatória;
+   letras refeitas por posição, gabarito acompanha). "Apagar todas as respostas" volta ao padrão.
+   v5: fonte do sistema (sem Google Fonts; abre igual sem internet); ícone por bloco (PROVA.icones
+   ou palpite pelo nome) no sumário, nos cabeçalhos e, no celular, numa faixa só de ícones;
+   seletor de paleta de cores (Azul, Petróleo, Roxo, Vinho, Grafite); topo sem descrição nem
+   legenda (PROVA.descricao não aparece mais); tutorial guiado ("?") com questões de exemplo.
+   v5.1: sem texto acima do título; logo da disciplina ao lado do título e no ícone da aba (PROVA.disciplina);
+   botões de ajuste na barra fixa (no celular, atrás da engrenagem); paletas de 4 cores com nome
+   (Oceano, Floresta, Lavanda, Goiaba, Nanquim); painéis em tons diferentes; marcar questão para revisar;
+   aba Revisão com filtro Erradas / Marcadas / As duas; cronômetro com tempo por questão no resultado e
+   relógio na barra (botão de olho mostra ou esconde); atalhos de teclado.
+   v5.2: menus de ajuste, paletas e cronômetro só fecham com clique fora ou rolagem (antes fechavam
+   ao escolher); botão de tema alterna só claro ↔ escuro.
+   v5.3: canto da questão marcada no mapa preto (claro) ou branco (escuro), maior, visível sobre as respondidas.
+   v5.4: gabarito recolhível depois de responder (botão no cabeçalho e no fim; tecla G), salvo por item: na objetiva
+   começa oculto (só "Gabarito · Mostrar"; a certa já fica verde), na discursiva começa aberto; classe .passos para a
+   resolução passo a passo. Navegação "Uma por vez" (uma questão por tela, barra Anterior/Próxima) ou "Rolagem";
+   padrão: uma por vez no celular, rolagem no notebook; a escolha fica salva por tipo de tela. O resultado mostra
+   quantas questões foram marcadas e quantas delas saíram certas. A aba Revisão tem respostas próprias (KEY + ":revisao"):
+   refazer lá não apaga a 1ª tentativa da aba Questões; no fim da aba, "Resultado da revisão" mostra recuperadas,
+   mantidas e por questão. "Nova tentativa" (no resultado) guarda a tentativa atual no histórico (KEY + ":tentativas")
+   e recomeça do zero; o histórico compara as tentativas no total, por tema e por questão. Na Revisão, as alternativas
+   das objetivas aparecem sempre embaralhadas (a certa muda de letra), com novo sorteio a cada "Refazer". */
+/* Paleta: --hue = destaque no tema claro, --hue-d = no escuro. Fundos e linhas recebem um toque da cor. */
+/* Paletas: 4 cores cada (uma linha de cartela). --hue = cor principal (botões, destaques) no claro;
+   --hue-d = a principal no escuro; --t2..--t4 = cores de apoio: alternam nos ícones dos temas e tingem os painéis.
+   Verde puro, amarelo e vermelho não são cor principal, porque já indicam certa, parcial e errada. */
+:root{--hue:#1c5fa8; --hue-d:#7fb3ee; --t2:#3a3f95; --t3:#0e8a9c; --t4:#2b3a5c}
+:root[data-paleta="floresta"]{--hue:#2f7468; --hue-d:#74c7b4; --t2:#2b8aa0; --t3:#55803a; --t4:#6f7f2a}
+:root[data-paleta="lavanda"]{--hue:#5a52a8; --hue-d:#b2a8f0; --t2:#7d4fa8; --t3:#6b3f7f; --t4:#7a6fc4}
+:root[data-paleta="goiaba"]{--hue:#b02f68; --hue-d:#f39abf; --t2:#c9575a; --t3:#9a4777; --t4:#c46a3c}
+:root[data-paleta="nanquim"]{--hue:#3d4552; --hue-d:#cbd2dc; --t2:#5a6472; --t3:#4b5873; --t4:#6e6862}
+/* tom de cada ícone de tema (--tn), legível no claro e no escuro */
+.tn1{--tn:var(--hue)} .tn2{--tn:var(--t2)} .tn3{--tn:var(--t3)} .tn4{--tn:var(--t4)}
+:root{
+  --bg:#ffffff;
+  --surface:color-mix(in srgb,var(--hue) 4%,#f6f7f9); --surface-2:color-mix(in srgb,var(--hue) 9%,#eceef2);
+  --ink:color-mix(in srgb,var(--hue) 14%,#14171c); --muted:color-mix(in srgb,var(--hue) 22%,#5b626e);
+  --line:color-mix(in srgb,var(--hue) 13%,#dcdfe5);
+  --accent:var(--hue); --accent-ink:#ffffff; --accent-soft:color-mix(in srgb,var(--hue) 11%,#ffffff);
+  --ok:#1b7148; --ok-soft:#e3f2ea; --mid:#9a6200; --mid-soft:#fbf0dc; --bad:#b1291f; --bad-soft:#fae6e4;
+  --scrim:rgba(15,20,30,.45); --shadow:0 1px 2px rgba(15,20,30,.05);
+  --f-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-display:var(--f-body); --f-num:var(--f-body);
+  --f-mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --r:10px; --barh:64px; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:color-mix(in srgb,var(--hue) 10%,#0b0d11);
+  --surface:color-mix(in srgb,var(--hue) 13%,#12151a); --surface-2:color-mix(in srgb,var(--hue) 17%,#191d24);
+  --ink:#e8ebf0; --muted:color-mix(in srgb,var(--hue-d) 22%,#9aa1ac); --line:color-mix(in srgb,var(--hue) 24%,#262b33);
+  --accent:var(--hue-d); --accent-ink:#0b0d11; --accent-soft:color-mix(in srgb,var(--hue-d) 18%,#0f1216);
+  --ok:#6fcf9c; --ok-soft:#143326; --mid:#e7b45c; --mid-soft:#36290f; --bad:#f08b82; --bad-soft:#3a1916;
+  --scrim:rgba(0,0,0,.6); --shadow:none; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:color-mix(in srgb,var(--hue) 10%,#0b0d11);
+  --surface:color-mix(in srgb,var(--hue) 13%,#12151a); --surface-2:color-mix(in srgb,var(--hue) 17%,#191d24);
+  --ink:#e8ebf0; --muted:color-mix(in srgb,var(--hue-d) 22%,#9aa1ac); --line:color-mix(in srgb,var(--hue) 24%,#262b33);
+  --accent:var(--hue-d); --accent-ink:#0b0d11; --accent-soft:color-mix(in srgb,var(--hue-d) 18%,#0f1216);
+  --ok:#6fcf9c; --ok-soft:#143326; --mid:#e7b45c; --mid-soft:#36290f; --bad:#f08b82; --bad-soft:#3a1916;
+  --scrim:rgba(0,0,0,.6); --shadow:none; color-scheme:dark}
+
+*{box-sizing:border-box} [hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15.5px/1.6 var(--f-body);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1440px;margin:0 auto;padding-inline:24px;padding-block:24px 80px}
+h1,h2,h3{font-family:var(--f-display);font-weight:700;letter-spacing:-.015em;text-wrap:balance;margin:0;line-height:1.25}
+.badge,.grp-c,nav.idx .n,.sq,.map-leg b,.pts,.item-h .lbl,.alt .L,.risca{font-variant-numeric:tabular-nums}
+p{margin:0 0 .7em} ul{margin:0 0 .7em;padding-left:1.2em} li{margin:.2em 0}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted)}
+.eyebrow{font:600 12px/1.4 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+
+/* cabeçalho: título e uma linha de contagem; as instruções ficam no tutorial (?) */
+.top{display:grid;gap:8px;padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.top-row{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px 16px}
+.tit{display:flex;align-items:center;gap:14px;flex:1 1 320px;min-width:0}
+.tit-t{display:grid;gap:4px;min-width:0}
+/* logo da disciplina (mesmo ícone e cor no favicon da aba) */
+.logo{width:48px;height:48px;flex:none;border-radius:13px;display:grid;place-items:center;background:var(--dc,var(--accent));color:#fff;box-shadow:0 2px 8px color-mix(in srgb,var(--dc,var(--accent)) 35%,transparent)}
+.logo svg{width:28px;height:28px}
+.logo:empty{display:none}
+.top h1{font-size:clamp(24px,3.6vw,34px)}
+.meta{margin:0;font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.meta .sep{opacity:.5}
+.prefs{display:flex;flex-wrap:nowrap;align-items:center;gap:6px}
+/* botões de preferência: só ícone (balão explicativo ao passar o mouse ou tocar); cada clique passa para a próxima opção */
+.tgl{width:34px;height:34px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--accent)}
+.tgl:hover{border-color:var(--accent)}
+.tgl svg{width:17px;height:17px}
+/* "Sortear de novo" embaixo do botão de ordem: aparece só na Aleatória, sem deslocar o botão de ordem */
+.ord-col{display:flex;align-items:center;gap:4px}
+.tgl.sub{width:30px;height:30px;background:var(--accent-soft);border-color:transparent}
+.tgl.sub svg{width:15px;height:15px}
+.tgl.sub:hover{border-color:var(--accent)}
+.tip{position:fixed;z-index:40;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12.5px;line-height:1.3;padding:5px 9px;border-radius:5px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+
+/* barra fixa */
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:calc(8px + env(safe-area-inset-top,0px)) 0 8px;margin-bottom:24px}
+.tabs{display:flex;gap:3px;border:1px solid var(--line);border-radius:var(--r);padding:3px;background:var(--surface)}
+.tab{border:0;background:transparent;font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:6px 13px;border-radius:4px;color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap}
+.tab:hover{color:var(--accent)}
+.tab[aria-selected="true"]{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.badge{font:600 11.5px/1 var(--f-num);padding:3px 6px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+.badge.has{background:var(--bad);color:var(--bg)}
+.prog{flex:1 1 200px;min-width:0;display:grid;gap:5px}
+.prog small{font-size:12.5px;color:var(--muted)}
+.track{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;display:flex}
+.track i{display:block;height:100%}
+.track .t-ok{background:var(--ok)} .track .t-mid{background:var(--mid)} .track .t-bad{background:var(--bad)}
+.score{font:500 14px var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.score b{font-size:18px}
+.switch{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);cursor:pointer;user-select:none}
+.switch input{accent-color:var(--accent);width:16px;height:16px}
+.btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:var(--r);padding:7px 13px;font-size:14px;line-height:1.3;text-decoration:none;display:inline-block}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08);color:var(--accent-ink)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted);padding-inline:6px}
+.btn.ghost:hover{color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* layout notebook: sumário | conteúdo | mapa */
+.layout{display:grid;grid-template-columns:224px minmax(0,1fr) 212px;gap:32px;align-items:start}
+.col{min-width:0}
+.side{position:sticky;top:calc(var(--barh) + 14px);max-height:calc(100vh - var(--barh) - 28px);max-height:calc(100dvh - var(--barh) - 28px);
+  overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.side::-webkit-scrollbar{width:6px} .side::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+.sheet-head{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 4px 8px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.sheet-head strong{font:600 12.5px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+
+/* sumário por tema */
+nav.idx{display:grid;gap:3px;align-content:start;font-size:14px;padding-right:6px}
+.grp > summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto auto;gap:9px;align-items:center;padding:7px 8px;border-radius:var(--r);user-select:none}
+.grp > summary::-webkit-details-marker{display:none}
+.grp > summary::after{content:"";width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;margin-right:2px}
+.grp[open] > summary::after{transform:rotate(45deg)}
+.grp > summary:hover{background:var(--surface)}
+.grp-n{font:600 13.5px/1.35 var(--f-body);color:var(--ink)}
+/* ícone do bloco (tema) */
+.bi{--tn:var(--hue);width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:8px;background:color-mix(in srgb,var(--tn) 13%,var(--bg));color:var(--tn)}
+.bi svg{width:17px;height:17px}
+.grp.at > summary .bi{background:var(--tn);color:#fff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .bi{background:color-mix(in srgb,var(--tn) 30%,var(--bg));color:color-mix(in srgb,var(--tn) 45%,#fff)}}
+:root[data-theme="dark"] .bi{background:color-mix(in srgb,var(--tn) 30%,var(--bg));color:color-mix(in srgb,var(--tn) 45%,#fff)}
+:root[data-theme="dark"] .grp.at > summary .bi{background:color-mix(in srgb,var(--tn) 70%,#fff);color:#0b0d11}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .grp.at > summary .bi{background:color-mix(in srgb,var(--tn) 70%,#fff);color:#0b0d11}}
+.grp-c{font:500 12px var(--f-num);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.grp-l{display:grid;gap:2px;padding:0 0 6px 10px;margin-left:21px;border-left:1px solid var(--line)}
+nav.idx .qa{width:100%;border:0;background:transparent;font:inherit;text-align:left;cursor:pointer;display:grid;grid-template-columns:auto 1fr;gap:1px 10px;padding:6px 8px;border-radius:var(--r);color:var(--ink);text-decoration:none}
+nav.idx .qa:hover{background:var(--surface)}
+nav.idx .qa[aria-current="true"]{background:var(--accent-soft)}
+nav.idx .qa[aria-current="true"] .n{color:var(--accent)}
+nav.idx .n{font:600 12.5px var(--f-num);color:var(--muted);grid-row:span 2;padding-top:1px}
+nav.idx .t{font-size:12.5px;color:var(--muted);line-height:1.35}
+nav.idx .dots{display:flex;gap:4px;flex-wrap:wrap;padding-top:5px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line)}
+.dot.certa{background:var(--ok);border-color:var(--ok)} .dot.parcial{background:var(--mid);border-color:var(--mid)} .dot.errada{background:var(--bad);border-color:var(--bad)}
+.idx-empty{font-size:13px;color:var(--muted);padding:8px 6px}
+
+/* mapa das questões */
+aside.map{display:grid;gap:14px;align-content:start}
+.map-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.sq{aspect-ratio:1;display:grid;place-items:center;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--muted);
+  font:500 11.5px/1 var(--f-num);font-variant-numeric:tabular-nums;padding:0;cursor:pointer;min-width:0}
+.sq:hover{border-color:var(--accent);color:var(--accent)}
+.sq.certa{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.sq.parcial{background:var(--mid);border-color:var(--mid);color:var(--bg)}
+.sq.errada{background:var(--bad);border-color:var(--bad);color:var(--bg)}
+.sq.certa:hover,.sq.parcial:hover,.sq.errada:hover{filter:brightness(1.12);color:var(--bg)}
+/* questão atual: anel interno (não ultrapassa o quadrado nem se sobrepõe aos vizinhos) */
+.sq.cur{box-shadow:inset 0 0 0 2px var(--accent);border-color:var(--accent)}
+.sq:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--accent)}
+.map-leg{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:12.5px;color:var(--muted)}
+.map-leg li{display:flex;align-items:center;gap:8px;margin:0}
+.map-leg i{width:12px;height:12px;border-radius:3px;border:1px solid var(--line);background:var(--bg);flex:none}
+.map-leg i.certa{background:var(--ok);border-color:var(--ok)} .map-leg i.parcial{background:var(--mid);border-color:var(--mid)} .map-leg i.errada{background:var(--bad);border-color:var(--bad)}
+.map-leg b{margin-left:auto;font:500 12px var(--f-num);color:var(--ink)}
+.map-note{font-size:12px;color:var(--muted);margin:0}
+.map-link{border:0;background:transparent;padding:0;cursor:pointer;text-align:left;justify-self:start;color:var(--accent);font-size:13.5px;font-weight:500;text-decoration:none}
+
+/* questões */
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:56px;min-width:0}
+/* colunas minmax(0,1fr): tabelas e figuras largas rolam dentro do bloco, sem alargar a página no celular */
+.q,.item,.cadhead,#resultado,aside.map{grid-template-columns:minmax(0,1fr)}
+.q > *,.item-b > *,#resultado > *{min-width:0}
+.grp-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;border-top:2px solid var(--accent);padding-top:14px;margin-bottom:-28px;scroll-margin-top:calc(var(--barh) + 12px)}
+.grp-h h2{font-size:clamp(23px,3vw,29px)}
+main:not(.contig) .grp-h{display:none}
+/* navegação "Uma por vez": só a questão atual (ou o resultado) na tela, com a barra Anterior / Próxima embaixo */
+body.um main .grp-h, body.um main > section.q:not(.pg){display:none!important}
+body.um:not(.pg-res) #resultado, body.um:not(.pg-res) #resRev, body.um.pg-res main{display:none!important}
+body.um #resRev{margin-top:8px}
+body.um #resultado{margin-top:8px}
+.pager{display:none}
+body.um .pager{display:flex;align-items:center;gap:8px;position:sticky;bottom:0;z-index:4;margin-top:20px;
+  padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+body.um.v-cad .pager[data-vazio]{display:none}
+.pager .btn{display:inline-flex;align-items:center;gap:6px;min-height:40px}
+.pager .pg-n{flex:1;text-align:center;font-size:14px;color:var(--muted);border:0;background:transparent;padding:4px;min-width:0}
+.pager .pg-n b{color:var(--ink);font-weight:600}
+.pager .pg-n:disabled{cursor:default}
+.pager .btn.pronto{box-shadow:0 0 0 3px var(--accent-soft)}
+.q{display:grid;gap:18px;scroll-margin-top:calc(var(--barh) + 12px)}
+.q-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.q-head h3{font-size:23px}
+.chip{display:inline-block;font:500 12px/1.2 var(--f-body);padding:4px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent);letter-spacing:.01em}
+.pts{font:500 13px var(--f-num);color:var(--muted)}
+.stem{max-width:72ch;font-size:16px}
+figure{margin:0;padding:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);display:grid;gap:10px;max-width:760px}
+figure figcaption{font-size:14px;font-weight:500}
+figure .note{font-size:12.5px;color:var(--muted)}
+.figbox{overflow-x:auto}
+/* figuras: img = recorte da fonte; svg = reconstrução (use estas classes para herdar o tema) */
+.figbox img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:4px;background:#fff}
+.figbox svg{width:100%;min-width:480px;height:auto;display:block;font-family:var(--f-body)}
+.fg-grid{stroke:var(--line);stroke-width:1;stroke-dasharray:3 3;fill:none}
+.fg-axis{stroke:var(--ink);stroke-width:1.5;fill:none}
+.fg-txt{fill:var(--muted);font-size:12px}
+.fg-lab{fill:var(--ink);font-size:12.5px;font-weight:600}
+.fg-s1,.fg-s2{fill:none;stroke-width:2.2;stroke-linejoin:round}
+.fg-s1{stroke:var(--accent)} .fg-s2{stroke:var(--ink);stroke-dasharray:6 3}
+.dif{font:500 11.5px/1 var(--f-body);padding:4px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.dif.facil::before,.dif.media::before,.dif.dificil::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px;background:var(--accent);opacity:.35}
+.dif.media::before{opacity:.65} .dif.dificil::before{opacity:1}
+
+/* itens */
+.item{border:1px solid var(--line);border-radius:var(--r);background:var(--bg);display:grid;scroll-margin-top:calc(var(--barh) + 12px)}
+.item[data-st="certa"]{border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}
+.item[data-st="parcial"]{border-color:color-mix(in srgb,var(--mid) 55%,var(--line))}
+.item[data-st="errada"]{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
+.item-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface);border-radius:var(--r) var(--r) 0 0}
+.item-h .lbl{font:600 14px var(--f-num);color:var(--accent)}
+.item-h .sp{flex:1}
+.pill{font:500 12px/1 var(--f-body);padding:5px 9px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+.pill.certa{background:var(--ok-soft);color:var(--ok)} .pill.parcial{background:var(--mid-soft);color:var(--mid)} .pill.errada{background:var(--bad-soft);color:var(--bad)}
+.item-b{padding:16px;display:grid;gap:14px;min-width:0}
+.item-b .ask{max-width:72ch}
+.ideia{font-size:13.5px;border:1px dashed var(--line);border-radius:var(--r);padding:8px 12px}
+.ideia summary{cursor:pointer;color:var(--accent);font-weight:500}
+.ideia p{margin:.4em 0 0}
+textarea{width:100%;min-height:120px;resize:vertical;font:400 15px/1.55 var(--f-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
+textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+textarea[readonly]{background:var(--surface);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hint{font-size:13px;color:var(--muted)}
+.ans{border-left:3px solid var(--accent);background:var(--surface);padding:14px 16px;border-radius:0 var(--r) var(--r) 0;display:grid;gap:4px;min-width:0}
+.ans h4{margin:0 0 4px;font:600 12px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+/* gabarito recolhível: o cabeçalho fica; o corpo (e os comentários das alternativas) somem */
+.ans-h{display:flex;align-items:center;gap:8px}
+.ans-h h4{margin:0;flex:1}
+.ans-t{font-size:13px;padding:3px 6px;display:inline-flex;align-items:center;gap:5px}
+.ans-t .car{display:inline-block;transition:transform .15s}
+.ans.oculto .ans-t .car{transform:rotate(180deg)}
+.ans-b{display:grid;gap:4px;min-width:0;margin-top:4px}
+.ans-fim{justify-self:end;font-size:13px}
+.ans.oculto{padding-block:8px}
+ol.passos{margin:.2em 0;padding-left:1.4em;display:grid;gap:8px}
+ol.passos > li{padding-left:2px}
+ol.passos > li::marker{font-weight:600;color:var(--accent)}
+.calc{font:400 13.5px/1.7 var(--f-mono);background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;overflow-x:auto}
+.tbl{overflow-x:auto;margin:4px 0 10px}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:520px}
+th,td{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;background:var(--surface-2)}
+.keys{display:grid;gap:6px;padding:0;margin:0;list-style:none}
+.keys label{display:flex;gap:9px;align-items:flex-start;font-size:14.5px;cursor:pointer}
+.keys input{margin-top:4px;accent-color:var(--accent)}
+.self{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.self .lab{font-size:14px;font-weight:500;margin-right:4px}
+.cls{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:var(--r);padding:7px 14px;font-size:14px}
+.cls[data-v="certa"]:hover,.cls[data-v="certa"].on{border-color:var(--ok);color:var(--ok);background:var(--ok-soft)}
+.cls[data-v="parcial"]:hover,.cls[data-v="parcial"].on{border-color:var(--mid);color:var(--mid);background:var(--mid-soft)}
+.cls[data-v="errada"]:hover,.cls[data-v="errada"].on{border-color:var(--bad);color:var(--bad);background:var(--bad-soft)}
+.cls.on{font-weight:600}
+.fontes{font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px}
+.fontes summary{cursor:pointer;color:var(--accent);font-weight:500}
+.fontes ol{margin:.5em 0 0;padding-left:1.3em}
+
+/* objetivas */
+.alts{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+/* eliminar alternativa: caixinha ✕ à esquerda; some depois de confirmar */
+.alts li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;margin:0}
+/* depois de confirmar: o ✕ das eliminadas fica visível e travado; as demais caixinhas somem */
+.alts.locked .risca{cursor:default}
+.alts.locked .risca:hover{border-color:var(--line);color:var(--line)}
+.alts.locked .risca[aria-pressed="true"]:hover{border-color:var(--bad);color:var(--bad)}
+.alts.locked .risca[aria-pressed="false"]{visibility:hidden}
+.risca{width:28px;height:28px;margin-top:8px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:4px;
+  background:var(--bg);color:var(--line);font:600 13px/1 var(--f-num)}
+.risca:hover{border-color:var(--bad);color:var(--bad)}
+.risca[aria-pressed="true"]{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+/* risco só durante a resolução; depois de confirmar, o texto volta ao normal e só o ✕ indica a eliminação */
+.alts:not(.locked) .alt.riscada > span:first-of-type{text-decoration:line-through;text-decoration-thickness:1.5px;color:var(--muted)}
+.alts:not(.locked) .alt.riscada{opacity:.5}
+html[data-layout="m"] .risca{width:32px;height:32px;margin-top:6px}
+.alt{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;cursor:pointer}
+.alt:hover{border-color:var(--accent)}
+.alt input{margin-top:5px;accent-color:var(--accent)}
+.alt .L{font:600 13px var(--f-num);color:var(--accent);margin-right:6px}
+.alt.sel{border-color:var(--accent);background:var(--accent-soft)}
+.alt.right{border-color:var(--ok);background:var(--ok-soft)}
+.alt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.alt .cm{grid-column:2;font-size:13.5px;color:var(--muted);margin-top:4px}
+.locked .alt{cursor:default}
+
+/* abas: Questões × Caderno de erros */
+body:not(.v-cad) .cad-only{display:none!important}
+body.v-cad .q-only{display:none!important}
+body.v-cad .item:not(.in-cad), body.v-cad .q:not(.in-cad), body.v-cad .grp-h:not(.in-cad),
+body.v-cad nav.idx .qa:not(.in-cad), body.v-cad nav.idx .grp:not(.in-cad){display:none}
+body.v-cad main .grp-h.in-cad{display:flex}
+/* caderno: agrupado por bloco; na ordem Aleatória segue o sorteio, sem cabeçalhos */
+body.v-cad:not(.ord-ale) main > *{order:var(--o)}
+body.v-cad.ord-ale main .grp-h.in-cad{display:none}
+.cadhead{display:grid;gap:12px;border:1px solid var(--line);border-left:3px solid var(--bad);border-radius:var(--r);padding:16px 18px;margin-bottom:36px;background:var(--surface)}
+.cadhead h2{font-size:25px}
+.cadhead p{margin:0}
+.cad-empty{border:1px dashed var(--line);border-radius:var(--r);padding:18px;color:var(--muted);background:var(--bg)}
+
+/* resultado */
+#resultado{margin-top:72px;border-top:2px solid var(--accent);padding-top:26px;display:grid;gap:26px;scroll-margin-top:calc(var(--barh) + 12px)}
+#resultado h2{font-size:26px}
+#resultado h3{font-size:19px;margin-bottom:8px}
+.sumgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.stat{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:grid;gap:2px}
+.stat .v{font:500 24px var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat .v small{font-size:15px;color:var(--muted)}
+.stat .k{font-size:12.5px;color:var(--muted)}
+.stat.ok .v{color:var(--ok)} .stat.mid .v{color:var(--mid)} .stat.bad .v{color:var(--bad)}
+/* resultado da revisão */
+#resRev{margin-top:72px;border-top:2px solid var(--accent);padding-top:26px;display:grid;gap:22px;grid-template-columns:minmax(0,1fr);scroll-margin-top:calc(var(--barh) + 12px)}
+#resRev > *{min-width:0} #resRev p{margin:0}
+.sit{display:inline-block;font-size:12.5px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap;background:var(--surface-2);color:var(--muted)}
+.sit.rec,.sit.conf{background:var(--ok-soft);color:var(--ok)}
+.sit.man,.sit.nova{background:var(--bad-soft);color:var(--bad)}
+.sit.mid{background:var(--mid-soft);color:var(--mid)}
+#byqRev .map-link{font-weight:600}
+#hist{display:grid;gap:12px;min-width:0}
+#hist h3{margin:0}
+#histT tr.atual td{font-weight:600}
+.hq{display:inline-block;min-width:22px;text-align:center;font-weight:700}
+.hq.certa{color:var(--ok)} .hq.parcial{color:var(--mid)} .hq.errada{color:var(--bad)} .hq.nada{color:var(--muted)}
+.byq td.num,.byq th.num{text-align:right;font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.fold{border:1px solid var(--line);border-radius:var(--r);padding:10px 14px}
+.fold > summary{cursor:pointer;font-weight:600;color:var(--accent)}
+.fold .tbl{margin-top:10px}
+.confirm{display:inline-flex;gap:8px;align-items:center;font-size:13.5px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:var(--r);font-size:14px;z-index:30}
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:19}
+
+/* visualização notebook × celular (escolhida no seletor ou automática pela largura) */
+html[data-layout="d"] .m-only{display:none!important}
+html[data-layout="m"] .d-only{display:none!important}
+html[data-layout="m"] .wrap{max-width:640px;padding-inline:16px}
+html[data-layout="m"] .layout{display:block}
+html[data-layout="m"] .bar{gap:8px 10px}
+html[data-layout="m"] .tabs{flex:1 1 100%}
+html[data-layout="m"] .tab{flex:1}
+html[data-layout="m"] .prog{flex:1 1 70px}
+html[data-layout="m"] .sc-l{display:none}
+html[data-layout="m"] .bar .btn{padding:6px 11px;font-size:13.5px}
+html[data-layout="m"] .item-b, html[data-layout="m"] .item-h{padding-inline:12px}
+html[data-layout="m"] .side{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:20;margin-inline:auto;max-width:640px;max-height:80vh;max-height:80dvh;
+  background:var(--bg);border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);
+  padding:0 16px calc(16px + env(safe-area-inset-bottom,0px));transform:translateY(105%);visibility:hidden;
+  transition:transform .22s ease, visibility 0s linear .22s}
+html[data-layout="m"] .sheet-head{padding-top:14px}
+html[data-layout="m"] nav.idx .qa{padding:9px 8px}
+html[data-layout="m"] .map-grid{max-width:420px;gap:6px}
+html[data-layout="m"] .sq{font-size:13px}
+html[data-layout="m"] body.sheet-open{overflow:hidden}
+body.sheet-idx #nav, body.sheet-map #map{transform:none;visibility:visible;transition:transform .22s ease}
+@media (prefers-reduced-motion:no-preference){ html{scroll-behavior:smooth} }
+@media (prefers-reduced-motion:reduce){ .side{transition:none!important} }
+
+/* ícones nas abas e no cabeçalho de bloco */
+.tab svg{width:16px;height:16px;flex:none}
+.grp-h{align-items:center}
+.grp-h .bi{width:34px;height:34px;border-radius:10px;align-self:center}
+.grp-h .bi svg{width:20px;height:20px}
+.grp-h h2{display:flex;align-items:center;gap:10px}
+
+/* celular: faixa de temas só com ícones (o tema atual mostra o nome) + botões de índice e mapa */
+.mrow{display:flex;align-items:center;gap:6px;flex:1 1 100%;min-width:0}
+.ib{width:38px;height:38px;flex:none;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.ib svg{width:19px;height:19px}
+.ib[aria-expanded="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.strip{position:relative;flex:1;min-width:0;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding:1px;scroll-behavior:smooth}
+.strip::-webkit-scrollbar{display:none}
+.strip button{flex:none;height:38px;min-width:38px;padding:0 9px;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--accent)}
+.strip button svg{width:18px;height:18px;flex:none}
+.strip .nm{display:none;font-size:13.5px;font-weight:600;max-width:15ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.strip button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);padding-right:13px}
+.strip button.on .nm{display:inline}
+.strip button[class*="tn"]{color:var(--tn)}
+.strip button[class*="tn"].on{background:var(--tn);border-color:var(--tn);color:#fff}
+:root[data-theme="dark"] .strip button[class*="tn"]{color:color-mix(in srgb,var(--tn) 45%,#fff)}
+:root[data-theme="dark"] .strip button[class*="tn"].on{background:color-mix(in srgb,var(--tn) 70%,#fff);border-color:transparent;color:#0b0d11}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .strip button[class*="tn"]{color:color-mix(in srgb,var(--tn) 45%,#fff)}
+  :root:not([data-theme="light"]) .strip button[class*="tn"].on{background:color-mix(in srgb,var(--tn) 70%,#fff);border-color:transparent;color:#0b0d11}}
+body.v-cad .strip button:not(.in-cad){display:none}
+
+/* paletas */
+.pal-wrap{position:relative}
+.pal-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:41;width:230px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 34px rgba(0,0,0,.2);padding:8px;display:grid;gap:2px}
+.pal-pop .pp-t{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:4px 8px 6px}
+.pal-pop button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:var(--ink);padding:7px 8px;border-radius:8px;text-align:left;font-size:14px}
+.pal-pop button:hover{background:var(--surface)}
+.pal-pop button[aria-checked="true"]{background:var(--surface-2);font-weight:600}
+.pal-pop .sws{display:flex;flex:none}
+.pal-pop .sw{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--bg)}
+.pal-pop .sw + .sw{margin-left:-5px}
+.pal-pop .ck{margin-left:auto;color:var(--accent);visibility:hidden}
+.pal-pop button[aria-checked="true"] .ck{visibility:visible}
+
+/* tutorial: destaque na tela + balão; os passos de exemplo trazem questões próprias, que não contam no progresso */
+.tgl.novo{animation:pulso 1.6s ease-out 4}
+@keyframes pulso{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+#tut{position:fixed;inset:0;z-index:70}
+#tut.escuro{background:var(--scrim)}
+#tut-spot{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px var(--scrim);outline:2px solid var(--accent);outline-offset:0;transition:all .25s;pointer-events:none}
+#tut-bal{position:fixed;width:min(400px,calc(100vw - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:14px;padding:14px 16px 12px;box-shadow:0 18px 50px rgba(0,0,0,.35);transition:top .25s,left .25s}
+#tut-bal.largo{width:min(560px,calc(100vw - 24px))}
+#tut-bal h4{margin:2px 0 6px;font-size:17px;letter-spacing:-.01em}
+.tut-txt{font-size:14.5px;line-height:1.55}
+.tut-txt p{margin:0 0 .5em}
+.tut-txt .ico-i{display:inline-grid;place-items:center;width:22px;height:22px;border:1px solid var(--line);border-radius:999px;color:var(--accent);vertical-align:-6px;margin:0 2px}
+.tut-txt .ico-i svg{width:13px;height:13px}
+.tut-cont{font-size:12px;color:var(--muted);display:flex;gap:4px;align-items:center}
+.tut-cont i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.tut-cont i.on{background:var(--accent);width:16px;border-radius:3px}
+.tut-bts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+.tut-demo{display:grid;gap:10px;margin-top:10px;padding:12px;border:1px dashed var(--line);border-radius:var(--r);background:var(--surface)}
+.tut-demo .ask{font-size:14.5px;font-weight:500}
+.tut-demo .alts{gap:5px}
+.tut-demo .alt{background:var(--bg);padding:6px 10px;font-size:14.5px}
+.tut-demo .risca{width:26px;height:26px;margin-top:4px}
+.tut-demo .alt input{margin-top:4px}
+.tut-demo textarea{min-height:64px}
+.tut-demo .ans{background:var(--bg)}
+.tut-ex{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--surface);font:600 12.5px/1.5 var(--f-body);text-align:center}
+.atalhos{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;margin:6px 0 4px;font-size:14px}
+
+/* painéis: sumário, questões e mapa em tons levemente diferentes (seguem tema e paleta) */
+:root{--pn-idx:color-mix(in srgb,var(--t2) 6%,#f5f6f8); --pn-map:color-mix(in srgb,var(--t3) 9%,#eff0f4)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--pn-idx:color-mix(in srgb,var(--t2) 13%,#121519); --pn-map:color-mix(in srgb,var(--t3) 18%,#15181e)}}
+:root[data-theme="dark"]{--pn-idx:color-mix(in srgb,var(--t2) 13%,#121519); --pn-map:color-mix(in srgb,var(--t3) 18%,#15181e)}
+html[data-layout="d"] .side{border:1px solid var(--line);border-radius:14px;padding:6px 8px 10px}
+html[data-layout="d"] nav.idx.side{background:var(--pn-idx)}
+html[data-layout="d"] aside.map.side{background:var(--pn-map);padding-inline:12px}
+nav.idx.side{background:var(--pn-idx)} aside.map.side{background:var(--pn-map)}
+.side .sheet-head{background:inherit}
+html[data-layout="d"] .side .sheet-head{margin-inline:-2px;padding-top:6px}
+nav.idx .qa:hover,.grp > summary:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.sq{background:var(--bg)}
+
+/* marcar questão para revisar */
+.qflag{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:999px;padding:5px 11px 5px 9px;font-size:13px}
+.qflag svg{width:15px;height:15px}
+.qflag:hover{border-color:var(--accent);color:var(--accent)}
+.qflag[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.qflag[aria-pressed="true"] svg path{fill:currentColor}
+html[data-layout="m"] .qflag .ql{display:none}
+html[data-layout="m"] .qflag{padding:6px 8px}
+/* canto da marcada: preto no claro, branco no escuro (a cor da paleta sumia sobre as respondidas) */
+:root{--marc:#000}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--marc:#fff}}
+:root[data-theme="dark"]{--marc:#fff}
+.sq{position:relative}
+.sq.marc::after{content:"";position:absolute;top:-1px;right:-1px;border-style:solid;border-width:0 11px 11px 0;border-color:transparent var(--marc) transparent transparent;border-top-right-radius:4px}
+nav.idx .qmk{display:none;color:var(--accent)} nav.idx .qmk svg{width:12px;height:12px;vertical-align:-1px}
+nav.idx .qa.marc .qmk{display:inline}
+.map-leg i.marc{background:var(--bg);position:relative;overflow:hidden}
+.map-leg i.marc::after{content:"";position:absolute;top:0;right:0;border-style:solid;border-width:0 8px 8px 0;border-color:transparent var(--marc) transparent transparent}
+
+/* revisão: filtro em botão segmentado (um só controle) */
+.cad-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+.seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.seg button{border:0;background:transparent;color:var(--muted);padding:6px 12px;border-radius:7px;font-size:14px;font-weight:500}
+.seg button:hover{color:var(--accent)}
+.seg button[aria-checked="true"]{background:var(--accent);color:var(--accent-ink)}
+.cadhead{border-left-color:var(--accent)}
+
+/* cronômetro: no topo; fixo, vira uma pílula no canto que acompanha a rolagem */
+.tgl.wide{width:auto;padding:0 11px 0 9px;gap:6px;display:inline-flex;align-items:center;font:600 13.5px/1 var(--f-body);font-variant-numeric:tabular-nums;color:var(--ink)}
+.tgl.wide svg{color:var(--accent)}
+.tgl.run svg{animation:bate 2s steps(2) infinite}
+@keyframes bate{50%{opacity:.45}}
+.cr-pop{width:250px;padding:12px}
+.cr-big{font:700 30px/1.1 var(--f-body);font-variant-numeric:tabular-nums;letter-spacing:-.01em;text-align:center;padding:4px 0 10px}
+.cr-big.oculto{color:var(--muted);font-size:15px;font-weight:500;padding:12px 0 14px}
+.cr-pop .row{justify-content:center;margin-bottom:10px}
+.cr-pop .switch{display:flex;padding:5px 2px;color:var(--ink)}
+.cr-pop .hint{margin:6px 2px 0;font-size:12px}
+/* relógio na barra fixa (botão "Relógio" mostra ou esconde; o tempo continua contando) */
+.cr-show{display:inline-flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:999px;background:var(--bg);padding:2px}
+.cr-show button{border:0;background:transparent;color:var(--ink);display:inline-flex;align-items:center;gap:6px;border-radius:999px}
+.cr-sv{padding:5px 9px 5px 8px;font:700 14.5px/1 var(--f-body);font-variant-numeric:tabular-nums}
+.cr-sv svg{width:15px;height:15px;color:var(--accent)}
+.cr-sb{width:28px;height:28px;justify-content:center;color:var(--accent)!important}
+.cr-sb svg{width:15px;height:15px}
+.cr-show button:hover{background:var(--surface)}
+.cr-show.pausa .cr-sv{color:var(--muted)}
+.cr-show.corre{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+/* celular: os ajustes ficam num painel aberto pelo botão de engrenagem */
+html[data-layout="m"] .prefs{position:absolute;right:0;top:calc(100% + 6px);z-index:22;flex-wrap:wrap;justify-content:center;gap:6px;max-width:min(352px,calc(100vw - 24px));
+  background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 12px 34px rgba(0,0,0,.22)}
+html[data-layout="m"] body:not(.prefs-open) .prefs{display:none}
+html[data-layout="m"] .prefs .tgl{width:40px;height:40px}
+html[data-layout="m"] .prefs .tgl.sub{width:36px;height:36px}
+html[data-layout="m"] .pal-pop{position:fixed;left:50%!important;right:auto!important;top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%)}
+.bar{position:sticky}
+html[data-layout="m"] .bar{position:sticky}
+html[data-layout="m"] .cr-show{order:5}
+html[data-layout="m"] .score{order:6}
+
+.voltar{justify-self:start;margin:-6px 0 0 -6px;min-height:40px;padding-inline:8px}
+.falha{max-width:520px;margin:14vh auto;display:grid;gap:12px}
+.falha h1{font-size:22px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="top-row">
+      <div class="tit">
+        <span class="logo" id="logo" aria-hidden="true"></span>
+        <div class="tit-t"><h1 id="titulo"></h1><p class="meta" id="meta"></p></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="bar" id="bar" role="region" aria-label="Navegação e progresso">
+    <nav class="tabs" role="tablist" aria-label="Abas">
+      <button class="tab" role="tab" type="button" data-view="q" id="tabQ">Questões</button>
+      <button class="tab" role="tab" type="button" data-view="cad" id="tabC">Revisão <span class="badge" id="errN">0</span></button>
+    </nav>
+    <div class="mrow m-only">
+      <button class="ib" id="idxBtn" type="button" aria-controls="nav" aria-expanded="false" aria-label="Índice por tema"></button>
+      <div class="strip" id="strip" role="group" aria-label="Ir para o tema"></div>
+      <button class="ib" id="mapBtn" type="button" aria-controls="map" aria-expanded="false" aria-label="Mapa das questões"></button>
+      <button class="ib" id="prefBtn" type="button" aria-controls="prefs" aria-expanded="false" aria-label="Ajustes: ordem, tela, tema, cores, cronômetro e ajuda"></button>
+    </div>
+    <div class="prog"><small id="progTxt"></small><div class="track" id="track"></div></div>
+    <div class="cr-show" id="crShow" hidden>
+      <button type="button" class="cr-sv" id="crShowT" title="Abrir o cronômetro"></button>
+      <button type="button" class="cr-sb" id="crShowPlay"></button>
+    </div>
+    <div class="score" id="score"></div>
+    <div class="prefs" id="prefs">
+      <div class="ord-col">
+        <button type="button" class="tgl" id="ordBtn"></button>
+        <button type="button" class="tgl sub" id="reshuf" hidden></button>
+      </div>
+      <button type="button" class="tgl" id="telaBtn"></button>
+      <button type="button" class="tgl" id="navBtn"></button>
+      <button type="button" class="tgl" id="temaBtn"></button>
+      <div class="pal-wrap">
+        <button type="button" class="tgl" id="palBtn" aria-haspopup="true" aria-expanded="false" aria-controls="palPop"></button>
+        <div class="pal-pop" id="palPop" role="menu" aria-label="Paleta de cores" hidden></div>
+      </div>
+      <div class="pal-wrap">
+        <button type="button" class="tgl" id="crBtn" aria-haspopup="true" aria-expanded="false" aria-controls="crPop"></button>
+        <div class="pal-pop cr-pop" id="crPop" role="dialog" aria-label="Cronômetro" hidden></div>
+      </div>
+      <button type="button" class="tgl" id="relBtn" aria-pressed="true"></button>
+      <button type="button" class="tgl" id="tutBtn"></button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <nav class="idx side" id="nav" aria-label="Sumário por tema"></nav>
+    <div class="col">
+      <section class="cadhead cad-only" id="cadHead" aria-labelledby="cadT">
+        <div class="cad-top">
+          <h2 id="cadT">Revisão</h2>
+          <div class="seg" id="revSeg" role="radiogroup" aria-label="O que revisar">
+            <button type="button" role="radio" data-rev="err">Erradas</button>
+            <button type="button" role="radio" data-rev="mar">Marcadas</button>
+            <button type="button" role="radio" data-rev="amb">As duas</button>
+          </div>
+        </div>
+        <p class="muted" id="cadInfo"></p>
+        <div class="row">
+          <label class="switch" id="parcLbl"><input type="checkbox" id="incParc"> Incluir parciais</label>
+          <button class="btn" id="cadUpd" type="button">Atualizar lista</button>
+          <button class="btn" id="redoAll" type="button">Refazer todos</button>
+          <span style="flex:1"></span>
+          <button class="btn ghost" id="copyCad" type="button">Copiar como texto</button>
+          <button class="btn ghost" id="newTab" type="button">Abrir em nova aba ↗</button>
+        </div>
+        <div class="cad-empty" id="cadEmpty" hidden><span id="cadEmptyT"></span> <button class="btn" type="button" data-view="q">Voltar às questões</button></div>
+      </section>
+      <main id="prova"></main>
+
+      <section id="resultado" class="q-only" aria-labelledby="resH">
+        <h2 id="resH">Resultado</h2>
+        <div class="sumgrid" id="sum"></div>
+        <div class="row"><button class="btn primary" type="button" data-view="cad">Abrir a revisão</button>
+          <span id="tentZone"><button class="btn" id="novaTent" type="button">Nova tentativa</button></span></div>
+        <p class="hint" style="margin:-14px 0 0">Nova tentativa guarda este resultado no histórico e recomeça a prova do zero; a revisão também recomeça.</p>
+        <div><h3>Desempenho por tema</h3><div class="tbl"><table class="byq" id="byt"></table></div></div>
+        <div><h3>Desempenho por dificuldade</h3><div class="tbl"><table class="byq" id="byd"></table></div></div>
+        <details class="fold"><summary>Pontuação por questão</summary><div class="tbl"><table class="byq" id="byq"></table></div></details>
+        <div id="hist" hidden>
+          <h3>Tentativas</h3>
+          <div class="tbl"><table class="byq" id="histT"></table></div>
+          <details class="fold"><summary>Por tema em cada tentativa</summary><div class="tbl"><table class="byq" id="histTema"></table></div></details>
+          <details class="fold"><summary>Questão por questão em cada tentativa</summary><div class="tbl"><table class="byq" id="histQ"></table></div></details>
+          <div class="row" style="justify-content:flex-end"><span id="histZone"><button class="btn ghost" id="histDel" type="button">Apagar histórico</button></span></div>
+        </div>
+        <div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:16px">
+          <span class="hint">O progresso fica salvo neste navegador e é compartilhado entre as abas.</span>
+          <span id="resetZone"><button class="btn ghost" id="resetAll" type="button">Apagar todas as respostas</button></span>
+        </div>
+      </section>
+      <section id="resRev" class="cad-only" aria-labelledby="resRevH" hidden>
+        <h2 id="resRevH">Resultado da revisão</h2>
+        <p class="muted">Compara a 1ª vez, na aba Questões, com o que você refez aqui. As respostas da aba Questões não mudam.</p>
+        <div class="sumgrid" id="sumRev"></div>
+        <div><h3>Por tema</h3><div class="tbl"><table class="byq" id="bytRev"></table></div></div>
+        <details class="fold" open><summary>Questão por questão</summary><div class="tbl"><table class="byq" id="byqRev"></table></div></details>
+      </section>
+      <nav class="pager" id="pager" aria-label="Trocar de questão">
+        <button class="btn" type="button" id="pgAnt"><span aria-hidden="true">‹</span> Anterior</button>
+        <button class="pg-n" type="button" id="pgN"></button>
+        <button class="btn primary" type="button" id="pgProx">Próxima <span aria-hidden="true">›</span></button>
+      </nav>
+    </div>
+    <aside class="map side" id="map" aria-label="Mapa das questões">
+      <div class="sheet-head"><strong>Mapa das questões</strong><button class="btn ghost m-only" data-close type="button">Fechar</button></div>
+      <div class="map-grid" id="mapGrid"></div>
+      <ul class="map-leg" id="mapLeg"></ul>
+      <button class="map-link q-only" type="button" data-go="resultado">Ver resultado</button>
+      <button class="map-link cad-only" type="button" data-go="resRev">Ver resultado da revisão</button>
+    </aside>
+  </div>
+</div>
+<div class="scrim" id="scrim" hidden></div>
+<div id="tut" hidden><div id="tut-spot" hidden></div><div id="tut-bal" role="dialog" aria-modal="true" aria-label="Tutorial"></div></div>
+
+<script src="site.js"></script>
+<script src="carregar.js"></script>
+</body>
+</html>

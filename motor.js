@@ -1,0 +1,1404 @@
+(function(){
+  "use strict";
+  const KEY = "qi:" + PROVA.id;
+  const FATOR = {certa:1, parcial:0.5, errada:0};
+  const ROT = {certa:"Certa", parcial:"Parcial", errada:"Errada"};
+  const DIF = {facil:"Fácil", media:"Média", dificil:"Difícil"};
+  /* S = respostas da aba Questões (1ª tentativa, nunca apagadas pela revisão);
+     R = respostas da aba Revisão (refazer), salvas à parte em KEY + ":revisao" */
+  const KEY_R = KEY + ":revisao";
+  const load = (k = KEY) => { try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch(e) { return {}; } };
+  let S = load(), R = load(KEY_R);
+  let saveT;
+  const grava = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(KEY_R, JSON.stringify(R)); }catch(e){} };
+  function save(){ clearTimeout(saveT); saveT = setTimeout(grava, 150); }
+  window.addEventListener("pagehide", ()=>{ clearTimeout(saveT); grava(); });
+  let emRev = false;   /* aba Revisão aberta: os itens mostram e gravam as respostas da revisão */
+  const st = id => ((emRev ? R : S)[id] ||= {});
+  const s1 = id => S[id] || {};   /* 1ª tentativa */
+  const s2 = id => R[id] || {};   /* revisão */
+  const $ = (s,r=document)=>r.querySelector(s);
+  const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+  const esc = t => String(t).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const num = (n,d=1)=> n.toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:2});
+  const strip = h => { const d=document.createElement("div"); d.innerHTML=h; return d.textContent.replace(/\s+/g," ").trim(); };
+  const isMobile = () => document.documentElement.getAttribute("data-layout") === "m";
+  const body = document.body;
+
+  const ITENS = [];
+  PROVA.questoes.forEach(q => q.itens.forEach(it => { it._q = q; ITENS.push(it); }));
+
+  /* ---------- blocos temáticos ---------- */
+  const SEP = /\s+[—–]\s+/;
+  const blocoDe = q => (q.bloco || String(q.tema||"").split(SEP)[0] || "Geral").trim();
+  function subDe(q){
+    const t = String(q.tema||""), parts = t.split(SEP);
+    if (parts.length > 1 && parts[0].trim() === q._g.nome) return parts.slice(1).join(" — ");
+    if (t.trim() === q._g.nome) return (q.itens[0] && q.itens[0].tema) || t;
+    return t;
+  }
+  const GRUPOS = [], gMap = new Map();
+  PROVA.questoes.forEach(q => {
+    const nome = blocoDe(q);
+    if (!gMap.has(nome)){ const g = {id:"g"+(GRUPOS.length+1), i:GRUPOS.length, nome, qs:[]}; gMap.set(nome,g); GRUPOS.push(g); }
+    const g = gMap.get(nome); g.qs.push(q); q._g = g;
+  });
+  GRUPOS.forEach(g => g.itens = g.qs.flatMap(q=>q.itens));
+
+  /* ---------- ícones dos blocos (traço, 24×24) ---------- */
+  const BI = {
+    coracao:     '<path d="M12 20.5 4.6 13.2a4.6 4.6 0 0 1 6.5-6.5l.9.9.9-.9a4.6 4.6 0 0 1 6.5 6.5z"/>',
+    pulmao:      '<path d="M12 3v7.5M12 10.5c0 1.2-.9 2-2 2.4M12 10.5c0 1.2.9 2 2 2.4"/><path d="M9.5 6.5C6.4 6.5 4 11.6 4 17c0 1.9 1.1 3 2.8 3 1.8 0 3.2-.9 3.2-2.8V8a1.5 1.5 0 0 0-.5-1.5zM14.5 6.5c3.1 0 5.5 5.1 5.5 10.5 0 1.9-1.1 3-2.8 3-1.8 0-3.2-.9-3.2-2.8V8a1.5 1.5 0 0 1 .5-1.5z"/>',
+    rim:         '<path d="M12.5 3.5c-4.1 0-7.5 3.9-7.5 8.8 0 4.6 2.9 8.2 6.6 8.2 2.4 0 4.1-1.7 4.1-3.9 0-1.9-1.5-2.7-1.5-4.6s1.5-2.7 1.5-4.6c0-2.2-1.3-3.9-3.2-3.9z"/><path d="M14.2 12h-3M14.2 12c2.3 0 4.3 1.8 4.3 4.5V21"/>',
+    cerebro:     '<path d="M12 5.5a3 3 0 0 0-5.6-1.2A3 3 0 0 0 4 8.2a3.2 3.2 0 0 0 .3 5.6A3.2 3.2 0 0 0 7.5 19a3 3 0 0 0 4.5.5M12 5.5a3 3 0 0 1 5.6-1.2A3 3 0 0 1 20 8.2a3.2 3.2 0 0 1-.3 5.6 3.2 3.2 0 0 1-3.2 5.2 3 3 0 0 1-4.5.5M12 5.5v14"/><path d="M8 9.5c1 0 2 .7 2 2M16 9.5c-1 0-2 .7-2 2M7.5 15c1.2 0 2-.5 2.5-1.3M16.5 15c-1.2 0-2-.5-2.5-1.3"/>',
+    estomago:    '<path d="M9.5 3v4.2c0 1.3-3.5 2.3-3.5 6.8a6 6 0 0 0 6 6h1.5c3 0 5.5-2.3 5.5-5.3 0-2.6-1.8-4.4-4-4.4-1.6 0-2.4.9-3.2 1.7-.7.7-2.3.2-2.3-1V3"/><path d="M13 20l.8 1.5"/>',
+    seringa:     '<path d="m18 2 4 4M16 4l4 4M18 6l-9.5 9.5-3-3L15 3zM11 10l1.5 1.5M8.5 12.5 10 14M5.5 15.5 2 19M7 17l-3 3"/>',
+    gota:        '<path d="M12 3s6.5 6.6 6.5 11.2a6.5 6.5 0 0 1-13 0C5.5 9.6 12 3 12 3z"/><path d="M9 14.5a3 3 0 0 0 3 3"/>',
+    virus:       '<circle cx="12" cy="12" r="4.5"/><path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21M5.6 5.6l3.2 3.2M15.2 15.2l3.2 3.2M5.6 18.4l3.2-3.2M15.2 8.8l3.2-3.2"/><circle cx="12" cy="3" r=".6" fill="currentColor"/><circle cx="12" cy="21" r=".6" fill="currentColor"/><circle cx="3" cy="12" r=".6" fill="currentColor"/><circle cx="21" cy="12" r=".6" fill="currentColor"/>',
+    osso:        '<path d="M8.6 10.4 13.6 15.4"/><path d="M8.6 10.4a2.3 2.3 0 1 1-2.9-3.3A2.3 2.3 0 1 1 9 4.2a2.3 2.3 0 0 1 1.3 4.4zM15.4 13.6a2.3 2.3 0 1 1 2.9 3.3A2.3 2.3 0 1 1 15 19.8a2.3 2.3 0 0 1-1.3-4.4z"/><path d="M10.3 8.6l5.1 5"/>',
+    bebe:        '<circle cx="12" cy="13" r="8"/><path d="M9.5 16.5a3.5 3.5 0 0 0 5 0M12 5c-1.3-1.6.2-3 1.6-2.2"/><circle cx="9" cy="12" r=".9" fill="currentColor"/><circle cx="15" cy="12" r=".9" fill="currentColor"/>',
+    feminino:    '<circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V22M8.5 18.5h7"/>',
+    masculino:   '<circle cx="10" cy="14" r="5.5"/><path d="M14 10l6.5-6.5M15 3.5h5.5V9"/>',
+    tesoura:     '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+    pulso:       '<path d="M2.5 12h4.5l2-5 4 10 2.5-6.5 1.5 1.5h4.5"/>',
+    comprimido:  '<rect x="2" y="8.5" width="20" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="m9.5 9.5 5 5"/>',
+    olho:        '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    microscopio: '<path d="M6 21h12M9 17.5h6M10 3h3l.5 8h-4zM11.5 11v6.5M15 8.5a5 5 0 0 1 1 8.5"/>',
+    dna:         '<path d="M7 3c0 5 10 4 10 9s-10 4-10 9M17 3c0 5-10 4-10 9s10 4 10 9M8.5 6.5h7M8.5 17.5h7M10 12h4"/>',
+    grafico:     '<path d="M4 20h16M4 20V4M8.5 16v-4M13 16V8M17.5 16v-6"/>',
+    estetoscopio:'<path d="M5 3H4v6a4.5 4.5 0 0 0 9 0V3h-1"/><path d="M8.5 13.5v1a5 5 0 0 0 10 0V13"/><circle cx="18.5" cy="11" r="2"/>',
+    camadas:     '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5M3 16.5l9 5 9-5"/>',
+    fita:        '<path d="M12 13.5c-2.2-2.7-4-5.3-4-7.5a4 4 0 0 1 8 0c0 2.2-1.8 4.8-4 7.5zm0 0-4.5 7.5M12 13.5l4.5 7.5"/>',
+    cruz:        '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 7.5v9M7.5 12h9"/>',
+    sigma:       '<path d="M17.5 5H6.5l6 7-6 7h11"/>',
+    atomo:       '<circle cx="12" cy="12" r="1.6" fill="currentColor"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(-60 12 12)"/>',
+    frasco:      '<path d="M9 3h6M10 3v6.2L4.6 18.3A1.8 1.8 0 0 0 6.1 21h11.8a1.8 1.8 0 0 0 1.5-2.7L14 9.2V3M7.2 15h9.6"/>',
+    folha:       '<path d="M5 20c0-9 5.5-15 15-15 0 9.5-6 15-15 15z"/><path d="M5 20l8-8"/>',
+    globo:       '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    coluna:      '<path d="M3 21h18M5 18h14M12 3 3.5 8h17zM6.5 8v10M12 8v10M17.5 8v10"/>',
+    caneta:      '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4"/>',
+    casa:        '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.8V20h13V9.8"/><path d="M12 17.5s-3-1.6-3-3.5c0-1.6 2-2.3 3-1 1-1.3 3-.6 3 1 0 1.9-3 3.5-3 3.5z"/>',
+    livro:       '<path d="M4 19.5V5a2 2 0 0 1 2-2h14v14.5H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/><path d="M8 7h8"/>'
+  };
+  /* palpite pelo nome do bloco quando PROVA.icones não define (a ordem importa: "neuro" antes de "uro") */
+  const BI_AUTO = [
+    [/neuro|c[eé]reb|\bavc\b|cefal|epilep|psiq|sa[uú]de mental|dem[eê]nc|del[ií]rio/i, "cerebro"],
+    [/cardio|cora[cç]|arritm|hipertens|\bhas\b|vascul|isquem|coronar|\bic\b/i, "coracao"],
+    [/pneumo|pulm|respir|asma|dpoc|t[oó]rax|pleur/i, "pulmao"],
+    [/nefro|renal|\brins?\b|eletr[oó]lit|[aá]cido-?b[aá]s|hidroeletr/i, "rim"],
+    [/urolog|pr[oó]stat|androl/i, "masculino"],
+    [/endocr|diabet|tireo|horm[oô]n|metab|obesid/i, "seringa"],
+    [/gastro|hepat|f[ií]gado|digest|intest|abdom|est[oô]mag|p[aâ]ncre/i, "estomago"],
+    [/infec|sepse|\bhiv\b|tuberc|antibi|v[ií]r(us|al)|bact|parasit|imuniz|vacin|\bist\b/i, "virus"],
+    [/hemat|sangue|anemia|coagul|leuc|linfom|transfus/i, "gota"],
+    [/onco|c[aâ]ncer|neoplas|tumor/i, "fita"],
+    [/ortop|\bosso|reumat|fratur|articul|coluna vert/i, "osso"],
+    [/pediat|neonat|crian[cç]|puericult|lactente|rec[eé]m-nasc/i, "bebe"],
+    [/gineco|obstet|gesta|pr[eé]-natal|\bmama|sa[uú]de da mulher|parto|puerp/i, "feminino"],
+    [/cirurg|trauma|operat/i, "tesoura"],
+    [/emerg|urg[eê]n|\bpcr\b|acls|choque|reanim|intensiv|\buti\b/i, "pulso"],
+    [/farmac|medicament|terap[eê]ut/i, "comprimido"],
+    [/oftalm|\bolho|vis[aã]o/i, "olho"],
+    [/dermat|\bpele/i, "camadas"],
+    [/patolog|histol|citolog|anatom/i, "microscopio"],
+    [/gen[eé]t|\bdna\b|heredit/i, "dna"],
+    [/sa[uú]de da fam|aten[cç][aã]o prim|aps|esf|medicina de fam|comunit/i, "casa"],
+    [/epidem|estat[ií]st|sa[uú]de coletiva|\bsus\b|preventiv|pesquisa|vigil[aâ]ncia/i, "grafico"],
+    [/matem/i, "sigma"], [/f[ií]sica\b/i, "atomo"], [/qu[ií]mica/i, "frasco"],
+    [/biolog|ecolog|bot[aâ]n|zoolog/i, "folha"], [/hist[oó]r/i, "coluna"], [/geogr/i, "globo"],
+    [/reda[cç]|linguag|portugu|literat|ingl[eê]s|espanhol|gram[aá]t/i, "caneta"],
+    [/cl[ií]nica|semiolog|medicina|geral|internato/i, "estetoscopio"]
+  ];
+  const icoDe = nome => {
+    const k = PROVA.icones && PROVA.icones[nome];
+    if (k && BI[k]) return k;
+    const r = BI_AUTO.find(([re]) => re.test(nome));
+    return r ? r[1] : "livro";
+  };
+  const svgI = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  GRUPOS.forEach((g,i) => { g.ico = svgI(BI[icoDe(g.nome)]); g.tn = "tn" + (i % 4 + 1); });
+  const BI_FLAG = '<path d="M5.5 21V4.5M5.5 4.5h11.5l-2.4 4 2.4 4H5.5"/>';
+
+  /* ---------- logo da disciplina e ícone da aba (favicon) ---------- */
+  {
+    const D = PROVA.disciplina || {}, k = BI[D.icone] ? D.icone : null;
+    if (k){
+      const cor = /^#[0-9a-f]{3,8}$/i.test(D.cor || "") ? D.cor : "#1d4f8f";
+      const logo = $("#logo");
+      logo.innerHTML = svgI(BI[k]); logo.style.setProperty("--dc", cor);
+      logo.title = D.nome || ""; logo.removeAttribute("aria-hidden"); logo.setAttribute("role", "img"); logo.setAttribute("aria-label", D.nome || "");
+      const ico = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${cor}"/><g transform="translate(5 5) scale(.917)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${BI[k].replace(/currentColor/g, "#fff")}</g></svg>`;
+      const l = document.createElement("link"); l.rel = "icon"; l.href = "data:image/svg+xml," + encodeURIComponent(ico);
+      document.head.appendChild(l);
+    }
+  }
+
+  /* ---------- render ---------- */
+  const qtd = n => `${n} ${n===1?"questão":"questões"}`;
+  $("#titulo").textContent = PROVA.titulo;
+  $("#meta").innerHTML = [PROVA.origem || "", qtd(PROVA.questoes.length), GRUPOS.length > 1 ? `${GRUPOS.length} temas` : "",
+    ITENS.length !== PROVA.questoes.length ? `${ITENS.length} itens` : ""].filter(Boolean).join('<span class="sep">·</span>');
+
+  const ansHead = h => `<div class="ans-h"><h4>${h}</h4><button class="btn ghost ans-t" data-act="ocultar" type="button" aria-expanded="false" title="Mostrar ou ocultar o gabarito (G)"><span data-tl>Mostrar</span><span class="car" aria-hidden="true">▴</span></button></div>`;
+  const ansFim = `<button class="btn ghost ans-fim" data-act="ocultar" type="button">Ocultar gabarito ▴</button>`;
+  function itemHTML(it){
+    const label = it._q.itens.length > 1 || it.rotulo !== String(it._q.numero) ? it.rotulo : "Resposta";
+    let b = it.ideia ? `<details class="ideia cad-only"><summary>Conceito cobrado</summary><p>${it.ideia}</p></details>` : "";
+    b += `<div class="ask">${it.enunciado}</div>`;
+    if (it.tipo === "objetiva"){
+      b += `<ul class="alts" role="radiogroup">` + it.alternativas.map(a =>
+        `<li><button class="risca" type="button" data-risca="${a.id}" aria-pressed="false" title="Eliminar alternativa ${a.id}" aria-label="Eliminar alternativa ${a.id}">✕</button><label class="alt" data-alt="${a.id}"><input type="radio" name="r-${it.id}" value="${a.id}" id="r-${it.id}-${a.id}"><span><span class="L">${a.id}</span>${a.texto}</span><span class="cm" hidden>${a.comentario||""}</span></label></li>`).join("") + `</ul>
+        <div class="row"><button class="btn primary" data-act="confirmar" type="button" disabled>Confirmar resposta</button><button class="btn ghost" data-act="refazer" type="button" hidden>Refazer</button></div>
+        <div class="ans" hidden>${ansHead("Gabarito")}<div class="ans-b">${it.resposta||""}${ansFim}</div></div>`;
+    } else {
+      b += `<textarea id="t-${it.id}" data-txt placeholder="Escreva sua resposta antes de consultar o gabarito."></textarea>
+        <div class="row" data-pre>
+          <button class="btn primary" data-act="revelar" type="button" disabled>Ver resposta sugerida</button>
+          <button class="btn ghost" data-act="naosei" type="button">Não sei, mostrar resposta</button>
+        </div>
+        <div data-post hidden>
+          <div class="ans">${ansHead("Resposta sugerida")}<div class="ans-b">${it.resposta}${ansFim}</div></div>
+          ${it.pontosChave ? `<div data-keysbox><p class="hint" style="margin-bottom:6px">Confira os pontos-chave na sua resposta:</p><ul class="keys">${it.pontosChave.map((k,i)=>`<li><label><input type="checkbox" id="k-${it.id}-${i}" data-key="${i}"> <span>${k}</span></label></li>`).join("")}</ul></div>` : ""}
+          <div class="self" style="margin-top:14px"><span class="lab">Sua resposta ficou:</span>
+            <button class="cls" data-v="certa" type="button">Certa</button>
+            <button class="cls" data-v="parcial" type="button">Parcial</button>
+            <button class="cls" data-v="errada" type="button">Errada</button>
+            <button class="btn ghost" data-act="refazer" type="button">Refazer</button>
+          </div>
+        </div>`;
+    }
+    return `<article class="item" id="${it.id}" data-id="${it.id}">
+      <div class="item-h"><span class="lbl">${label}</span><span class="pts">${num(it.pontos,1)} pt</span>${it.dificuldade?`<span class="dif ${it.dificuldade}">${DIF[it.dificuldade]}</span>`:""}<span class="sp"></span><span class="pill" data-pill>Pendente</span></div>
+      <div class="item-b">${b}</div></article>`;
+  }
+  function questaoHTML(q, o){
+    return `<section class="q" id="${q.id}" data-q="${q.id}" style="--o:${o}">
+      <div class="q-head"><h3>Questão <span data-qn>${q.numero}</span></h3><span class="pts">${num(q.pontos,1)} pontos</span><span class="chip">${q.tema}</span><button class="qflag" type="button" data-flag="${q.id}" aria-pressed="false" title="Marcar para revisar (M)">${svgI(BI_FLAG)}<span class="ql">Marcar</span></button></div>
+      <div class="stem">${q.enunciado}</div>
+      ${q.figura ? `<figure><figcaption>${q.figura.legenda}</figcaption><div class="figbox">${q.figura.svg || `<img src="${q.figura.img}" alt="${esc(q.figura.alt||q.figura.legenda)}">`}</div>${q.figura.nota?`<div class="note">${q.figura.nota}</div>`:""}</figure>` : ""}
+      ${q.itens.map(itemHTML).join("")}
+      ${q.fontes ? `<details class="fontes"><summary>Fontes do gabarito</summary><ol>${q.fontes.map(f=>`<li>${f}</li>`).join("")}</ol></details>` : ""}
+    </section>`;
+  }
+  const mainEl = $("#prova");
+  /* cabeçalhos de bloco + questões; a sequência na tela é definida por aplicarOrdem() */
+  mainEl.innerHTML =
+    GRUPOS.map(g => `<header class="grp-h" id="h-${g.id}" data-g="${g.id}" style="--o:${g.i*10000}"><h2><span class="bi ${g.tn}">${g.ico}</span>${g.nome}</h2><span class="pts">${qtd(g.qs.length)}</span></header>`).join("") +
+    PROVA.questoes.map((q,qi) => questaoHTML(q, q._g.i*10000 + qi + 1)).join("");
+
+  /* celular: faixa de temas (só ícones; o tema atual mostra o nome) */
+  const faixa = $("#strip");
+  faixa.innerHTML = GRUPOS.length > 1 ? GRUPOS.map(g => `<button type="button" class="${g.tn}" data-gs="${g.id}" title="${esc(g.nome)}" aria-label="${esc(g.nome)}">${g.ico}<span class="nm">${g.nome}</span></button>`).join("") : "";
+
+  const nav = $("#nav");
+  nav.innerHTML = `<div class="sheet-head"><strong id="idxT">Questões por tema</strong><button class="btn ghost m-only" data-close type="button">Fechar</button></div>` +
+    GRUPOS.map(g => `<details class="grp" open data-g="${g.id}"><summary><span class="bi ${g.tn}">${g.ico}</span><span class="grp-n">${g.nome}</span><span class="grp-c" data-gc="${g.id}"></span></summary>
+      <div class="grp-l">${g.qs.map(q=>`<button class="qa" type="button" data-go="${q.id}" data-qa="${q.id}"><span class="n">Q${q.numero} <span class="qmk">${svgI(BI_FLAG)}</span></span><span class="t">${subDe(q)}</span><span class="dots">${q.itens.map(it=>`<i class="dot" data-dot="${it.id}" title="${esc(it.rotulo)}"></i>`).join("")}</span></button>`).join("")}</div></details>`).join("") +
+    `<p class="idx-empty cad-only" id="idxEmpty" hidden>Nenhum item na lista de erros.</p>`;
+
+  const mapGrid = $("#mapGrid");
+  mapGrid.innerHTML = PROVA.questoes.map(q=>`<button class="sq" type="button" data-go="${q.id}" data-sq="${q.id}" title="Q${q.numero} · ${esc(strip(q.tema))}" aria-label="Questão ${q.numero}">${q.numero}</button>`).join("");
+
+  /* ---------- ícones dos botões de preferência ---------- */
+  const IC = {
+    auto:     '<rect x="2" y="4" width="14" height="10" rx="1.5"/><path d="M6 18h6M9 14v4"/><rect x="17.5" y="9" width="4.5" height="11" rx="1"/>',
+    desktop:  '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>',
+    mobile:   '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/>',
+    temaAuto: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
+    escuro:   '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    claro:    '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    original: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+    tema:     '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>',
+    aleatoria:'<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
+    dado:     '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="16" cy="16" r="1.2" fill="currentColor"/>',
+    paleta:   '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.9-.7-1.3-.7-2.2 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11.5" r="1.2" fill="currentColor"/><circle cx="10" cy="7.5" r="1.2" fill="currentColor"/><circle cx="14.5" cy="7.5" r="1.2" fill="currentColor"/>',
+    ajuda:    '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6"/><circle cx="12" cy="17" r=".9" fill="currentColor"/>',
+    lista:    '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="2.2"/>',
+    mapa:     '<rect x="4" y="4" width="6" height="6" rx="1.2"/><rect x="14" y="4" width="6" height="6" rx="1.2"/><rect x="4" y="14" width="6" height="6" rx="1.2"/><rect x="14" y="14" width="6" height="6" rx="1.2"/>',
+    questoes: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h4"/>',
+    caderno:  '<path d="M6 3h12v18l-6-4.5L6 21z"/><path d="m10 8 4 4M14 8l-4 4"/>',
+    crono:    '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M12 2.5V6M18.5 6.5 20 5"/>',
+    play:     '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
+    pausa:    '<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3"/>',
+    olho:     '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    olhoNao:  '<path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.9M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+    uma:      '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+    rolagem:  '<rect x="5" y="2.5" width="14" height="8" rx="1.5"/><rect x="5" y="13.5" width="14" height="8" rx="1.5"/>',
+    ajustes:  '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'
+  };
+  const svg = svgI;
+  /* ícones fixos da interface */
+  $("#idxBtn").innerHTML = svg(IC.lista);
+  $("#mapBtn").innerHTML = svg(IC.mapa);
+  $("#tabQ").insertAdjacentHTML("afterbegin", svg(IC.questoes));
+  $("#tabC").insertAdjacentHTML("afterbegin", svg(IC.caderno));
+  /* opções na sequência de cada clique */
+  const TELA = [["auto","Auto",IC.auto],["desktop","Notebook",IC.desktop],["mobile","Celular",IC.mobile]];
+  const TEMA = [["auto","Auto",IC.temaAuto],["escuro","Escuro",IC.escuro],["claro","Claro",IC.claro]];
+  function pintaTgl(el, tipo, ops, val){
+    const o = ops.find(x=>x[0]===val) || ops[0];
+    el.innerHTML = svg(o[2]);
+    el.dataset.tip = `${tipo}: ${o[1]}`;
+    el.setAttribute("aria-label", `${tipo}: ${o[1]}. Clique para trocar.`);
+  }
+  /* balão explicativo: ao passar o mouse ou focar; depois de um clique, mostra a nova opção por um instante */
+  const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; document.body.appendChild(tip);
+  let tipT;
+  function showTip(el, ms){
+    if (!el.dataset.tip || el.hidden || el.getAttribute("aria-expanded") === "true") return;
+    tip.textContent = el.dataset.tip; tip.hidden = false;
+    const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    const abaixo = el.nextElementSibling && el.nextElementSibling.matches(".tgl") && !el.nextElementSibling.hidden;
+    if (abaixo){   /* há um botão logo abaixo (Sortear de novo): balão ao lado, para não cobri-lo */
+      tip.style.left = (r.left - w - 8 >= 8 ? r.left - w - 8 : r.right + 8) + "px";
+      tip.style.top = (r.top + r.height/2 - h/2) + "px";
+    } else {
+      tip.style.left = Math.max(8, Math.min(r.left + r.width/2 - w/2, window.innerWidth - w - 8)) + "px";
+      tip.style.top = (r.bottom + 8) + "px";
+    }
+    clearTimeout(tipT); if (ms) tipT = setTimeout(hideTip, ms);
+  }
+  function hideTip(){ clearTimeout(tipT); tip.hidden = true; }
+  document.addEventListener("mouseover", e=>{ const t = e.target.closest(".tgl"); if (t) showTip(t); });
+  document.addEventListener("mouseout", e=>{ const t = e.target.closest(".tgl"); if (t && !t.contains(e.relatedTarget)) hideTip(); });
+  document.addEventListener("focusin", e=>{ if (e.target.matches(".tgl:focus-visible")) showTip(e.target); });
+  document.addEventListener("focusout", e=>{ if (e.target.matches(".tgl")) hideTip(); });
+  window.addEventListener("scroll", hideTip, {passive:true});
+  const prox = (ops, val) => ops[(ops.findIndex(x=>x[0]===val) + 1) % ops.length][0];
+
+  /* ---------- ordem das questões: Original / Por tema / Aleatória ---------- */
+  const TEM_ORIGINAL = PROVA.ordem === "original";
+  const ORD_PADRAO = TEM_ORIGINAL ? "original" : "tema";
+  const ORDS = [["original","Original",IC.original],["tema","Por tema",IC.tema],["aleatoria","Aleatória",IC.aleatoria]].filter(o=>o[0]!=="original" || TEM_ORIGINAL);
+  const ORD_KEY = KEY + ":ordem", SEQ_KEY = KEY + ":seq";
+  const qById = new Map(PROVA.questoes.map(q=>[q.id,q]));
+  const valida = a => Array.isArray(a) && a.length === qById.size && new Set(a).size === a.length && a.every(id=>qById.has(id));
+  /* ordem aleatória inicial: PROVA.sorteio (gerado pelo Claude). Sem ele, embaralhamento
+     determinístico a partir do id da prova (sempre igual). */
+  function seqReserva(){
+    const a = PROVA.questoes.map(q=>q.id);
+    let h = 2166136261; for (const c of String(PROVA.id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    const rnd = () => { h = Math.imul(h ^ (h>>>15), 2246822507); h = Math.imul(h ^ (h>>>13), 3266489909); h ^= h>>>16; return (h>>>0)/4294967296; };
+    for (let i=a.length-1; i>0; i--){ const j = Math.floor(rnd()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; }
+    return a;
+  }
+  const SEQ_BASE = (() => {
+    if (valida(PROVA.sorteio)) return PROVA.sorteio;
+    if (PROVA.sorteio) console.warn("PROVA.sorteio inválido: precisa conter cada id de questão uma única vez.");
+    return seqReserva();
+  })();
+  /* "Sortear de novo" grava a nova ordem neste navegador; ela substitui a inicial até "Apagar todas as respostas" */
+  /* alternativas embaralhadas: {idDoItem: [ids na ordem exibida]}, criadas pelo "Sortear de novo";
+     valem só na ordem Aleatória. Letras exibidas = posição (A, B, C...); respostas ficam salvas pelo id. */
+  const ALT_KEY = KEY + ":alts", LETRAS = "ABCDEFGHIJ";
+  const OBJ = ITENS.filter(i=>i.tipo === "objetiva");
+  const embaralha = a => { a = a.slice(); for (let i=a.length-1; i>0; i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+  const altSalvas = () => { try { const o = JSON.parse(localStorage.getItem(ALT_KEY) || "null"); if (o && typeof o === "object") return o; } catch(_){} return null; };
+  let ALTS = altSalvas();
+  const LETRA = new Map();   /* idDoItem -> {idDaAlternativa: letra exibida} */
+  /* ordem das alternativas de um item segundo uma fonte ({idDoItem: [ids]}); sem fonte válida, a ordem dos dados */
+  const altValida = (it, o) => { const base = it.alternativas.map(a=>a.id); return Array.isArray(o) && o.length === base.length && base.every(id=>o.includes(id)); };
+  function ordemAlts(it, fonte){
+    const o = fonte && fonte[it.id];
+    return altValida(it, o) ? o : it.alternativas.map(a=>a.id);
+  }
+  /* Revisão: alternativas sempre embaralhadas, com a certa em outra letra (quando possível), para não guardar
+     "era a B". Sorteio próprio, salvo em KEY + ":altsRev"; refazer na revisão sorteia de novo. */
+  const ALT_REV_KEY = KEY + ":altsRev";
+  let ALTS_REV = (() => { try { const o = JSON.parse(localStorage.getItem(ALT_REV_KEY) || "null"); if (o && typeof o === "object") return o; } catch(_){} return {}; })();
+  const gravaAltRev = () => { try { localStorage.setItem(ALT_REV_KEY, JSON.stringify(ALTS_REV)); } catch(_){} };
+  function sorteiaRev(it){
+    const vista = ordemAlts(it, ordem === "aleatoria" ? ALTS : null), anterior = ALTS_REV[it.id];
+    const ruim = o => o.join() === vista.join() || o.indexOf(it.correta) === vista.indexOf(it.correta)
+      || (altValida(it, anterior) && o.indexOf(it.correta) === anterior.indexOf(it.correta));
+    let o = embaralha(vista);
+    for (let k=0; k<30 && vista.length > 2 && ruim(o); k++) o = embaralha(vista);
+    ALTS_REV[it.id] = o;
+  }
+  function garanteRev(ids){
+    let mudou = false;
+    ids.forEach(id=>{ const it = OBJ.find(i=>i.id === id); if (it && !altValida(it, ALTS_REV[id])){ sorteiaRev(it); mudou = true; } });
+    if (mudou) gravaAltRev();
+  }
+  const altsAtuais = () => emRev ? ALTS_REV : (ordem === "aleatoria" ? ALTS : null);
+  function aplicarAlts(){
+    const fonte = altsAtuais();
+    OBJ.forEach(it=>{
+      const ul = document.querySelector(`#${CSS.escape(it.id)} .alts`), ord = ordemAlts(it, fonte), mapa = {};
+      ord.forEach((id,i)=>{
+        mapa[id] = LETRAS[i];
+        const li = ul.querySelector(`.alt[data-alt="${id}"]`).closest("li");
+        li.querySelector(".L").textContent = LETRAS[i];
+        ul.appendChild(li);
+      });
+      LETRA.set(it.id, mapa);
+    });
+  }
+  function sortearAlts(){
+    const novo = {};
+    OBJ.forEach(it=>{
+      const base = it.alternativas.map(a=>a.id), atual = ordemAlts(it, ALTS).join();
+      let o = embaralha(base);
+      for (let k=0; k<10 && base.length > 1 && o.join() === atual; k++) o = embaralha(base);
+      novo[it.id] = o;
+    });
+    ALTS = novo; try { localStorage.setItem(ALT_KEY, JSON.stringify(ALTS)); } catch(_){}
+  }
+  const seqSalva = () => { try { const a = JSON.parse(localStorage.getItem(SEQ_KEY) || "null"); if (valida(a)) return a; } catch(_){} return null; };
+  let SEQ = seqSalva() || SEQ_BASE;
+  const repeticoes = a => a.reduce((n,id,i)=> n + (i && qById.get(id)._g === qById.get(a[i-1])._g ? 1 : 0), 0);
+  function sortearNovo(){
+    let melhor = null, menor = Infinity;
+    for (let k=0; k<80; k++){   /* várias tentativas: prefere a que menos repete o mesmo bloco em sequência */
+      const a = PROVA.questoes.map(q=>q.id);
+      for (let i=a.length-1; i>0; i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; }
+      if (a.length > 1 && a.join() === SEQ.join()) continue;
+      const r = repeticoes(a); if (r < menor){ melhor = a; menor = r; if (!r) break; }
+    }
+    if (!melhor) return false;
+    sortearAlts();   /* grava antes da sequência: outras abas recarregam as duas ao ver SEQ_KEY */
+    SEQ = melhor; try { localStorage.setItem(SEQ_KEY, JSON.stringify(SEQ)); } catch(_){}
+    return true;
+  }
+
+  let ordem = null, LISTA = PROVA.questoes.slice(), POS = new Map(), pronto = false;
+  /* numeração = posição na tela, a partir do número da 1ª questão da fonte (1 nas autorais, 91 no ENEM...);
+     em Original, a numeração da própria fonte */
+  const BASE = Number(PROVA.questoes[0] && PROVA.questoes[0].numero) || 1;
+  const numDe = q => ordem === "original" ? q.numero : BASE + POS.get(q) - 1;
+  function listaOrdem(m){
+    if (m === "aleatoria") return SEQ.map(id=>qById.get(id));
+    if (m === "tema") return GRUPOS.flatMap(g=>g.qs);
+    return PROVA.questoes.slice();
+  }
+  const ordBtn = $("#ordBtn"), reshuf = $("#reshuf");
+  reshuf.innerHTML = svg(IC.dado);
+  reshuf.dataset.tip = "Sortear de novo";
+  reshuf.setAttribute("aria-label", "Sortear de novo a ordem aleatória");
+  function aplicarOrdem(m){
+    ordem = m;
+    const L = LISTA = listaOrdem(m);
+    POS = new Map(L.map((q,i)=>[q,i+1]));
+    let r = 0; L.forEach((q,i)=>{ if (i===0 || L[i-1]._g !== q._g) r++; });
+    mainEl.classList.toggle("contig", m !== "aleatoria" && r === GRUPOS.length && GRUPOS.length > 1);
+    const vistos = new Set(), frag = document.createDocumentFragment();
+    L.forEach(q=>{
+      if (!vistos.has(q._g)){ vistos.add(q._g); frag.appendChild(document.getElementById("h-"+q._g.id)); }
+      const sec = document.getElementById(q.id), n = numDe(q);
+      sec.querySelector("[data-qn]").textContent = n;
+      frag.appendChild(sec);
+      const sq = mapGrid.querySelector(`[data-sq="${q.id}"]`);
+      sq.textContent = n; sq.title = `Q${n} · ${strip(q.tema)}`; sq.setAttribute("aria-label", `Questão ${n}`);
+      mapGrid.appendChild(sq);
+      const qa = nav.querySelector(`[data-qa="${q.id}"]`); qa.querySelector(".n").textContent = "Q" + n; qa.parentNode.appendChild(qa);
+    });
+    mainEl.appendChild(frag);
+    pintaTgl(ordBtn, "Ordem", ORDS, m);
+    reshuf.hidden = m !== "aleatoria";
+    aplicarAlts();
+    body.classList.toggle("ord-ale", m === "aleatoria");
+    if (pronto){ refresh(); if (UM) mostraPg(pg, {rolar:false}); }
+  }
+  ordBtn.addEventListener("click", ()=>{
+    const m = prox(ORDS, ordem);
+    try { localStorage.setItem(ORD_KEY, m); } catch(_){}
+    aplicarOrdem(m); showTip(ordBtn, 1500);   /* troca a ordem sem mover a tela */
+  });
+  reshuf.addEventListener("click", ()=>{
+    if (!sortearNovo()) return;
+    aplicarOrdem("aleatoria"); hideTip(); toast("Nova ordem sorteada");
+  });
+  {
+    let m = ORD_PADRAO;
+    try { const s = localStorage.getItem(ORD_KEY); if (ORDS.some(o=>o[0]===s)) m = s; } catch(_){}
+    aplicarOrdem(m);
+  }
+
+  /* ---------- preferências: visualização e tema ---------- */
+  const bar = $("#bar"), scrim = $("#scrim");
+  function setBarH(){ document.documentElement.style.setProperty("--barh", bar.offsetHeight + "px"); }
+  function syncPrefs(){
+    const h = document.documentElement;
+    pintaTgl($("#telaBtn"), "Tela", TELA, h.getAttribute("data-pref"));
+    pintaTgl($("#temaBtn"), "Tema", TEMA, h.getAttribute("data-tema") === "auto" ? temaVisto() : h.getAttribute("data-tema"));
+  }
+  function relayout(){ window.qiLayout(); syncPrefs(); if (!isMobile()) sheet(null); setBarH(); if (pronto) aplicaNav(); }
+  $("#telaBtn").addEventListener("click", ()=>{
+    try { localStorage.setItem("qi:layout", prox(TELA, document.documentElement.getAttribute("data-pref"))); } catch(_){}
+    relayout(); requestAnimationFrame(()=>{ relayout(); showTip($("#telaBtn"), 1500); });
+  });
+  /* tema em uso agora (no automático, o do sistema) */
+  const temaVisto = () => { const h = document.documentElement.getAttribute("data-theme"); return h ? (h === "dark" ? "escuro" : "claro") : (matchMedia("(prefers-color-scheme: dark)").matches ? "escuro" : "claro"); };
+  $("#temaBtn").addEventListener("click", ()=>{
+    try { localStorage.setItem("qi:tema", temaVisto() === "escuro" ? "claro" : "escuro"); } catch(_){}
+    window.qiTema(); syncPrefs(); showTip($("#temaBtn"), 1500);
+  });
+  window.addEventListener("resize", relayout);
+  if (window.ResizeObserver) new ResizeObserver(setBarH).observe(bar);
+
+  /* ---------- paleta de cores (lista com amostras) ---------- */
+  const PALETAS = [
+    ["oceano",   "Oceano",   ["#1c5fa8","#3a3f95","#0e8a9c","#2b3a5c"]],
+    ["floresta", "Floresta", ["#2f7468","#2b8aa0","#55803a","#6f7f2a"]],
+    ["lavanda",  "Lavanda",  ["#5a52a8","#7d4fa8","#6b3f7f","#7a6fc4"]],
+    ["goiaba",   "Goiaba",   ["#b02f68","#c9575a","#9a4777","#c46a3c"]],
+    ["nanquim",  "Nanquim",  ["#3d4552","#5a6472","#4b5873","#6e6862"]]];
+  const palBtn = $("#palBtn"), palPop = $("#palPop");
+  palBtn.innerHTML = svg(IC.paleta);
+  function pintaPal(){
+    const atual = document.documentElement.getAttribute("data-paleta");
+    const o = PALETAS.find(x=>x[0]===atual) || PALETAS[0];
+    palBtn.dataset.tip = `Paleta: ${o[1]}`;
+    palBtn.setAttribute("aria-label", `Paleta de cores: ${o[1]}. Clique para escolher.`);
+    palPop.innerHTML = `<div class="pp-t">Paleta de cores</div>` + PALETAS.map(([k,n,cs])=>
+      `<button type="button" role="menuitemradio" aria-checked="${k===o[0]}" data-pal="${k}"><span class="sws">${cs.map(c=>`<span class="sw" style="background:${c}"></span>`).join("")}</span>${n}<span class="ck">✓</span></button>`).join("");
+  }
+  function palAbre(on){
+    palPop.hidden = !on; palBtn.setAttribute("aria-expanded", String(on));
+    if (!on) return;
+    hideTip();
+    palPop.style.left = ""; palPop.style.right = "";
+    if (palPop.getBoundingClientRect().left < 8){ palPop.style.right = "auto"; palPop.style.left = "0"; }
+    palPop.querySelector('[aria-checked="true"]').focus({preventScroll:true});
+  }
+  palBtn.addEventListener("click", ()=>palAbre(palPop.hidden));
+  palPop.addEventListener("click", e=>{
+    const b = e.target.closest("[data-pal]"); if (!b) return;
+    try { localStorage.setItem("qi:paleta", b.dataset.pal); } catch(_){}
+    window.qiPaleta(); pintaPal();
+    const atual = palPop.querySelector(`[data-pal="${b.dataset.pal}"]`); if (atual) atual.focus({preventScroll:true});
+  });
+  /* clique dentro de algum dos elementos? (pelo caminho do evento: vale mesmo se o alvo foi redesenhado) */
+  const dentro = (e, sel) => e.composedPath().some(n => n.matches && n.matches(sel));
+  document.addEventListener("click", e=>{ if (!palPop.hidden && !dentro(e, "#palBtn,#palPop")) palAbre(false); });
+  document.addEventListener("keydown", e=>{ if (e.key==="Escape" && !palPop.hidden){ palAbre(false); palBtn.focus({preventScroll:true}); } });
+  pintaPal();
+
+  /* ---------- painel de ajustes no celular (engrenagem) ---------- */
+  const prefBtn = $("#prefBtn"), prefsEl = $("#prefs");
+  prefBtn.innerHTML = svg(IC.ajustes);
+  function prefsAbre(on){
+    body.classList.toggle("prefs-open", on); prefBtn.setAttribute("aria-expanded", String(on));
+    if (!on){ palAbre(false); crAbre(false); }
+  }
+  prefBtn.addEventListener("click", ()=>{ sheet(null); prefsAbre(!body.classList.contains("prefs-open")); });
+  document.addEventListener("click", e=>{
+    if (body.classList.contains("prefs-open") && !dentro(e, "#prefs,#prefBtn")) prefsAbre(false);
+  });
+
+  /* ---------- cronômetro: conta o tempo total e o de cada questão (a que está na tela) ----------
+     Fica salvo por prova. Ao recarregar a página ele continua; se ela ficou fechada mais de 1 min, volta pausado.
+     O botão de relógio (olho) só mostra ou esconde o tempo na barra; a contagem não muda. */
+  const CR_KEY = KEY + ":crono";
+  let CR = {acum:0, ini:null, q:{}};
+  try { const o = JSON.parse(localStorage.getItem(CR_KEY) || "null"); if (o && typeof o === "object") CR = Object.assign(CR, o); } catch(_){}
+  if (CR.ini){
+    const vivo = CR.vivo || CR.ini;
+    CR.acum += Math.max(0, (vivo - CR.ini)/1000);
+    CR.ini = (Date.now() - vivo < 60000) ? Date.now() : null;
+  }
+  let crUlt = Date.now(), crSalvoEm = 0;
+  const crTotal = () => CR.acum + (CR.ini ? (Date.now() - CR.ini)/1000 : 0);
+  const crDe = id => CR.q[id] || 0;
+  function fmtT(s){
+    s = Math.max(0, Math.round(s));
+    const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60, p = n => String(n).padStart(2,"0");
+    return h ? `${h}:${p(m)}:${p(x)}` : `${p(m)}:${p(x)}`;
+  }
+  function crSalva(){ crSalvoEm = Date.now(); try { localStorage.setItem(CR_KEY, JSON.stringify(Object.assign({}, CR, {vivo: Date.now()}))); } catch(_){} }
+  const crBtn = $("#crBtn"), crPop = $("#crPop"), crShow = $("#crShow"), relBtn = $("#relBtn");
+  crBtn.innerHTML = svg(IC.crono);
+  let relogio = true; try { relogio = localStorage.getItem("qi:relogio") !== "0"; } catch(_){}
+  let zeraT = null;
+  function crPinta(){
+    const tt = fmtT(crTotal()), corre = !!CR.ini, usado = corre || crTotal() >= 1;
+    crShow.hidden = !(relogio && usado);
+    crShow.classList.toggle("pausa", !corre); crShow.classList.toggle("corre", corre);
+    $("#crShowT").innerHTML = svg(IC.crono) + tt;
+    $("#crShowPlay").innerHTML = svg(corre ? IC.pausa : IC.play);
+    $("#crShowPlay").setAttribute("aria-label", corre ? "Pausar o cronômetro (T)" : "Continuar o cronômetro (T)");
+    $("#crShowPlay").title = corre ? "Pausar (T)" : "Continuar (T)";
+    crBtn.dataset.tip = usado ? `Cronômetro: ${tt}${corre ? "" : " (pausado)"}` : "Cronômetro";
+    crBtn.setAttribute("aria-label", crBtn.dataset.tip + ". Clique para abrir.");
+    crBtn.classList.toggle("run", corre);
+    relBtn.innerHTML = svg(relogio ? IC.olho : IC.olhoNao);
+    relBtn.setAttribute("aria-pressed", String(relogio));
+    relBtn.dataset.tip = `Relógio na barra: ${relogio ? "visível" : "oculto"}`;
+    relBtn.setAttribute("aria-label", relBtn.dataset.tip + ". Clique para trocar.");
+    if (!crPop.hidden){
+      const big = crPop.querySelector(".cr-big"), pb = crPop.querySelector('[data-cr="play"]');
+      big.textContent = tt;
+      pb.innerHTML = svg(corre ? IC.pausa : IC.play) + (corre ? " Pausar" : crTotal() >= 1 ? " Continuar" : " Iniciar");
+      crPop.querySelector('[data-cr="zera"]').disabled = !usado;
+    }
+    setBarH();
+  }
+  function crMontaPop(){
+    crPop.innerHTML = `<div class="pp-t">Cronômetro</div><div class="cr-big"></div>
+      <div class="row"><button class="btn primary" type="button" data-cr="play"></button><button class="btn" type="button" data-cr="zera">Zerar</button></div>
+      <p class="hint">Conta o tempo total e o de cada questão (a que está na tela). O resultado mostra os dois. O botão de olho mostra ou esconde o relógio na barra; ele continua contando.</p>`;
+  }
+  function crAbre(on){
+    crPop.hidden = !on; crBtn.setAttribute("aria-expanded", String(on));
+    if (!on) return;
+    palAbre(false); hideTip(); crMontaPop(); crPinta();
+    crPop.style.left = ""; crPop.style.right = "";
+    if (!isMobile() && crPop.getBoundingClientRect().left < 8){ crPop.style.right = "auto"; crPop.style.left = "0"; }
+    crPop.querySelector('[data-cr="play"]').focus({preventScroll:true});
+  }
+  function crPlay(){ if (CR.ini) return; CR.ini = Date.now(); crUlt = Date.now(); crSalva(); crPinta(); }
+  function crPausa(){ if (!CR.ini) return; crConta(); CR.acum += (Date.now() - CR.ini)/1000; CR.ini = null; crSalva(); crPinta(); refresh(); }
+  const crAlterna = () => CR.ini ? crPausa() : crPlay();
+  function crZera(){ CR = {acum:0, ini:null, q:{}}; crSalva(); crPinta(); refresh(); }
+  /* soma o tempo decorrido à questão em leitura (por diferença de horário: funciona mesmo com a aba em segundo plano) */
+  function crConta(){
+    const agora = Date.now(), dt = (agora - crUlt)/1000; crUlt = agora;
+    if (CR.ini && ativo && dt > 0 && dt < 3600) CR.q[ativo] = (CR.q[ativo] || 0) + dt;
+  }
+  crBtn.addEventListener("click", ()=>crAbre(crPop.hidden));
+  crPop.addEventListener("click", e=>{
+    const b = e.target.closest("[data-cr]"); if (!b) return;
+    if (b.dataset.cr === "play") crAlterna();
+    else if (b.dataset.cr === "zera"){
+      if (b.dataset.ok){ clearTimeout(zeraT); crZera(); b.textContent = "Zerar"; delete b.dataset.ok; toast("Cronômetro zerado"); }
+      else { b.textContent = "Confirmar"; b.dataset.ok = "1"; zeraT = setTimeout(()=>{ b.textContent = "Zerar"; delete b.dataset.ok; }, 3000); }
+    }
+  });
+  $("#crShowPlay").addEventListener("click", crAlterna);
+  $("#crShowT").addEventListener("click", ()=>{ if (isMobile()) prefsAbre(true); crAbre(true); });
+  relBtn.addEventListener("click", ()=>{
+    relogio = !relogio; try { localStorage.setItem("qi:relogio", relogio ? "1" : "0"); } catch(_){}
+    crPinta(); showTip(relBtn, 1500);
+  });
+  document.addEventListener("click", e=>{ if (!crPop.hidden && !dentro(e, "#crBtn,#crPop,#crShow")) crAbre(false); });
+  /* rolar a página fecha os menus (painel de ajustes, paletas, cronômetro) */
+  window.addEventListener("scroll", ()=>{
+    if (body.classList.contains("prefs-open")) prefsAbre(false);
+    if (!palPop.hidden) palAbre(false);
+    if (!crPop.hidden) crAbre(false);
+  }, {passive:true});
+  document.addEventListener("keydown", e=>{ if (e.key==="Escape" && !crPop.hidden){ crAbre(false); crBtn.focus({preventScroll:true}); } });
+  setInterval(()=>{
+    if (!CR.ini) return;
+    crConta(); crPinta();
+    if (Date.now() - crSalvoEm > 5000) crSalva();
+  }, 1000);
+  window.addEventListener("pagehide", ()=>{ if (CR.ini){ crConta(); crSalva(); } });
+  crPinta();
+
+  /* ---------- painéis do celular ---------- */
+  function sheet(which){
+    body.classList.remove("sheet-idx","sheet-map");
+    if (which) body.classList.add("sheet-"+which);
+    body.classList.toggle("sheet-open", !!which);
+    scrim.hidden = !which;
+    $("#idxBtn").setAttribute("aria-expanded", String(which==="idx"));
+    $("#mapBtn").setAttribute("aria-expanded", String(which==="map"));
+    if (which==="idx") revealActive(true);
+  }
+  $("#idxBtn").addEventListener("click", ()=>sheet(body.classList.contains("sheet-idx") ? null : "idx"));
+  $("#mapBtn").addEventListener("click", ()=>sheet(body.classList.contains("sheet-map") ? null : "map"));
+  scrim.addEventListener("click", ()=>sheet(null));
+  document.addEventListener("keydown", e=>{ if (e.key==="Escape" && body.classList.contains("sheet-open")) sheet(null); });
+
+  /* ---------- questão em leitura ---------- */
+  let ativo = null;
+  function revealActive(force){
+    const a = ativo && nav.querySelector(`[data-qa="${ativo}"]`); if (!a || !a.offsetParent) return;
+    if (!force && isMobile()) return;
+    const det = a.closest("details"); if (det && !det.open) det.open = true;
+    const r = a.getBoundingClientRect(), n = nav.getBoundingClientRect();
+    if (r.top < n.top + 50 || r.bottom > n.bottom - 10) nav.scrollTop += r.top - n.top - n.height/3;
+  }
+  function setAtivo(id){
+    if (id === ativo) return;
+    $$('[aria-current="true"]', nav).forEach(x=>x.removeAttribute("aria-current"));
+    $$(".sq.cur", mapGrid).forEach(x=>x.classList.remove("cur"));
+    ativo = id;
+    const a = nav.querySelector(`[data-qa="${id}"]`); if (a) a.setAttribute("aria-current","true");
+    const s = mapGrid.querySelector(`[data-sq="${id}"]`); if (s) s.classList.add("cur");
+    marcaGrupo(qById.get(id) && qById.get(id)._g);
+    revealActive(false);
+  }
+  /* tema em leitura: ícone cheio no sumário; no celular, o ícone da faixa mostra o nome */
+  let grupoAt = null;
+  function marcaGrupo(g){
+    if (g === grupoAt) return;
+    grupoAt = g;
+    $$(".grp.at", nav).forEach(x=>x.classList.remove("at"));
+    $$("button.on", faixa).forEach(x=>x.classList.remove("on"));
+    if (!g) return;
+    nav.querySelector(`.grp[data-g="${g.id}"]`).classList.add("at");
+    const b = faixa.querySelector(`[data-gs="${g.id}"]`);
+    if (b){
+      b.classList.add("on");
+      requestAnimationFrame(()=>{ faixa.scrollTo({left: b.offsetLeft - faixa.clientWidth/2 + b.offsetWidth/2}); });
+    }
+  }
+  faixa.addEventListener("click", e=>{
+    const b = e.target.closest("[data-gs]"); if (!b) return;
+    const g = GRUPOS.find(x=>x.id === b.dataset.gs);
+    const q = LISTA.find(x=>x._g === g && document.getElementById(x.id).offsetParent);
+    if (!q) return;
+    const h = document.getElementById("h-"+g.id);
+    go(h.offsetParent && LISTA.indexOf(q) === LISTA.findIndex(x=>x._g === g) ? h.id : q.id);
+    ativo = null; setAtivo(q.id);
+  });
+  if (window.IntersectionObserver){
+    const io = new IntersectionObserver(ents=>{
+      const vis = ents.filter(e=>e.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top);
+      if (vis[0]) setAtivo(vis[0].target.id);
+    }, {rootMargin:"-30% 0px -60% 0px"});
+    $$("section.q").forEach(s=>io.observe(s));
+  }
+
+  /* ---------- abas: Questões × Revisão (erradas, marcadas ou as duas) ---------- */
+  let view = null, CAD = new Set(), cadKey = null;
+  const scrollPos = {q:0, cad:0};
+  /* marcações para revisar: por questão, salvas junto com as respostas (S.__m) */
+  const marcada = id => !!(S.__m && S.__m[id]);
+  function marcar(id, on){
+    const m = (S.__m ||= {});
+    if (on) m[id] = 1; else delete m[id];
+    save(); pintaMarcas(); refresh();
+  }
+  function pintaMarcas(){
+    PROVA.questoes.forEach(q=>{
+      const on = marcada(q.id), b = document.querySelector(`[data-flag="${q.id}"]`);
+      b.setAttribute("aria-pressed", String(on));
+      b.title = on ? "Desmarcar (M)" : "Marcar para revisar (M)";
+      b.querySelector(".ql").textContent = on ? "Marcada" : "Marcar";
+      nav.querySelector(`[data-qa="${q.id}"]`).classList.toggle("marc", on);
+    });
+  }
+  const REVS = {err:"Erradas", mar:"Marcadas", amb:"As duas"};
+  let rev = "err"; try { const r = localStorage.getItem("qi:rev"); if (REVS[r]) rev = r; } catch(_){}
+  /* itens da revisão, definidos pela 1ª tentativa (erradas) e pelas marcações.
+     pendentes = true tira os erros já recuperados na revisão (é a lista que "Atualizar lista" monta) */
+  function errosLista(pendentes){
+    const inc = $("#incParc").checked;
+    const errou = i => { const s = s1(i.id).status; return s==="errada" || (inc && s==="parcial"); };
+    const resolvido = i => pendentes && s2(i.id).status === "certa";
+    return ITENS.filter(i => (rev !== "mar" && errou(i) && !resolvido(i)) || (rev !== "err" && marcada(i._q.id)));
+  }
+  function pintaRev(){
+    $$("#revSeg [data-rev]").forEach(b=>b.setAttribute("aria-checked", String(b.dataset.rev === rev)));
+    $("#parcLbl").hidden = rev === "mar";
+    $("#cadEmptyT").textContent = {
+      err: "Nenhum item errado até agora. O que você errar aparece aqui, separado por tema, para refazer.",
+      mar: "Nenhuma questão marcada. Use o botão Marcar de cada questão para guardar as que você chutou ou quer rever.",
+      amb: "Nada para revisar ainda: aqui aparecem os itens errados e as questões marcadas."}[rev];
+  }
+  $("#revSeg").addEventListener("click", e=>{
+    const b = e.target.closest("[data-rev]"); if (!b || b.dataset.rev === rev) return;
+    rev = b.dataset.rev; try { localStorage.setItem("qi:rev", rev); } catch(_){}
+    pintaRev();
+    if (view === "cad"){ buildCad(); window.scrollTo({top:topOfContent(), behavior:"instant"}); }
+    refresh();
+  });
+  pintaRev();
+  function buildCad(){
+    const L = errosLista(true), key = rev + ":" + L.map(i=>i.id).join(",");
+    const changed = key !== cadKey; cadKey = key;
+    CAD = new Set(L.map(i=>i.id));
+    garanteRev([...CAD]); if (emRev) aplicarAlts();
+    ITENS.forEach(it=>document.getElementById(it.id).classList.toggle("in-cad", CAD.has(it.id)));
+    PROVA.questoes.forEach(q=>{
+      const on = q.itens.some(i=>CAD.has(i.id));
+      [document.getElementById(q.id), nav.querySelector(`[data-qa="${q.id}"]`)].forEach(el=>el.classList.toggle("in-cad", on));
+    });
+    GRUPOS.forEach(g=>{
+      const on = g.itens.some(i=>CAD.has(i.id));
+      document.getElementById("h-"+g.id).classList.toggle("in-cad", on);
+      nav.querySelector(`.grp[data-g="${g.id}"]`).classList.toggle("in-cad", on);
+      const sb = faixa.querySelector(`[data-gs="${g.id}"]`); if (sb) sb.classList.toggle("in-cad", on);
+    });
+    $("#cadEmpty").hidden = CAD.size > 0;
+    $("#idxEmpty").hidden = CAD.size > 0;
+    $("#redoAll").disabled = $("#copyCad").disabled = !CAD.size;
+    if (UM && view === "cad") mostraPg(pg, {rolar:false});
+    return changed;
+  }
+  function topOfContent(){ return Math.max(0, $(".layout").getBoundingClientRect().top + window.scrollY - bar.offsetHeight - 8); }
+  function setView(v, {restore=true}={}){
+    if (v === view) return;
+    if (view) scrollPos[view] = window.scrollY;
+    const changed = v==="cad" ? buildCad() : false;
+    view = v; emRev = v === "cad";
+    aplicarAlts();
+    body.classList.toggle("v-cad", v==="cad");
+    $$(".tab").forEach(t=>t.setAttribute("aria-selected", String(t.dataset.view===v)));
+    $("#idxT").textContent = v==="cad" ? "Erros por tema" : "Questões por tema";
+    refresh();
+    if (UM){ mostraPg(v==="cad" && changed ? null : pgDe[v], {rolar: restore}); if (restore) return; }
+    if (restore){
+      const y = (v==="cad" && (changed || !scrollPos.cad)) ? topOfContent() : scrollPos[v];
+      window.scrollTo({top:y, behavior:"instant"});
+    }
+  }
+  /* troca de aba feita por script (não depende de o visualizador aceitar links "#");
+     o endereço recebe #caderno quando possível, para o botão Voltar e a nova aba */
+  const viewFromHash = () => location.hash === "#caderno" ? "cad" : "q";
+  function openView(v){
+    sheet(null);
+    if (v === view) { if (v==="cad") window.scrollTo({top:topOfContent(), behavior:"instant"}); return; }
+    setView(v);
+    try { history.pushState(null, "", v==="cad" ? "#caderno" : "#questoes"); } catch(_){}
+  }
+  const onNav = ()=>{ if (["#caderno","#questoes",""].includes(location.hash)){ sheet(null); setView(viewFromHash()); } };
+  window.addEventListener("hashchange", onNav);
+  window.addEventListener("popstate", onNav);
+  let emIframe = true; try { emIframe = window.self !== window.top; } catch(_){}
+  const newTab = $("#newTab");
+  if (emIframe) newTab.hidden = true;
+  newTab.addEventListener("click", ()=>{
+    const w = window.open(location.href.split("#")[0] + "#caderno", "_blank");
+    if (!w) toast("O navegador bloqueou a nova aba.");
+  });
+
+  function go(id){
+    const el = document.getElementById(id); if (!el) return;
+    sheet(null);
+    if (UM){
+      /* cabeçalho de bloco → 1ª questão do bloco; resultado → página do resultado */
+      let alvo = id === "resultado" || id === "resRev" ? "res" : id;
+      if (el.matches(".grp-h")){ const q = paginas().find(x=>x !== "res" && qById.get(x)._g.id === el.dataset.g); if (q) alvo = q; }
+      if (alvo !== "res" && !paginas().includes(alvo) && view === "cad"){
+        try { history.pushState(null, "", "#questoes"); } catch(_){}
+        setView("q", {restore:false});
+      }
+      return mostraPg(alvo);
+    }
+    if (view==="cad" && !el.offsetParent){
+      try { history.pushState(null, "", "#questoes"); } catch(_){}
+      scrollPos.cad = window.scrollY;
+      setView("q", {restore:false});
+    }
+    requestAnimationFrame(()=>{ el.scrollIntoView({block:"start"}); if (el.matches("section.q")) setAtivo(id); });
+  }
+
+  /* ---------- navegação: "Uma por vez" (uma questão por tela) ou "Rolagem" ----------
+     Padrão: uma por vez no celular, rolagem no notebook. A escolha fica salva neste navegador, por tipo de tela
+     (qi:nav:m e qi:nav:d), e vale para todas as provas. Na aba Questões, depois da última vem a página do resultado. */
+  const NAVS = [["uma","Uma por vez",IC.uma],["rolagem","Rolagem contínua",IC.rolagem]];
+  const navKey = () => "qi:nav:" + (isMobile() ? "m" : "d");
+  const navPref = () => { let v = null; try { v = localStorage.getItem(navKey()); } catch(_){} return NAVS.some(o=>o[0]===v) ? v : (isMobile() ? "uma" : "rolagem"); };
+  let UM = false, pg = null;
+  const pgDe = {q:null, cad:null};
+  const navBtn = $("#navBtn"), pager = $("#pager");
+  /* páginas da aba atual, na ordem da tela */
+  function paginas(){
+    const L = LISTA.map(q=>q.id).filter(id=> view !== "cad" || document.getElementById(id).classList.contains("in-cad"));
+    return view === "cad" ? (errosLista(false).length ? L.concat("res") : L) : L.concat("res");
+  }
+  function mostraPg(id, {rolar=true}={}){
+    const P = paginas();
+    if (!P.includes(id)) id = P.includes(pg) ? pg : P[0];
+    pg = id || null; pgDe[view] = pg;
+    $$("main > section.q.pg").forEach(x=>x.classList.remove("pg"));
+    if (pg && pg !== "res") document.getElementById(pg).classList.add("pg");
+    body.classList.toggle("pg-res", pg === "res");
+    pintaPager();
+    if (pg === "res") setAtivo(null); else if (pg) setAtivo(pg);
+    if (rolar && pg){
+      const alvo = pg === "res" ? $(view === "cad" ? "#resRev" : "#resultado") : document.getElementById(pg);
+      requestAnimationFrame(()=>{ if (view === "cad" && pg === P[0]) window.scrollTo({top:topOfContent(), behavior:"instant"}); else alvo.scrollIntoView({block:"start"}); });
+    }
+  }
+  function pintaPager(){
+    if (!UM) return;
+    const P = paginas(), i = P.indexOf(pg), qs = P.filter(x=>x !== "res");
+    pager.toggleAttribute("data-vazio", !P.filter(x=>x !== "res").length && view === "cad" && !errosLista(false).length);
+    $("#pgAnt").disabled = i <= 0;
+    $("#pgProx").disabled = i < 0 || i >= P.length - 1;
+    const prox = P[i+1];
+    $("#pgProx").innerHTML = (prox === "res" ? "Resultado" : "Próxima") + ' <span aria-hidden="true">›</span>';
+    const q = pg && pg !== "res" ? qById.get(pg) : null;
+    /* destaca "Próxima" quando a questão atual já foi toda respondida */
+    $("#pgProx").classList.toggle("pronto", !!q && q.itens.every(it=>{ const x = st(it.id); return it.tipo === "objetiva" ? x.confirmado : x.revelado; }));
+    $("#pgN").innerHTML = !P.length ? "" : pg === "res" ? (view === "cad" ? "<b>Resultado da revisão</b>" : "<b>Resultado</b>")
+      : `<b>Questão ${numDe(q)}</b> · ${qs.indexOf(pg)+1} de ${qs.length}${view === "cad" ? " na revisão" : ""}`;
+    $("#pgN").disabled = !isMobile();
+    $("#pgN").title = isMobile() ? "Abrir o mapa das questões" : "";
+  }
+  function passoPg(d){
+    const P = paginas(), i = P.indexOf(pg);
+    const n = P[Math.max(0, Math.min(P.length - 1, (i < 0 ? 0 : i + d)))];
+    if (n && n !== pg) mostraPg(n);
+  }
+  $("#pgAnt").addEventListener("click", ()=>passoPg(-1));
+  $("#pgProx").addEventListener("click", ()=>passoPg(1));
+  $("#pgN").addEventListener("click", ()=>{ if (isMobile()) sheet("map"); });
+  function aplicaNav(){
+    const m = navPref(), antes = UM;
+    UM = m === "uma";
+    body.classList.toggle("um", UM);
+    pintaTgl(navBtn, "Navegação", NAVS, m);
+    if (UM){ mostraPg(pgDe[view] || ativo, {rolar: !antes && pronto}); }
+    else {
+      body.classList.remove("pg-res");
+      if (antes && pg && pg !== "res"){ const id = pg; requestAnimationFrame(()=>document.getElementById(id).scrollIntoView({block:"start"})); }
+    }
+  }
+  navBtn.addEventListener("click", ()=>{
+    try { localStorage.setItem(navKey(), prox(NAVS, navPref())); } catch(_){}
+    aplicaNav(); showTip(navBtn, 1500);
+  });
+  document.addEventListener("click", e=>{
+    const a = e.target.closest("[data-go]"); if (a){ e.preventDefault(); go(a.dataset.go); return; }
+    const tv = e.target.closest("[data-view]"); if (tv){ e.preventDefault(); openView(tv.dataset.view); return; }
+    if (e.target.closest("[data-close]")) sheet(null);
+  });
+
+  /* ---------- estado de cada item ---------- */
+  function paint(it){
+    const el = document.getElementById(it.id), s = st(it.id);
+    el.dataset.st = s.status || "";
+    const pill = el.querySelector("[data-pill]");
+    pill.className = "pill " + (s.status||"");
+    pill.textContent = s.status ? ROT[s.status] : (s.revelado || s.confirmado ? "Classifique" : "Pendente");
+    const dot = nav.querySelector(`[data-dot="${it.id}"]`); if (dot) dot.className = "dot " + (s.status||"");
+    if (it.tipo === "objetiva"){
+      const locked = !!s.confirmado, risc = s.riscadas || {};
+      el.querySelector(".alts").classList.toggle("locked", locked);
+      el.querySelectorAll(".alt").forEach(l=>{
+        const id=l.dataset.alt, inp=l.querySelector("input");
+        l.classList.toggle("riscada", !!risc[id]);
+        const rb = el.querySelector(`[data-risca="${id}"]`);
+        rb.setAttribute("aria-pressed", String(!!risc[id])); rb.disabled = locked;
+        const L = (LETRA.get(it.id) || {})[id] || id;
+        rb.title = locked ? (risc[id] ? `Alternativa ${L} eliminada durante a resolução` : "") : `Eliminar alternativa ${L}`;
+        rb.setAttribute("aria-label", rb.title || `Alternativa ${L}`);
+        inp.checked = s.escolha===id; inp.disabled = locked;
+        l.classList.toggle("sel", !locked && s.escolha===id);
+        l.classList.toggle("right", locked && id===it.correta);
+        l.classList.toggle("wrong", locked && s.escolha===id && id!==it.correta);
+        l.querySelector(".cm").hidden = !locked || !gabVis(it) || !l.querySelector(".cm").textContent;
+      });
+      el.querySelector('[data-act="confirmar"]').disabled = locked || !s.escolha;
+      el.querySelector('[data-act="confirmar"]').hidden = locked;
+      el.querySelector('[data-act="refazer"]').hidden = !locked;
+      el.querySelector(".ans").hidden = !locked;
+    } else {
+      const kb = el.querySelector("[data-keysbox]"); if (kb) kb.hidden = !gabVis(it);
+      const ta = el.querySelector("[data-txt]");
+      if (ta.value !== (s.texto||"")) ta.value = s.texto||"";
+      ta.readOnly = !!s.revelado;
+      el.querySelector("[data-pre]").hidden = !!s.revelado;
+      el.querySelector("[data-post]").hidden = !s.revelado;
+      el.querySelector('[data-act="revelar"]').disabled = !(s.texto||"").trim();
+      el.querySelectorAll("[data-key]").forEach(c=> c.checked = !!(s.keys||{})[c.dataset.key]);
+      el.querySelectorAll(".cls").forEach(b=> b.classList.toggle("on", s.status===b.dataset.v));
+    }
+    pintaGab(el, !gabVis(it));
+  }
+  /* gabarito visível? Objetiva: começa oculto depois de confirmar (o verde já mostra a certa); discursiva: começa aberto,
+     porque "Ver resposta sugerida" já é o pedido para ver. A escolha fica salva no item (s.gab). */
+  function gabVis(it){ const s = st(it.id); return typeof s.gab === "boolean" ? s.gab : it.tipo !== "objetiva"; }
+  function pintaGab(el, oc){
+    const a = el.querySelector(".ans"); if (!a) return;
+    a.classList.toggle("oculto", oc);
+    a.querySelector(".ans-b").hidden = oc;
+    const t = a.querySelector(".ans-t");
+    t.setAttribute("aria-expanded", String(!oc));
+    t.querySelector("[data-tl]").textContent = oc ? "Mostrar" : "Ocultar";
+  }
+  /* ocultar/mostrar o gabarito; se o cabeçalho do gabarito ficou acima da tela, volta até ele */
+  function alternaGab(it, oc){
+    const s = st(it.id), el = document.getElementById(it.id);
+    s.gab = oc === undefined ? !gabVis(it) : !oc; save(); paint(it);
+    if (!s.gab){
+      const a = el.querySelector(".ans"), r = a.getBoundingClientRect(), bar = $(".bar");
+      const topo = bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0;
+      if (r.top < topo + 8) window.scrollBy({top: r.top - topo - 80, behavior:"instant"});
+    }
+  }
+  const gabAberto = it => { const s = st(it.id); return it.tipo === "objetiva" ? !!s.confirmado : !!s.revelado; };
+  /* cor da questão no mapa: sem item avaliado = neutra; tudo certo = verde; tudo errado = vermelha; misto/parcial = amarela */
+  function qStatus(q, de = st){
+    const ss = q.itens.map(i=>de(i.id).status).filter(Boolean);
+    if (!ss.length) return "";
+    if (ss.every(s=>s==="certa")) return ss.length === q.itens.length ? "certa" : "";
+    if (ss.every(s=>s==="errada")) return "errada";
+    return "parcial";
+  }
+
+  function refresh(){
+    ITENS.forEach(paint);
+    /* barra do topo: na aba Revisão, conta só os itens da lista e as respostas da revisão */
+    const base = emRev ? ITENS.filter(i=>CAD.has(i.id)) : ITENS;
+    const tot = base.length;
+    const doneV = base.filter(i=>st(i.id).status);
+    const cV = {certa:0,parcial:0,errada:0}; doneV.forEach(i=>cV[st(i.id).status]++);
+    const avV = doneV.reduce((a,i)=>a+i.pontos,0), gV = doneV.reduce((a,i)=>a+i.pontos*FATOR[st(i.id).status],0);
+    /* resultado da prova: sempre a 1ª tentativa */
+    const done = ITENS.filter(i=>s1(i.id).status);
+    const c = {certa:0,parcial:0,errada:0}; done.forEach(i=>c[s1(i.id).status]++);
+    const ptsAval = done.reduce((a,i)=>a+i.pontos,0);
+    const ptsGanhos = done.reduce((a,i)=>a+i.pontos*FATOR[s1(i.id).status],0);
+    const totPts = ITENS.reduce((a,i)=>a+i.pontos,0);
+    const escala = PROVA.notaMax ? PROVA.notaMax/totPts : 1;
+    const pct = (a,b) => b ? (Math.round(a/b*1000)/10).toLocaleString("pt-BR") + "%" : "—";
+    const fr = (a,b) => `${num(a,0)} / ${num(b,0)}`;
+    const frv = (a,b) => `${num(a,0)}<small> / ${num(b,0)}</small>`;
+    const ganho = its => its.reduce((a,i)=>a+i.pontos*(FATOR[s1(i.id).status]||0),0);
+    const cont = (its,k) => its.filter(i=>s1(i.id).status===k).length;
+
+    pintaPager();
+    $("#progTxt").innerHTML = `${doneV.length} de ${tot}<span class="sc-l"> ${emRev ? "itens refeitos" : "itens avaliados"}</span>`;
+    $("#track").innerHTML = tot ? ["certa","parcial","errada"].map(k=>`<i class="t-${k==="certa"?"ok":k==="parcial"?"mid":"bad"}" style="width:${cV[k]/tot*100}%"></i>`).join("") : "";
+    $("#score").innerHTML = `<b>${num(gV,0)}</b> / ${num(avV,0)} · ${pct(gV,avV)}<span class="sc-l"> ${emRev ? "na revisão" : "dos avaliados"}</span>`;
+    const nErr = errosLista(true).length, badge = $("#errN");
+    badge.textContent = nErr; badge.classList.toggle("has", nErr>0);
+
+    /* mapa */
+    const qc = {"":0, certa:0, parcial:0, errada:0};
+    PROVA.questoes.forEach(q=>{
+      const inCad = view==="cad" && q.itens.some(i=>CAD.has(i.id));
+      const s = qStatus(q); if (!emRev || inCad) qc[s]++;
+      mapGrid.querySelector(`[data-sq="${q.id}"]`).className = "sq " + s + (inCad ? " in-cad" : "") + (q.id===ativo ? " cur" : "") + (marcada(q.id) ? " marc" : "");
+    });
+    $("#mapLeg").innerHTML = [["","Não respondida"],["certa","Certa"],["parcial","Parcial"],["errada","Errada"],["marc","Marcada"]].map(([k,l])=>`<li><i class="${k}"></i>${l}<b>${k==="marc" ? PROVA.questoes.filter(q=>marcada(q.id)).length : qc[k]}</b></li>`).join("");
+
+    /* sumário */
+    GRUPOS.forEach(g=>{
+      nav.querySelector(`[data-gc="${g.id}"]`).textContent = view==="cad"
+        ? `${g.itens.filter(i=>CAD.has(i.id)).length}`
+        : `${g.itens.filter(i=>s1(i.id).status).length}/${g.itens.length}`;
+    });
+
+    /* caderno */
+    if (view==="cad"){
+      const L = [...CAD].map(id=>ITENS.find(i=>i.id===id));
+      const temas = new Set(L.map(i=>i._q._g)).size;
+      const ainda = L.filter(i=>["errada","parcial"].includes(st(i.id).status)).length;
+      const refeitos = L.filter(i=>st(i.id).status==="certa").length;
+      $("#cadInfo").textContent = !L.length ? "" : rev === "mar"
+        ? `${L.length} ${L.length===1?"item marcado":"itens marcados"} em ${temas} ${temas===1?"tema":"temas"} · ${refeitos} ${refeitos===1?"certo":"certos"}. A lista fica fixa enquanto você revisa; "Atualizar lista" retira as questões desmarcadas.`
+        : `${L.length} ${L.length===1?"item":"itens"} em ${temas} ${temas===1?"tema":"temas"} · ${refeitos} ${refeitos===1?"refeito certo":"refeitos certos"}, ${ainda} ainda com erro. A lista fica fixa enquanto você refaz; "Atualizar lista" retira os recuperados${rev==="amb" ? " e as desmarcadas" : ""}. Suas respostas da aba Questões ficam guardadas; o balanço está no fim desta aba.`;
+    }
+
+    /* resultado */
+    $("#sum").innerHTML = `
+      <div class="stat"><span class="v">${frv(ptsGanhos,totPts)}</span><span class="k">pontos no total · ${pct(ptsGanhos,totPts)}</span></div>
+      <div class="stat"><span class="v">${pct(ptsGanhos,ptsAval)}</span><span class="k">aproveitamento nos avaliados (${fr(ptsGanhos,ptsAval)})</span></div>
+      ${PROVA.notaMax ? `<div class="stat"><span class="v">${frv(ptsGanhos*escala,PROVA.notaMax)}</span><span class="k">nota na escala da prova · ${pct(ptsGanhos,totPts)}</span></div>` : ""}
+      <div class="stat ok"><span class="v">${c.certa}</span><span class="k">certas</span></div>
+      <div class="stat mid"><span class="v">${c.parcial}</span><span class="k">parciais</span></div>
+      <div class="stat bad"><span class="v">${c.errada}</span><span class="k">erradas</span></div>
+      <div class="stat"><span class="v">${tot-done.length}</span><span class="k">não avaliados</span></div>
+      ${(()=>{ const mq = PROVA.questoes.filter(q=>marcada(q.id)), ok = mq.filter(q=>qStatus(q, s1)==="certa").length, av = mq.filter(q=>qStatus(q, s1)).length;
+        return `<div class="stat"><span class="v">${mq.length}</span><span class="k">${mq.length===1?"questão marcada":"questões marcadas"}${av ? ` · ${ok} ${ok===1?"certa":"certas"} de ${av} ${av===1?"respondida":"respondidas"}` : ""}</span></div>`; })()}
+      ${crTotal() >= 1 ? `<div class="stat"><span class="v">${fmtT(crTotal())}</span><span class="k">tempo no cronômetro · média de ${fmtT(crTotal()/PROVA.questoes.length)} por questão</span></div>` : ""}`;
+    const comT = crTotal() >= 1, tQ = qs => fmtT(qs.reduce((a,q)=>a+crDe(q.id),0));
+    $("#byt").innerHTML = `<thead><tr><th>Tema</th><th class="num">Itens</th><th class="num">Certas</th><th class="num">Parciais</th><th class="num">Erradas</th><th class="num">Pontos</th><th class="num">%</th>${comT?`<th class="num">Tempo</th>`:""}</tr></thead><tbody>` +
+      GRUPOS.map(g=>{ const v=g.itens.reduce((a,i)=>a+i.pontos,0), gg=ganho(g.itens);
+        return `<tr><td>${g.nome}</td><td class="num">${g.itens.length}</td><td class="num">${cont(g.itens,"certa")}</td><td class="num">${cont(g.itens,"parcial")}</td><td class="num">${cont(g.itens,"errada")}</td><td class="num">${fr(gg,v)}</td><td class="num">${pct(gg,v)}</td>${comT?`<td class="num">${tQ(g.qs)}</td>`:""}</tr>`; }).join("") + `</tbody>`;
+    const difs = Object.keys(DIF).filter(d=>ITENS.some(i=>i.dificuldade===d));
+    $("#byd").innerHTML = difs.length ? `<thead><tr><th>Dificuldade</th><th class="num">Itens</th><th class="num">Certas</th><th class="num">Parciais</th><th class="num">Erradas</th><th class="num">Pontos</th><th class="num">%</th></tr></thead><tbody>` +
+      difs.map(d=>{ const its=ITENS.filter(i=>i.dificuldade===d), v=its.reduce((a,i)=>a+i.pontos,0), gg=ganho(its);
+        return `<tr><td>${DIF[d]}</td><td class="num">${its.length}</td><td class="num">${cont(its,"certa")}</td><td class="num">${cont(its,"parcial")}</td><td class="num">${cont(its,"errada")}</td><td class="num">${fr(gg,v)}</td><td class="num">${pct(gg,v)}</td></tr>`; }).join("") + `</tbody>` : "";
+    $("#byq").innerHTML = `<thead><tr><th>Questão</th><th>Tema</th><th class="num">Pontos</th><th class="num">%</th>${comT?`<th class="num">Tempo</th>`:""}</tr></thead><tbody>` +
+      LISTA.map(q=>{ const v=q.itens.reduce((a,i)=>a+i.pontos,0), gg=ganho(q.itens);
+        return `<tr><td>Q${numDe(q)}</td><td>${q.tema}</td><td class="num">${fr(gg,v)}</td><td class="num">${pct(gg,v)}</td>${comT?`<td class="num">${tQ([q])}</td>`:""}</tr>`; }).join("") + `</tbody>`;
+    if (emRev) resultadoRevisao(pct); else pintaHist(pct);
+  }
+
+  /* ---------- tentativas: "Nova tentativa" guarda o resultado da aba Questões e recomeça do zero ----------
+     Cada tentativa guarda data, pontos, contagens, tempo, % por tema e o status de cada item (KEY + ":tentativas").
+     A tentativa atual aparece como a última linha das tabelas. */
+  const HIST_KEY = KEY + ":tentativas";
+  const carregaHist = () => { try { const a = JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch(_) { return []; } };
+  let HIST = carregaHist();
+  const gravaHist = () => { try { localStorage.setItem(HIST_KEY, JSON.stringify(HIST)); } catch(_){} };
+  function resumoAtual(){
+    const its = {}, tema = {};
+    let pts = 0, tot = 0, n = {certa:0, parcial:0, errada:0};
+    ITENS.forEach(i=>{ const st1 = s1(i.id).status; tot += i.pontos; if (st1){ its[i.id] = st1; n[st1]++; pts += i.pontos*FATOR[st1]; } });
+    GRUPOS.forEach(g=>{ const v = g.itens.reduce((a,i)=>a+i.pontos,0), gg = g.itens.reduce((a,i)=>a+i.pontos*(FATOR[s1(i.id).status]||0),0); if (v && g.itens.some(i=>s1(i.id).status)) tema[g.nome] = gg/v; });
+    return {data: Date.now(), pts, tot, n, aval: n.certa + n.parcial + n.errada, tempo: Math.round(crTotal()), tema, its};
+  }
+  const dataCurta = t => new Date(t).toLocaleDateString("pt-BR", {day:"2-digit", month:"2-digit", year:"numeric"});
+  function pintaHist(pct){
+    const box = $("#hist"); box.hidden = !HIST.length; if (!HIST.length) return;
+    const L = HIST.concat([Object.assign(resumoAtual(), {atual:true})]);
+    const nome = (t,i) => t.atual ? "Atual" : `${i+1}ª`;
+    $("#histT").innerHTML = `<thead><tr><th>Tentativa</th><th>Data</th><th class="num">Pontos</th><th class="num">%</th><th class="num">Certas</th><th class="num">Parciais</th><th class="num">Erradas</th><th class="num">Avaliados</th><th class="num">Tempo</th></tr></thead><tbody>` +
+      L.map((t,i)=>`<tr${t.atual ? ' class="atual"' : ""}><td>${nome(t,i)}</td><td>${t.atual ? "agora" : dataCurta(t.data)}</td><td class="num">${num(t.pts,0)} / ${num(t.tot,0)}</td><td class="num">${pct(t.pts,t.tot)}</td><td class="num">${t.n.certa}</td><td class="num">${t.n.parcial}</td><td class="num">${t.n.errada}</td><td class="num">${t.aval} / ${ITENS.length}</td><td class="num">${t.tempo >= 1 ? fmtT(t.tempo) : "—"}</td></tr>`).join("") + `</tbody>`;
+    $("#histTema").innerHTML = `<thead><tr><th>Tema</th>${L.map((t,i)=>`<th class="num">${nome(t,i)}</th>`).join("")}</tr></thead><tbody>` +
+      GRUPOS.map(g=>`<tr><td>${g.nome}</td>${L.map(t=>`<td class="num">${g.nome in (t.tema||{}) ? pct(t.tema[g.nome],1) : "—"}</td>`).join("")}</tr>`).join("") + `</tbody>`;
+    const SIM = {certa:"✓", parcial:"½", errada:"✗"};
+    $("#histQ").innerHTML = `<thead><tr><th>Questão</th><th>Tema</th>${L.map((t,i)=>`<th class="num">${nome(t,i)}</th>`).join("")}</tr></thead><tbody>` +
+      LISTA.flatMap(q=>q.itens).map(i=>`<tr><td>${rotQ(i)}</td><td>${strip(i._q.tema)}</td>${L.map(t=>{ const x = (t.its||{})[i.id]; return `<td class="num"><span class="hq ${x || "nada"}" title="${x ? ROT[x] : "Sem resposta"}">${x ? SIM[x] : "·"}</span></td>`; }).join("")}</tr>`).join("") + `</tbody>`;
+  }
+  const tentZone = $("#tentZone"), tentBtn = `<button class="btn" id="novaTent" type="button">Nova tentativa</button>`;
+  tentZone.addEventListener("click", e=>{
+    const id = e.target.id;
+    if (id === "novaTent"){
+      if (!ITENS.some(i=>s1(i.id).status)) return toast("Responda alguma questão antes de começar outra tentativa.");
+      tentZone.innerHTML = `<span class="confirm">Guardar esta tentativa e recomeçar do zero? <button class="btn primary" id="tentSim" type="button">Guardar e recomeçar</button><button class="btn ghost" id="tentNao" type="button">Cancelar</button></span>`;
+    } else if (id === "tentSim"){
+      HIST.push(resumoAtual()); gravaHist();
+      S = {}; R = {}; ALTS_REV = {}; gravaAltRev(); save(); crZera(); pintaMarcas();
+      tentZone.innerHTML = tentBtn; refresh();
+      if (UM) mostraPg(paginas()[0]); else window.scrollTo({top:topOfContent(), behavior:"instant"});
+      toast(`Tentativa ${HIST.length} guardada. Boa sorte na próxima!`);
+    } else if (id === "tentNao"){ tentZone.innerHTML = tentBtn; }
+  });
+  const histZone = $("#histZone"), histBtn = `<button class="btn ghost" id="histDel" type="button">Apagar histórico</button>`;
+  histZone.addEventListener("click", e=>{
+    const id = e.target.id;
+    if (id === "histDel") histZone.innerHTML = `<span class="confirm">Apagar as tentativas guardadas? <button class="btn" id="histSim" type="button">Apagar</button><button class="btn ghost" id="histNao" type="button">Cancelar</button></span>`;
+    else if (id === "histSim"){ HIST = []; gravaHist(); histZone.innerHTML = histBtn; refresh(); toast("Histórico apagado"); }
+    else if (id === "histNao") histZone.innerHTML = histBtn;
+  });
+
+  /* ---------- resultado da revisão (fim da aba Revisão): compara a 1ª tentativa com a revisão ----------
+     Universo: todos os itens que entraram na revisão pelo filtro atual (mesmo os que "Atualizar lista" já tirou). */
+  const ERR = s => s === "errada" || s === "parcial";
+  function situacao(i){
+    const a = s1(i.id).status, b = s2(i.id).status;
+    if (!b) return ["pend", "Não refeito"];
+    if (b === "certa") return ERR(a) ? ["rec", "Recuperada"] : ["conf", "Acertou de novo"];
+    if (b === "parcial") return ["mid", ERR(a) ? "Parcial na revisão" : "Caiu para parcial"];
+    return ERR(a) ? ["man", "Manteve o erro"] : ["nova", "Errou na revisão"];
+  }
+  function resultadoRevisao(pct){
+    const U = errosLista(false), box = $("#resRev");
+    box.hidden = !U.length; if (!U.length) return;
+    const sit = new Map(U.map(i=>[i.id, situacao(i)]));
+    const n = k => U.filter(i=>sit.get(i.id)[0] === k).length;
+    const feitos = U.filter(i=>s2(i.id).status), erros1 = U.filter(i=>ERR(s1(i.id).status));
+    const rec = n("rec"), man = n("man"), mid = n("mid"), conf = n("conf"), nova = n("nova"), pend = n("pend");
+    const stat = (cls, v, k) => `<div class="stat${cls ? " " + cls : ""}"><span class="v">${v}</span><span class="k">${k}</span></div>`;
+    $("#sumRev").innerHTML =
+      stat("", `${feitos.length}<small> / ${U.length}</small>`, "itens refeitos") +
+      (erros1.length ? stat("ok", rec, `recuperadas · ${pct(rec, erros1.length)} dos ${erros1.length} erros da 1ª vez`) : "") +
+      (erros1.length ? stat("bad", man, "mantiveram o erro") : "") +
+      (mid ? stat("mid", mid, "parciais na revisão") : "") +
+      (conf || nova ? stat("", conf, `certas da 1ª vez que você acertou de novo${nova ? ` · ${nova} ${nova===1?"errada":"erradas"} na revisão` : ""}`) : "") +
+      (pend ? stat("", pend, "ainda não refeitos") : "");
+    const temas = GRUPOS.filter(g=>U.some(i=>i._q._g === g));
+    $("#bytRev").innerHTML = `<thead><tr><th>Tema</th><th class="num">Itens</th><th class="num">Refeitos</th><th class="num">Recuperadas</th><th class="num">Com erro</th><th class="num">Acerto na revisão</th></tr></thead><tbody>` +
+      temas.map(g=>{ const its = U.filter(i=>i._q._g === g), f = its.filter(i=>s2(i.id).status), ok = f.filter(i=>s2(i.id).status === "certa").length;
+        return `<tr><td>${g.nome}</td><td class="num">${its.length}</td><td class="num">${f.length}</td><td class="num">${its.filter(i=>sit.get(i.id)[0]==="rec").length}</td><td class="num">${f.filter(i=>s2(i.id).status !== "certa").length}</td><td class="num">${pct(ok, f.length)}</td></tr>`; }).join("") + `</tbody>`;
+    const ordemTela = it => LISTA.indexOf(it._q);
+    $("#byqRev").innerHTML = `<thead><tr><th>Questão</th><th>Tema</th><th>1ª vez</th><th>Revisão</th><th>Situação</th></tr></thead><tbody>` +
+      U.slice().sort((a,b)=>ordemTela(a) - ordemTela(b)).map(i=>{ const a = s1(i.id).status, b = s2(i.id).status, [k, t] = sit.get(i.id);
+        return `<tr><td><button class="map-link" type="button" data-go="${i._q.id}">${rotQ(i)}</button>${marcada(i._q.id) ? ' <span class="muted">· marcada</span>' : ""}</td><td>${strip(i._q.tema)}</td><td>${a ? ROT[a] : "—"}</td><td>${b ? ROT[b] : "—"}</td><td><span class="sit ${k}">${t}</span></td></tr>`; }).join("") + `</tbody>`;
+  }
+
+  const rotQ = i => i._q.itens.length>1 ? `Q${numDe(i._q)} · ${i.rotulo}` : `Q${numDe(i._q)}`;
+  function textoCaderno(){
+    const L = errosLista(false);
+    if (!L.length) return "Revisão vazia.";
+    let t = `REVISÃO (${REVS[rev].toLowerCase()}) — ${PROVA.titulo}\n${(PROVA.disciplina && PROVA.disciplina.nome) || ""}\n`;
+    GRUPOS.forEach(g=>{
+      const its = L.filter(i=>i._q._g===g); if (!its.length) return;
+      t += `\n## ${g.nome}\n`;
+      its.forEach(i=>{ const a = s1(i.id).status, b = s2(i.id).status; t += `• ${rotQ(i)} [1ª vez: ${a ? ROT[a] : "sem resposta"}${b ? ` · revisão: ${ROT[b]}` : ""}${marcada(i._q.id) ? " · marcada" : ""}]\n  Tema: ${i._q.tema} › ${i.tema}\n  Ideia: ${i.ideia}\n  Enunciado: ${strip(i.enunciado)}\n\n`; });
+    });
+    return t.trim();
+  }
+  function redo(id){
+    (emRev ? R : S)[id] = {}; save();
+    if (emRev){ const it = OBJ.find(i=>i.id === id); if (it){ sorteiaRev(it); gravaAltRev(); aplicarAlts(); } }
+  }
+
+  /* ---------- eventos ---------- */
+  mainEl.addEventListener("input", e=>{
+    const it = e.target.closest(".item"); if(!it) return;
+    const s = st(it.dataset.id);
+    if (e.target.matches("[data-txt]")){ s.texto = e.target.value; it.querySelector('[data-act="revelar"]').disabled = !s.texto.trim(); save(); }
+  });
+  mainEl.addEventListener("change", e=>{
+    const it = e.target.closest(".item"); if(!it) return;
+    const s = st(it.dataset.id);
+    if (e.target.matches("[data-key]")){ (s.keys ||= {})[e.target.dataset.key] = e.target.checked; save(); }
+    if (e.target.type==="radio" && !s.confirmado){
+      s.escolha = e.target.value;
+      if (s.riscadas) delete s.riscadas[s.escolha];   /* marcar uma alternativa eliminada a traz de volta */
+      save(); paint(ITENS.find(i=>i.id===it.dataset.id));
+    }
+  });
+  mainEl.addEventListener("click", e=>{
+    const fl = e.target.closest("[data-flag]");
+    if (fl){ marcar(fl.dataset.flag, !marcada(fl.dataset.flag)); return; }
+    const b = e.target.closest("button"); if(!b) return;
+    const el = b.closest(".item"); if(!el) return;
+    const it = ITENS.find(i=>i.id===el.dataset.id), s = st(it.id);
+    const act = b.dataset.act;
+    if (act==="ocultar"){ alternaGab(it); return; }
+    if (act==="revelar"){ s.revelado = true; }
+    else if (act==="naosei"){ s.revelado = true; s.status = "errada"; if(!(s.texto||"").trim()) s.texto = "(sem resposta)"; }
+    else if (act==="confirmar" && s.escolha){ s.confirmado = true; s.status = s.escolha===it.correta ? "certa" : "errada"; }
+    else if (b.dataset.risca && !s.confirmado){
+      const a = b.dataset.risca, r = (s.riscadas ||= {});
+      if (r[a]) delete r[a]; else { r[a] = true; if (s.escolha === a) delete s.escolha; }   /* eliminar a marcada desmarca */
+      save(); paint(it); return;
+    }
+    else if (act==="refazer"){ redo(it.id); }
+    else if (b.dataset.v){ s.status = b.dataset.v; }
+    else return;
+    save(); refresh();
+    if (act==="refazer"){ const ta = el.querySelector("textarea"); if (ta) ta.focus(); }
+  });
+
+  $("#incParc").addEventListener("change", ()=>{
+    try{ localStorage.setItem(KEY+":parc", $("#incParc").checked?"1":""); }catch(_){}
+    if (view==="cad"){ buildCad(); window.scrollTo({top:topOfContent(), behavior:"instant"}); }
+    refresh();
+  });
+  $("#cadUpd").addEventListener("click", ()=>{ buildCad(); refresh(); window.scrollTo({top:topOfContent(), behavior:"instant"}); toast("Lista atualizada"); });
+  $("#redoAll").addEventListener("click", ()=>{
+    const ids = [...CAD]; ids.forEach(redo); refresh();
+    if (ids[0]){ if (UM) mostraPg(ITENS.find(i=>i.id===ids[0])._q.id); else document.getElementById(ids[0]).scrollIntoView({block:"start"}); }
+  });
+  $("#copyCad").addEventListener("click", ()=>{
+    const t = textoCaderno();
+    try { navigator.clipboard.writeText(t).then(()=>toast("Caderno copiado"), ()=>fallback(t)); } catch(_) { fallback(t); }
+  });
+  function fallback(t){ const ta=document.createElement("textarea"); ta.value=t; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select(); let ok=false; try{ok=document.execCommand("copy");}catch(_){} ta.remove(); toast(ok?"Caderno copiado":"Não foi possível copiar. Selecione o texto manualmente."); }
+  function toast(m){ const d=document.createElement("div"); d.className="toast"; d.textContent=m; document.body.appendChild(d); setTimeout(()=>d.remove(),2200); }
+
+  const zone = $("#resetZone");
+  const resetBtn = `<button class="btn ghost" id="resetAll" type="button">Apagar todas as respostas</button>`;
+  zone.addEventListener("click", e=>{
+    if (e.target.id==="resetAll"){ zone.innerHTML = `<span class="confirm">Apagar as respostas da tentativa atual? <button class="btn" id="resetYes" type="button">Apagar</button><button class="btn ghost" id="resetNo" type="button">Cancelar</button></span>`; }
+    else if (e.target.id==="resetYes"){
+      S={}; R={}; ALTS_REV={}; gravaAltRev(); save(); crZera(); pintaMarcas();
+      try { localStorage.removeItem(SEQ_KEY); localStorage.removeItem(ALT_KEY); } catch(_){}
+      SEQ = SEQ_BASE; ALTS = null; aplicarOrdem(ordem);   /* volta ao sorteio inicial e às alternativas na ordem padrão */
+      refresh(); zone.innerHTML = resetBtn; toast("Respostas apagadas"); window.scrollTo(0,0);
+    }
+    else if (e.target.id==="resetNo"){ zone.innerHTML = resetBtn; }
+  });
+
+  /* sincroniza abas abertas da mesma prova e as preferências */
+  window.addEventListener("storage", e=>{
+    if (e.key === KEY){ S = load(); pintaMarcas(); refresh(); }
+    else if (e.key === KEY_R){ R = load(KEY_R); refresh(); }
+    else if (e.key === HIST_KEY){ HIST = carregaHist(); refresh(); }
+    else if (e.key === "qi:layout"){ relayout(); }
+    else if (e.key === "qi:tema"){ window.qiTema(); syncPrefs(); }
+    else if (e.key === "qi:paleta"){ window.qiPaleta(); pintaPal(); }
+    else if (e.key === "qi:relogio"){ relogio = e.newValue !== "0"; crPinta(); }
+    else if (e.key === SEQ_KEY || e.key === ALT_KEY){ SEQ = seqSalva() || SEQ_BASE; ALTS = altSalvas(); if (ordem === "aleatoria") aplicarOrdem("aleatoria"); }
+  });
+
+  /* ---------- atalhos de teclado ---------- */
+  function itemAtual(){
+    const q = ativo && qById.get(ativo); if (!q) return null;
+    const obj = q.itens.filter(i=>i.tipo === "objetiva");
+    return obj.find(i=>!st(i.id).confirmado) || obj[0] || null;
+  }
+  function vaiQuestao(passo){
+    if (UM) return passoPg(passo);
+    const vis = LISTA.filter(q=>document.getElementById(q.id).offsetParent);
+    if (!vis.length) return;
+    const i = vis.findIndex(q=>q.id === ativo);
+    const q = vis[Math.max(0, Math.min(vis.length - 1, (i < 0 ? 0 : i + passo)))];
+    go(q.id);
+  }
+  document.addEventListener("keydown", e=>{
+    if (!$("#tut").hidden || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+    const alvo = e.target;
+    if (alvo.closest && alvo.closest("input,textarea,select,[contenteditable]")) return;
+    const k = e.key;
+    if (k === "ArrowRight" || k === "ArrowLeft"){ e.preventDefault(); vaiQuestao(k === "ArrowRight" ? 1 : -1); return; }
+    if (k === "t" || k === "T"){ crAlterna(); toast(CR.ini ? "Cronômetro rodando" : "Cronômetro pausado"); return; }
+    if ((k === "g" || k === "G") && ativo){
+      const q = PROVA.questoes.find(x=>x.id === ativo), abertos = q ? q.itens.filter(gabAberto) : [];
+      if (!abertos.length) return;
+      const oc = abertos.some(gabVis);
+      abertos.forEach(i=>alternaGab(i, oc));
+      toast(oc ? "Gabarito oculto" : "Gabarito visível"); return;
+    }
+    if ((k === "m" || k === "M") && ativo){ marcar(ativo, !marcada(ativo)); toast(marcada(ativo) ? "Questão marcada para revisar" : "Marcação removida"); return; }
+    const it = itemAtual(); if (!it) return;
+    const s = st(it.id);
+    if (k === "Enter"){
+      if (alvo.closest && alvo.closest("button,a,summary,label")) return;
+      if (s.escolha && !s.confirmado){ e.preventDefault(); s.confirmado = true; s.status = s.escolha === it.correta ? "certa" : "errada"; save(); refresh(); }
+      return;
+    }
+    if (!/^[a-j]$/i.test(k) || s.confirmado) return;
+    const L = k.toUpperCase(), mapa = LETRA.get(it.id) || {};
+    const id = Object.keys(mapa).find(x=>mapa[x] === L) || (it.alternativas.some(a=>a.id === L) ? L : null);
+    if (!id) return;
+    e.preventDefault();
+    if (e.shiftKey){
+      const r = (s.riscadas ||= {});
+      if (r[id]) delete r[id]; else { r[id] = true; if (s.escolha === id) delete s.escolha; }
+    } else { s.escolha = id; if (s.riscadas) delete s.riscadas[id]; }
+    save(); paint(it);
+  });
+
+  /* ---------- tutorial ("?"): destaque na tela + balão; passos de exemplo com questões próprias ----------
+     Os exemplos não usam as questões da prova e não entram no progresso. Passos de exemplo só aparecem
+     para os tipos que a prova tem (objetiva / discursiva); os que apontam para algo oculto são pulados. */
+  const TUT_KEY = "qi:tutorial";
+  const tut = $("#tut"), spot = $("#tut-spot"), bal = $("#tut-bal"), tutBtn = $("#tutBtn");
+  tutBtn.innerHTML = svg(IC.ajuda);
+  tutBtn.dataset.tip = "Como usar";
+  tutBtn.setAttribute("aria-label", "Como usar esta página (tutorial)");
+  const ii = k => `<span class="ico-i">${svg(IC[k])}</span>`;
+  const TEM_OBJ = OBJ.length > 0, TEM_DISC = ITENS.some(i=>i.tipo !== "objetiva");
+  const TUT = [
+    {t:"Como usar", x:`<p>Um passeio rápido pelas funções da página, com questões de exemplo. Leva menos de um minuto.</p><p class="muted">O que você fizer nos exemplos não entra no seu progresso.</p>`},
+    {t:"Questão objetiva", demo:"obj", x:`<p>O <b>✕</b> ao lado de cada alternativa risca as que você já descartou (toque de novo para desfazer). Depois marque a sua e confirme: a certa fica verde. Para ver a resolução comentada e o comentário de cada alternativa, toque em <b>Mostrar</b>; <b>Ocultar</b> recolhe de novo.</p>`},
+    {t:"Questão discursiva", demo:"disc", x:`<p>Escreva a resposta e abra a <b>resposta sugerida</b>. Confira os pontos-chave e classifique a sua: <b>Certa</b> vale 100%, <b>Parcial</b> 50% e <b>Errada</b> 0.</p>`},
+    {sel:"#nav", selM:".mrow", t:"Questões por tema",
+      x:`<p>O sumário separa as questões por tema. As bolinhas mostram cada item: verde certo, amarelo parcial, vermelho errado.</p>`,
+      xM: GRUPOS.length > 1
+        ? `<p>Cada ícone é um tema: toque para ir direto a ele (o tema em que você está mostra o nome). ${ii("lista")} abre o sumário completo e ${ii("mapa")} o mapa das questões.</p>`
+        : `<p>${ii("lista")} abre o sumário das questões e ${ii("mapa")} o mapa, com a cor de cada questão conforme o resultado.</p>`},
+    {sel:"#map", soD:true, pulaSeOculto:true, t:"Mapa das questões", x:`<p>Cada quadrado é uma questão, colorido conforme o resultado. Clique para ir até ela. Embaixo fica o link para o resultado por tema e por dificuldade.</p>`},
+    {sel:"body.um main > section.q.pg .qflag, body:not(.um) section.q .qflag", pulaSeOculto:true, t:"Marcar para revisar", x:`<p>Ficou em dúvida ou chutou? <b>Marque</b> a questão, antes ou depois de responder. As marcadas ganham um canto colorido no mapa.</p>`},
+    {sel:"#tabC", t:"Revisão", x:`<p>Junta o que você quer rever, separado por tema: só as <b>erradas</b>, só as <b>marcadas</b> ou <b>as duas</b>, num seletor no alto da aba. Lá as alternativas vêm embaralhadas, para você lembrar a resposta e não a letra. O que você refaz não apaga suas respostas da aba Questões, e no fim da aba aparece quanto você recuperou.</p>`},
+    {sel:"#score", pulaSeOculto:true, t:"Progresso e acertos", x:`<p>A barra mostra quantos itens você já avaliou e, ao lado, a pontuação e a porcentagem de acerto. O resultado completo fica no fim da página.</p>`},
+    {sel:"#prefs", selM:"#prefBtn", t:"Ajustes", xM:`<p>${ii("ajustes")} abre os ajustes:</p>`, x:"",
+      fim:`<p>${ii("aleatoria")} <b>Ordem</b>: por tema, aleatória (como simulado)${TEM_ORIGINAL ? " ou a da prova" : ""}.<br>${ii("auto")} <b>Tela</b>: celular ou computador.<br>${ii("uma")} <b>Navegação</b>: uma questão por vez, com Anterior e Próxima, ou todas em rolagem.<br>${ii("temaAuto")} <b>Tema</b>: claro ou escuro.<br>${ii("paleta")} <b>Paleta</b> de cores.<br>${ii("crono")} <b>Cronômetro</b>: o tempo de cada questão vai para o resultado.<br>${ii("olho")} <b>Relógio</b>: mostra ou esconde o tempo na barra.</p><p>Ficam na barra, que acompanha a rolagem, e as escolhas ficam salvas neste navegador.</p>`},
+    {soD:true, t:"Atalhos de teclado", x:`<div class="atalhos"><span><span class="kbd">A</span>–<span class="kbd">E</span></span><span>marca a alternativa da questão na tela</span><span><span class="kbd">Shift</span> + letra</span><span>risca (elimina) a alternativa</span><span><span class="kbd">Enter</span></span><span>confirma a resposta</span><span><span class="kbd">M</span></span><span>marca a questão para revisar</span><span><span class="kbd">G</span></span><span>mostra ou oculta o gabarito</span><span><span class="kbd">←</span> <span class="kbd">→</span></span><span>questão anterior / próxima</span><span><span class="kbd">T</span></span><span>inicia ou pausa o cronômetro</span></div>`},
+    {t:"Pronto", x:`<p>Seu progresso fica salvo neste navegador. Para refazer a prova outro dia, use <b>Nova tentativa</b>, no resultado: ela guarda esta tentativa no histórico e recomeça do zero.</p><p>O ${ii("ajuda")} reabre este tutorial quando quiser.</p>`}
+  ];
+  const DEMO_OBJ = {enunciado:"Quanto é 15% de 80?", correta:"C", alts:[
+    ["A","8","8 é 10% de 80."], ["B","10","10 é 12,5% de 80."], ["C","12","Correta: 10% de 80 = 8; 5% = 4; 8 + 4 = 12."],
+    ["D","15","15 é a porcentagem, não o resultado."], ["E","20","20 é 25% de 80."]],
+    res:"Quebre a porcentagem em partes fáceis: 10% de 80 = 8 e 5% = metade disso, 4. Somando, 15% = 12."};
+  const DEMO_DISC = {enunciado:"Qual é a capital do Brasil e em que ano ela foi inaugurada?",
+    resposta:"<p><strong>Brasília</strong>, inaugurada em <strong>1960</strong>.</p>", chaves:["Brasília","1960"]};
+  let demo = {}, tutPassos = [], tutI = 0, tutDir = 1, tutPos = null;
+  function demoHTML(tipo){
+    if (tipo === "obj"){
+      const s = demo.obj ||= {r:{}, e:null, ok:false, g:false}, C = DEMO_OBJ.correta;
+      return `<div class="tut-demo" data-demo="obj"><span class="tut-ex">Exemplo</span><div class="ask">${DEMO_OBJ.enunciado}</div>
+        <ul class="alts${s.ok ? " locked" : ""}">${DEMO_OBJ.alts.map(([id,t,c])=>{
+          const cls = ["alt", s.r[id] ? "riscada" : "", !s.ok && s.e===id ? "sel" : "", s.ok && id===C ? "right" : "", s.ok && s.e===id && id!==C ? "wrong" : ""].filter(Boolean).join(" ");
+          return `<li><button class="risca" type="button" data-dr="${id}" aria-pressed="${!!s.r[id]}" aria-label="Eliminar alternativa ${id}"${s.ok ? " disabled" : ""}>✕</button><label class="${cls}"><input type="radio" name="demo-obj" value="${id}"${s.e===id ? " checked" : ""}${s.ok ? " disabled" : ""}><span><span class="L">${id}</span>${t}</span>${s.ok && s.g ? `<span class="cm">${c}</span>` : ""}</label></li>`;
+        }).join("")}</ul>
+        <div class="row">${s.ok ? `<button class="btn ghost" type="button" data-dact="refazer">Refazer</button>` : `<button class="btn primary" type="button" data-dact="confirmar"${s.e ? "" : " disabled"}>Confirmar resposta</button>`}</div>
+        ${s.ok ? `<div class="ans${s.g ? "" : " oculto"}"><div class="ans-h"><h4>Gabarito</h4><button class="btn ghost ans-t" type="button" data-dact="gab" aria-expanded="${s.g}">${s.g ? "Ocultar" : "Mostrar"} <span class="car" aria-hidden="true">▴</span></button></div>${s.g ? `<div class="ans-b"><p>${DEMO_OBJ.res}</p></div>` : ""}</div>` : ""}</div>`;
+    }
+    const s = demo.disc ||= {t:"", rev:false, k:{}, cls:null};
+    return `<div class="tut-demo" data-demo="disc"><span class="tut-ex">Exemplo</span><div class="ask">${DEMO_DISC.enunciado}</div>
+      <textarea data-dtxt placeholder="Escreva sua resposta."${s.rev ? " readonly" : ""}>${esc(s.t)}</textarea>
+      ${s.rev ? `<div class="ans"><h4>Resposta sugerida</h4>${DEMO_DISC.resposta}</div>
+        <ul class="keys">${DEMO_DISC.chaves.map((k,i)=>`<li><label><input type="checkbox" data-dk="${i}"${s.k[i] ? " checked" : ""}> <span>${k}</span></label></li>`).join("")}</ul>
+        <div class="self"><span class="lab">Sua resposta ficou:</span>${["certa","parcial","errada"].map(v=>`<button class="cls${s.cls===v ? " on" : ""}" data-v="${v}" data-dcls="${v}" type="button">${ROT[v]}</button>`).join("")}<button class="btn ghost" type="button" data-dact="refazer">Refazer</button></div>`
+      : `<div class="row"><button class="btn primary" type="button" data-dact="revelar"${s.t.trim() ? "" : " disabled"}>Ver resposta sugerida</button></div>`}</div>`;
+  }
+  function demoRedesenha(){
+    const d = bal.querySelector(".tut-demo"); if (!d) return;
+    d.outerHTML = demoHTML(d.dataset.demo);
+    if (tutPos) tutPos();
+  }
+  const visivel = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+  function tutAbre(){
+    sheet(null); palAbre(false); hideTip();
+    try { localStorage.setItem(TUT_KEY, "1"); } catch(_){}
+    tutBtn.classList.remove("novo"); tutBtn.dataset.tip = "Como usar";
+    demo = {};
+    tutPassos = TUT.filter(p => (p.demo !== "obj" || TEM_OBJ) && (p.demo !== "disc" || TEM_DISC) && !(p.soD && isMobile()));
+    tutI = 0; tutDir = 1; tut.hidden = false;
+    tutMostra();
+  }
+  function tutFecha(){ tut.hidden = true; tutPos = null; tutBtn.focus({preventScroll:true}); }
+  function tutMostra(){
+    const p = tutPassos[tutI], m = isMobile();
+    const sel = (m && p.selM) || p.sel;
+    const alvo = sel ? document.querySelector(sel) : null, ok = visivel(alvo);
+    if (sel && !ok && p.pulaSeOculto){
+      const n = tutI + tutDir;
+      if (n >= 0 && n < tutPassos.length){ tutI = n; return tutMostra(); }
+      return tutFecha();
+    }
+    const N = tutPassos.length, ult = tutI === N - 1;
+    bal.classList.toggle("largo", !!p.demo);
+    bal.innerHTML = `<div class="tut-cont" aria-label="Passo ${tutI+1} de ${N}">${tutPassos.map((_,i)=>`<i class="${i===tutI ? "on" : ""}"></i>`).join("")}</div>
+      <h4>${p.t}</h4><div class="tut-txt">${(m && p.xM) || p.x}${p.fim || ""}</div>${p.demo ? demoHTML(p.demo) : ""}
+      <div class="tut-bts">${ult ? "" : `<button class="btn ghost" type="button" data-tut="fim">Pular</button>`}<span style="flex:1"></span>
+        ${tutI > 0 ? `<button class="btn" type="button" data-tut="ant">Voltar</button>` : ""}<button class="btn primary" type="button" data-tut="prox">${ult ? "Concluir" : "Próximo"}</button></div>`;
+    bal.scrollTop = 0;
+    const pos = () => {
+      const W = innerWidth, H = innerHeight, bw = bal.offsetWidth, bh = bal.offsetHeight;
+      if (!ok){
+        spot.hidden = true; tut.classList.add("escuro");
+        bal.style.left = Math.max(12, (W - bw)/2) + "px"; bal.style.top = Math.max(12, (H - bh)/2) + "px"; return;
+      }
+      tut.classList.remove("escuro");
+      const r = alvo.getBoundingClientRect(), g = 6;
+      const t = Math.max(4, r.top - g), b = Math.min(H - 4, r.bottom + g);
+      spot.hidden = false;
+      Object.assign(spot.style, {left: Math.max(4, r.left - g) + "px", top: t + "px", width: Math.min(W - 8, r.width + 2*g) + "px", height: Math.max(20, b - t) + "px"});
+      if (b + 12 <= H - bh - 8 || t - 12 - bh >= 8){
+        bal.style.top = (b + 12 <= H - bh - 8 ? b + 12 : t - 12 - bh) + "px";
+        bal.style.left = Math.min(Math.max(8, r.left), W - bw - 8) + "px"; return;
+      }
+      /* sem espaço acima nem abaixo: ao lado do destaque */
+      const lado = r.left - bw - 18 >= 8 ? r.left - bw - 18 : r.right + 18 + bw <= W - 8 ? r.right + 18 : W - bw - 8;
+      bal.style.left = Math.max(8, lado) + "px"; bal.style.top = Math.min(Math.max(8, r.top + 20), H - bh - 8) + "px";
+    };
+    if (ok){
+      const r = alvo.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > innerHeight) alvo.scrollIntoView({block: r.height > innerHeight*.6 ? "start" : "center", behavior:"instant"});
+    }
+    tutPos = pos; pos(); const rep = () => tutPos && tutPos(); requestAnimationFrame(rep); setTimeout(rep, 120); setTimeout(rep, 400);
+    bal.querySelector('[data-tut="prox"]').focus({preventScroll:true});
+  }
+  function tutAcao(a){
+    if (a === "fim") return tutFecha();
+    if (a === "ant"){ tutDir = -1; tutI = Math.max(0, tutI - 1); return tutMostra(); }
+    if (a === "prox"){ tutDir = 1; if (tutI < tutPassos.length - 1){ tutI++; return tutMostra(); } return tutFecha(); }
+  }
+  bal.addEventListener("click", e=>{
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.tut) return tutAcao(b.dataset.tut);
+    if (b.dataset.dr){   /* riscar alternativa do exemplo */
+      const s = demo.obj, id = b.dataset.dr;
+      if (s.r[id]) delete s.r[id]; else { s.r[id] = true; if (s.e === id) s.e = null; }
+      return demoRedesenha();
+    }
+    if (b.dataset.dcls){ demo.disc.cls = b.dataset.dcls; return demoRedesenha(); }
+    const act = b.dataset.dact, tipo = b.closest(".tut-demo") && b.closest(".tut-demo").dataset.demo;
+    if (act === "confirmar"){ demo.obj.ok = true; demoRedesenha(); }
+    else if (act === "gab"){ demo.obj.g = !demo.obj.g; demoRedesenha(); }
+    else if (act === "revelar"){ demo.disc.rev = true; demoRedesenha(); }
+    else if (act === "refazer"){ delete demo[tipo]; demoRedesenha(); }
+  });
+  bal.addEventListener("change", e=>{
+    if (e.target.name === "demo-obj"){ demo.obj.e = e.target.value; delete demo.obj.r[e.target.value]; demoRedesenha(); }
+    else if (e.target.dataset.dk){ demo.disc.k[e.target.dataset.dk] = e.target.checked; }
+  });
+  bal.addEventListener("input", e=>{
+    if (!e.target.matches("[data-dtxt]")) return;
+    demo.disc.t = e.target.value;
+    bal.querySelector('[data-dact="revelar"]').disabled = !e.target.value.trim();
+  });
+  tutBtn.addEventListener("click", tutAbre);
+  /* reposiciona sem redesenhar (no celular o teclado abre um resize e não pode tirar o foco do texto) */
+  window.addEventListener("resize", ()=>{ if (!tut.hidden && tutPos) tutPos(); });
+  window.addEventListener("scroll", ()=>{ if (!tut.hidden && tutPos) tutPos(); }, {passive:true});
+  document.addEventListener("keydown", e=>{
+    if (tut.hidden) return;
+    const campo = e.target.matches && e.target.matches("input,textarea");
+    if (e.key === "Escape"){ e.preventDefault(); e.stopImmediatePropagation(); tutFecha(); }
+    else if (!campo && e.key === "ArrowRight"){ e.preventDefault(); tutAcao("prox"); }
+    else if (!campo && e.key === "ArrowLeft"){ e.preventDefault(); tutAcao("ant"); }
+  }, true);
+  /* primeira visita (em qualquer prova): o "?" pulsa e mostra um convite, sem abrir sozinho */
+  {
+    let visto = true; try { visto = !!localStorage.getItem(TUT_KEY); } catch(_){}
+    if (!visto){
+      tutBtn.classList.add("novo"); tutBtn.dataset.tip = "Primeira vez? Veja como usar";
+      setTimeout(()=>{ if (tut.hidden && window.scrollY < 200) showTip(tutBtn, 4000); }, 900);
+    }
+  }
+
+  try { if (localStorage.getItem(KEY+":parc")) $("#incParc").checked = true; } catch(_){}
+  syncPrefs(); pintaMarcas(); setBarH();
+  pronto = true;
+  setView(viewFromHash(), {restore:false});
+  aplicaNav();
+  if (view==="cad") window.scrollTo({top:topOfContent(), behavior:"instant"});
+})();
