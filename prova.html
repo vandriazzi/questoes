@@ -132,7 +132,9 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    tabelas do resultado abrem e fecham deslizando (~200 ms). Ajustes mudados dentro de uma prova valem só para ela
    (qi-pref:<id>); o padrão vem dos Ajustes da página inicial do site; botão "Voltar ao padrão". No site: listas montadas
    de várias provas (Revisão geral e mosaicos, PROVA.virtual + window.QI_ARMAZEM) e abrir direto numa questão (?q=).
-   v5.14: sexta paleta, Pergaminho (marrom e terracota), que também troca o fundo: bege no claro, marrom no escuro. */
+   v5.14: sexta paleta, Pergaminho (marrom e terracota), que também troca o fundo: bege no claro, marrom no escuro.
+   v5.15: no tema claro, fundo, painéis e linhas levam mais da cor da paleta: dá para ver a diferença entre elas.
+   A caixa de cada item (enunciado, alternativas, Confirmar) fica um pouco mais clara que o fundo (--caixa), em todos os temas. */
 /* Paleta: --hue = destaque no tema claro, --hue-d = no escuro. Fundos e linhas recebem um toque da cor. */
 /* Paletas: 4 cores cada (uma linha de cartela). --hue = cor principal (botões, destaques) no claro;
    --hue-d = a principal no escuro; --t2..--t4 = cores de apoio: alternam nos ícones dos temas e tingem os painéis.
@@ -146,11 +148,12 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
 /* tom de cada ícone de tema (--tn), legível no claro e no escuro */
 .tn1{--tn:var(--hue)} .tn2{--tn:var(--t2)} .tn3{--tn:var(--t3)} .tn4{--tn:var(--t4)}
 :root{
-  --bg:#ffffff;
-  --surface:color-mix(in srgb,var(--hue) 4%,#f6f7f9); --surface-2:color-mix(in srgb,var(--hue) 9%,#eceef2);
+  /* v5.15: no claro, o fundo também leva a cor da paleta (antes era branco puro e as paletas quase não se distinguiam) */
+  --bg:color-mix(in srgb,var(--hue) 8%,#ffffff); --caixa:color-mix(in srgb,var(--bg),#ffffff 65%);
+  --surface:color-mix(in srgb,var(--hue) 13%,#f6f7f9); --surface-2:color-mix(in srgb,var(--hue) 19%,#eceef2);
   --ink:color-mix(in srgb,var(--hue) 14%,#14171c); --muted:color-mix(in srgb,var(--hue) 22%,#5b626e);
-  --line:color-mix(in srgb,var(--hue) 13%,#dcdfe5);
-  --accent:var(--hue); --accent-ink:#ffffff; --accent-soft:color-mix(in srgb,var(--hue) 11%,#ffffff);
+  --line:color-mix(in srgb,var(--hue) 24%,#dcdfe5);
+  --accent:var(--hue); --accent-ink:#ffffff; --accent-soft:color-mix(in srgb,var(--hue) 18%,#ffffff);
   --ok:#1b7148; --ok-soft:#e3f2ea; --mid:#9a6200; --mid-soft:#fbf0dc; --bad:#b1291f; --bad-soft:#fae6e4;
   --scrim:rgba(15,20,30,.45); --shadow:0 1px 2px rgba(15,20,30,.05);
   --f-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
@@ -159,14 +162,14 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
   --r:10px; --barh:64px; color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:color-mix(in srgb,var(--hue) 10%,#0b0d11);
+  --bg:color-mix(in srgb,var(--hue) 10%,#0b0d11); --caixa:color-mix(in srgb,var(--bg),#ffffff 3%);
   --surface:color-mix(in srgb,var(--hue) 13%,#12151a); --surface-2:color-mix(in srgb,var(--hue) 17%,#191d24);
   --ink:#e8ebf0; --muted:color-mix(in srgb,var(--hue-d) 22%,#9aa1ac); --line:color-mix(in srgb,var(--hue) 24%,#262b33);
   --accent:var(--hue-d); --accent-ink:#0b0d11; --accent-soft:color-mix(in srgb,var(--hue-d) 18%,#0f1216);
   --ok:#6fcf9c; --ok-soft:#143326; --mid:#e7b45c; --mid-soft:#36290f; --bad:#f08b82; --bad-soft:#3a1916;
   --scrim:rgba(0,0,0,.6); --shadow:none; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:color-mix(in srgb,var(--hue) 10%,#0b0d11);
+  --bg:color-mix(in srgb,var(--hue) 10%,#0b0d11); --caixa:color-mix(in srgb,var(--bg),#ffffff 3%);
   --surface:color-mix(in srgb,var(--hue) 13%,#12151a); --surface-2:color-mix(in srgb,var(--hue) 17%,#191d24);
   --ink:#e8ebf0; --muted:color-mix(in srgb,var(--hue-d) 22%,#9aa1ac); --line:color-mix(in srgb,var(--hue) 24%,#262b33);
   --accent:var(--hue-d); --accent-ink:#0b0d11; --accent-soft:color-mix(in srgb,var(--hue-d) 18%,#0f1216);
@@ -355,7 +358,7 @@ figure .note{font-size:12.5px;color:var(--muted)}
 .dif.media::before{opacity:.65} .dif.dificil::before{opacity:1}
 
 /* itens */
-.item{border:1px solid var(--line);border-radius:var(--r);background:var(--bg);display:grid;scroll-margin-top:calc(var(--barh) + 12px)}
+.item{border:1px solid var(--line);border-radius:var(--r);background:var(--caixa,var(--bg));display:grid;scroll-margin-top:calc(var(--barh) + 12px)}
 .item[data-st="certa"]{border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}
 .item[data-st="parcial"]{border-color:color-mix(in srgb,var(--mid) 55%,var(--line))}
 .item[data-st="errada"]{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}

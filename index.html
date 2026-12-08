@@ -68,11 +68,12 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
 /* tom de cada ícone de tema (--tn), legível no claro e no escuro */
 .tn1{--tn:var(--hue)} .tn2{--tn:var(--t2)} .tn3{--tn:var(--t3)} .tn4{--tn:var(--t4)}
 :root{
-  --bg:#ffffff;
-  --surface:color-mix(in srgb,var(--hue) 4%,#f6f7f9); --surface-2:color-mix(in srgb,var(--hue) 9%,#eceef2);
+  /* v5.15: no claro, o fundo também leva a cor da paleta (antes era branco puro e as paletas quase não se distinguiam) */
+  --bg:color-mix(in srgb,var(--hue) 8%,#ffffff); --caixa:color-mix(in srgb,var(--bg),#ffffff 65%);
+  --surface:color-mix(in srgb,var(--hue) 13%,#f6f7f9); --surface-2:color-mix(in srgb,var(--hue) 19%,#eceef2);
   --ink:color-mix(in srgb,var(--hue) 14%,#14171c); --muted:color-mix(in srgb,var(--hue) 22%,#5b626e);
-  --line:color-mix(in srgb,var(--hue) 13%,#dcdfe5);
-  --accent:var(--hue); --accent-ink:#ffffff; --accent-soft:color-mix(in srgb,var(--hue) 11%,#ffffff);
+  --line:color-mix(in srgb,var(--hue) 24%,#dcdfe5);
+  --accent:var(--hue); --accent-ink:#ffffff; --accent-soft:color-mix(in srgb,var(--hue) 18%,#ffffff);
   --ok:#1b7148; --ok-soft:#e3f2ea; --mid:#9a6200; --mid-soft:#fbf0dc; --bad:#b1291f; --bad-soft:#fae6e4;
   --scrim:rgba(15,20,30,.45); --shadow:0 1px 2px rgba(15,20,30,.05);
   --f-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
@@ -81,14 +82,14 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
   --r:10px; --barh:64px; color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:color-mix(in srgb,var(--hue) 10%,#0b0d11);
+  --bg:color-mix(in srgb,var(--hue) 10%,#0b0d11); --caixa:color-mix(in srgb,var(--bg),#ffffff 3%);
   --surface:color-mix(in srgb,var(--hue) 13%,#12151a); --surface-2:color-mix(in srgb,var(--hue) 17%,#191d24);
   --ink:#e8ebf0; --muted:color-mix(in srgb,var(--hue-d) 22%,#9aa1ac); --line:color-mix(in srgb,var(--hue) 24%,#262b33);
   --accent:var(--hue-d); --accent-ink:#0b0d11; --accent-soft:color-mix(in srgb,var(--hue-d) 18%,#0f1216);
   --ok:#6fcf9c; --ok-soft:#143326; --mid:#e7b45c; --mid-soft:#36290f; --bad:#f08b82; --bad-soft:#3a1916;
   --scrim:rgba(0,0,0,.6); --shadow:none; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:color-mix(in srgb,var(--hue) 10%,#0b0d11);
+  --bg:color-mix(in srgb,var(--hue) 10%,#0b0d11); --caixa:color-mix(in srgb,var(--bg),#ffffff 3%);
   --surface:color-mix(in srgb,var(--hue) 13%,#12151a); --surface-2:color-mix(in srgb,var(--hue) 17%,#191d24);
   --ink:#e8ebf0; --muted:color-mix(in srgb,var(--hue-d) 22%,#9aa1ac); --line:color-mix(in srgb,var(--hue) 24%,#262b33);
   --accent:var(--hue-d); --accent-ink:#0b0d11; --accent-soft:color-mix(in srgb,var(--hue-d) 18%,#0f1216);
