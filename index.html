@@ -84,7 +84,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 15.5px/1.55 var(--f
 button,input{font:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.wrap{max-width:980px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 18px calc(48px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:1480px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 18px calc(48px + env(safe-area-inset-bottom,0px))}
 h1,h2{margin:0;letter-spacing:-.015em;line-height:1.25}
 .btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:var(--r);padding:0 14px;min-height:44px;
   display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:14.5px;transition:border-color .15s,color .15s,transform .15s}
@@ -130,13 +130,16 @@ h1,h2{margin:0;letter-spacing:-.015em;line-height:1.25}
 .ou::before,.ou::after{content:"";flex:1;height:1px;background:var(--line)}
 .btn.google{background:var(--bg);font-weight:600}
 .btn.google svg{width:20px;height:20px}
-.tremer{animation:tremer .32s ease-in-out}
+.tremer{animation:tremer .5s ease-in-out}
+/* ao entrar numa pasta (ou voltar), os cartões sobem em sequência */
+#principal.entra .card{animation:subir .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 35ms)}
+@keyframes subir{from{opacity:0;transform:translateY(10px)}}
 @keyframes tremer{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 
 /* listas */
 .secao{margin-top:22px}
 .secao > h2{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
-.grade{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
+.grade{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
 .grade.pastas{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
 .card-w{position:relative}
 .card{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 13px;align-items:start;align-content:center;padding:15px 52px 15px 15px;
@@ -153,7 +156,7 @@ h1,h2{margin:0;letter-spacing:-.015em;line-height:1.25}
 .card .m{font-size:13px;color:var(--muted)}
 .card .p{display:grid;gap:5px;margin-top:6px}
 .barra{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden}
-.barra i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .3s ease-out}
+.barra i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .6s ease-out}
 .etq{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--surface-2);color:var(--muted);margin-left:6px;vertical-align:1px}
 .mais{position:absolute;top:8px;right:6px;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--muted);display:grid;place-items:center}
 .card-w .card.pasta + .mais{top:50%;transform:translateY(-50%)}
@@ -190,7 +193,7 @@ dialog input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);
   background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:12px;font-size:14.5px;max-width:calc(100vw - 32px);
   transition:opacity .2s,transform .2s;pointer-events:none}
 .aviso.on{opacity:1;transform:translate(-50%,0)}
-@media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
+/* sem desligar o movimento por "reduzir movimento": o Windows desliga os efeitos de animação em muitos notebooks */
 </style>
 </head>
 <body>
@@ -418,6 +421,13 @@ dialog input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);
     $("#secOcultas").hidden = !verOcultas || !esc_.length;
     $("#gOcultas").innerHTML = esc_.map(e => cartao(e)).join("");
     $("#principal").hidden = false; $("#acoes").hidden = false;
+    if (aqui !== desenhar.antes){   /* mudou de pasta (ou abriu agora): cartões entram em sequência */
+      desenhar.antes = aqui;
+      const pr = $("#principal"); pr.classList.remove("entra");
+      pr.querySelectorAll(".card").forEach((c, i) => c.style.setProperty("--i", Math.min(i, 14)));
+      void pr.offsetWidth; pr.classList.add("entra");
+      clearTimeout(desenhar.t); desenhar.t = setTimeout(() => pr.classList.remove("entra"), 1100);
+    }
   }
 
   async function carregarImportadas(){

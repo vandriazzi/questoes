@@ -256,7 +256,7 @@
       const h = e.scrollHeight + "px", cs = getComputedStyle(e), mt = cs.marginTop;
       const ini = {height:"0px", opacity:0, marginTop:"0px"}, cheio = {height:h, opacity:1, marginTop:mt};
       e.style.overflow = "hidden";
-      const a = e.animate(abrir ? [ini, cheio] : [cheio, ini], {duration: abrir ? 260 : 200, easing:"cubic-bezier(.2,.7,.2,1)"});
+      const a = e.animate(abrir ? [ini, cheio] : [cheio, ini], {duration: abrir ? 420 : 320, easing:"cubic-bezier(.2,.7,.2,1)"});
       a.onfinish = a.oncancel = ()=>{ e.style.overflow = ""; if (!--falta && fim) fim(); };
     });
   }
@@ -824,12 +824,18 @@
   function mostraPg(id, {rolar=true}={}){
     const P = paginas();
     if (!P.includes(id)) id = P.includes(pg) ? pg : P[0];
+    const de = P.indexOf(pg), muda = id !== pg && pronto;
     pg = id || null; pgDe[view] = pg;
     $$("main > section.q.pg").forEach(x=>x.classList.remove("pg"));
     if (pg && pg !== "res") document.getElementById(pg).classList.add("pg");
     body.classList.toggle("pg-res", pg === "res");
     pintaPager();
     if (pg === "res") setAtivo(null); else if (pg) setAtivo(pg);
+    if (muda && pg){   /* a página nova entra deslizando: da direita ao avançar, da esquerda ao voltar */
+      const el = pg === "res" ? $(view === "cad" ? "#resRev" : "#resultado") : document.getElementById(pg), para = P.indexOf(pg);
+      ["vai-d","vai-e","vai-0"].forEach(c=>el.classList.remove(c));
+      anima(el, de < 0 ? "vai-0" : para > de ? "vai-d" : "vai-e");
+    }
     if (rolar && pg){
       const alvo = pg === "res" ? $(view === "cad" ? "#resRev" : "#resultado") : document.getElementById(pg);
       requestAnimationFrame(()=>{ if (view === "cad" && pg === P[0]) window.scrollTo({top:topOfContent(), behavior:"instant"}); else alvo.scrollIntoView({block:"start"}); });
