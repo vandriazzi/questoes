@@ -234,6 +234,7 @@
     olhoNao:  '<path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.9M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
     uma:      '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',
     rolagem:  '<rect x="5" y="2.5" width="14" height="8" rx="1.5"/><rect x="5" y="13.5" width="14" height="8" rx="1.5"/>',
+    dedo:     '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M4.5 9 2 12l2.5 3M19.5 9 22 12l-2.5 3"/>',
     ajustes:  '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'
   };
   const svg = svgI;
@@ -826,9 +827,12 @@
   /* ---------- navegação: "Uma por vez" (uma questão por tela) ou "Rolagem" ----------
      Padrão: uma por vez no celular, rolagem no notebook. A escolha fica salva neste navegador, por tipo de tela
      (qi:nav:m e qi:nav:d), e vale para todas as provas. Na aba Questões, depois da última vem a página do resultado. */
-  const NAVS = [["uma","Uma por vez",IC.uma],["rolagem","Rolagem contínua",IC.rolagem]];
+  /* "dedo" = uma por vez trocando com o deslizar do dedo, sem os botões embaixo (só no celular) */
+  const NAVS_TODAS = [["uma","Uma por vez",IC.uma],["dedo","Deslizar",IC.dedo],["rolagem","Rolagem contínua",IC.rolagem]];
+  const navsAqui = () => NAVS_TODAS.filter(o => o[0] !== "dedo" || isMobile());
+  let DEDO = false;
   const navKey = () => "qi:nav:" + (isMobile() ? "m" : "d");
-  const navPref = () => { let v = null; try { v = localStorage.getItem(navKey()); } catch(_){} return NAVS.some(o=>o[0]===v) ? v : (isMobile() ? "uma" : "rolagem"); };
+  const navPref = () => { let v = null; try { v = localStorage.getItem(navKey()); } catch(_){} return navsAqui().some(o=>o[0]===v) ? v : (isMobile() ? "uma" : "rolagem"); };
   let UM = false, pg = null;
   const pgDe = {q:null, cad:null};
   const navBtn = $("#navBtn"), pager = $("#pager");
@@ -878,14 +882,59 @@
     const n = P[Math.max(0, Math.min(P.length - 1, (i < 0 ? 0 : i + d)))];
     if (n && n !== pg) mostraPg(n);
   }
+  /* deslizar o dedo para o lado troca de questão (só na navegação Deslizar, só no toque).
+     Sem questão daquele lado (primeira ou resultado), a página estica pouco e volta: efeito elástico. */
+  (function(){
+    const fora = t => t.closest(".tbl, textarea, input, select, .figbox, .tut, dialog, .sheet");
+    let g = null;
+    const pagEl = () => !pg ? null : pg === "res" ? $(view === "cad" ? "#resRev" : "#resultado") : document.getElementById(pg);
+    document.addEventListener("touchstart", e=>{
+      g = null;
+      if (!DEDO || e.touches.length !== 1 || !tut.hidden || fora(e.target) || !e.target.closest("main#prova, #resultado, #resRev")) return;
+      const t = e.touches[0];
+      if (t.clientX < 24 || t.clientX > innerWidth - 24) return;   /* bordas: gesto de voltar do sistema */
+      g = {x: t.clientX, y: t.clientY, t: Date.now(), dir: 0, el: pagEl()};
+    }, {passive: true});
+    document.addEventListener("touchmove", e=>{
+      if (!g || !g.el) return;
+      const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+      if (!g.dir){
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        g.dir = Math.abs(dx) > Math.abs(dy) * 1.3 ? 1 : -1;   /* 1 = para o lado; -1 = rolagem, não mexe */
+        if (g.dir === 1){ const P = paginas(), i = P.indexOf(pg); g.temAnt = i > 0; g.temProx = i >= 0 && i < P.length - 1; g.el.classList.remove("volta","vai-d","vai-e","vai-0"); }
+      }
+      if (g.dir !== 1) return;
+      const livre = dx < 0 ? g.temProx : g.temAnt;
+      const d = livre ? dx : dx / (1 + Math.abs(dx) / 90) * 0.6;   /* sem vizinho: resiste cada vez mais */
+      g.dx = dx;
+      g.el.style.transform = `translateX(${d}px)`;
+      g.el.style.opacity = livre ? String(1 - Math.min(Math.abs(dx) / innerWidth, 0.5)) : "";
+    }, {passive: true});
+    const solta = ()=>{
+      if (!g || g.dir !== 1){ g = null; return; }
+      const {el, dx = 0} = g, vel = Math.abs(dx) / Math.max(1, Date.now() - g.t);
+      const passo = dx < 0 ? 1 : -1, livre = dx < 0 ? g.temProx : g.temAnt;
+      g = null;
+      if (livre && (Math.abs(dx) > Math.min(110, innerWidth * 0.22) || (Math.abs(dx) > 40 && vel > 0.45))){
+        el.style.transform = el.style.opacity = "";
+        passoPg(passo);
+      } else {
+        el.classList.add("volta");
+        el.style.transform = el.style.opacity = "";
+        setTimeout(()=>el.classList.remove("volta"), 340);
+      }
+    };
+    document.addEventListener("touchend", solta);
+    document.addEventListener("touchcancel", solta);
+  })();
   $("#pgAnt").addEventListener("click", ()=>passoPg(-1));
   $("#pgProx").addEventListener("click", ()=>passoPg(1));
   $("#pgN").addEventListener("click", ()=>{ if (isMobile()) sheet("map"); });
   function aplicaNav(){
     const m = navPref(), antes = UM;
-    UM = m === "uma";
-    body.classList.toggle("um", UM);
-    pintaTgl(navBtn, "Navegação", NAVS, m);
+    UM = m === "uma" || m === "dedo"; DEDO = m === "dedo";
+    body.classList.toggle("um", UM); body.classList.toggle("dedo", DEDO);
+    pintaTgl(navBtn, "Navegação", navsAqui(), m);
     if (UM){ mostraPg(pgDe[view] || ativo, {rolar: !antes && pronto}); }
     else {
       body.classList.remove("pg-res");
@@ -893,7 +942,7 @@
     }
   }
   navBtn.addEventListener("click", ()=>{
-    try { localStorage.setItem(navKey(), prox(NAVS, navPref())); } catch(_){}
+    try { localStorage.setItem(navKey(), prox(navsAqui(), navPref())); } catch(_){}
     aplicaNav(); showTip(navBtn, 1500);
   });
   document.addEventListener("click", e=>{
@@ -1338,7 +1387,7 @@
     {t:"Botões da Revisão", x:`<p><b>Incluir parciais</b>: põe na lista também os itens que ficaram parciais.</p><p><b>Atualizar lista</b>: tira as que você já recuperou e as que desmarcou. Sem ele, a lista fica como está, mesmo se você recarregar a página ou abrir em outro aparelho.</p><p><b>Refazer todos</b>: apaga o que você refez na Revisão, para começar a revisão de novo. Pede confirmação; a aba Questões não muda.</p><p><b>Copiar como texto</b>: copia a lista (tema, ideia e enunciado de cada item) para colar nas suas anotações.</p>`},
     {sel:"#score", pulaSeOculto:true, t:"Progresso e acertos", x:`<p>A barra mostra quantos itens você já avaliou e, ao lado, a pontuação e a porcentagem de acerto. O resultado completo fica no fim da página.</p>`},
     {sel:"#prefs", selM:"#prefBtn", t:"Ajustes", xM:`<p>${ii("ajustes")} abre os ajustes:</p>`, x:"",
-      fim:`<p>${ii("aleatoria")} <b>Ordem</b>: por tema, aleatória (como simulado)${TEM_ORIGINAL ? " ou a da prova" : ""}.<br>${ii("auto")} <b>Tela</b>: celular ou computador.<br>${ii("uma")} <b>Navegação</b>: uma questão por vez, com Anterior e Próxima, ou todas em rolagem.<br>${ii("temaAuto")} <b>Tema</b>: claro ou escuro.<br>${ii("paleta")} <b>Paleta</b> de cores.<br>${ii("crono")} <b>Cronômetro</b>: o tempo de cada questão vai para o resultado.<br>${ii("olho")} <b>Relógio</b>: mostra ou esconde o tempo na barra.</p><p>Ficam na barra, que acompanha a rolagem, e as escolhas ficam salvas neste navegador.</p>`},
+      fim:`<p>${ii("aleatoria")} <b>Ordem</b>: por tema, aleatória (como simulado)${TEM_ORIGINAL ? " ou a da prova" : ""}.<br>${ii("auto")} <b>Tela</b>: celular ou computador.<br>${ii("uma")} <b>Navegação</b>: uma questão por vez, com os botões Anterior e Próxima; <b>deslizar</b>, uma por vez passando com o dedo para o lado (no celular, sem os botões); ou todas em rolagem.<br>${ii("temaAuto")} <b>Tema</b>: claro ou escuro.<br>${ii("paleta")} <b>Paleta</b> de cores.<br>${ii("crono")} <b>Cronômetro</b>: o tempo de cada questão vai para o resultado.<br>${ii("olho")} <b>Relógio</b>: mostra ou esconde o tempo na barra.</p><p>Ficam na barra, que acompanha a rolagem, e as escolhas ficam salvas neste navegador.</p>`},
     {soD:true, t:"Atalhos de teclado", x:`<div class="atalhos"><span><span class="kbd">A</span>–<span class="kbd">E</span></span><span>marca a alternativa da questão na tela</span><span><span class="kbd">Shift</span> + letra</span><span>risca (elimina) a alternativa</span><span><span class="kbd">Enter</span></span><span>confirma a resposta</span><span><span class="kbd">M</span></span><span>marca a questão para revisar</span><span><span class="kbd">G</span></span><span>mostra ou oculta o gabarito</span><span><span class="kbd">←</span> <span class="kbd">→</span></span><span>questão anterior / próxima</span><span><span class="kbd">T</span></span><span>inicia ou pausa o cronômetro</span></div>`},
     {t:"Resultado", x:`<p>No fim da aba Questões. Os botões que apagam pedem confirmação antes:</p><p><b>Nova tentativa</b>: guarda esta tentativa no histórico (com o resultado por tema e por questão) e recomeça a prova do zero. A revisão e as marcações também recomeçam.</p><p><b>Apagar histórico</b>: apaga as tentativas guardadas. A tentativa atual continua.</p><p><b>Apagar todas as respostas</b>: apaga a tentativa atual, a revisão e as marcações, sem guardar no histórico. Não dá para desfazer.</p>`},
     {t:"Pronto", x:`<p>Seu progresso fica salvo neste navegador.</p><p>O ${ii("ajuda")} reabre este tutorial quando quiser.</p>`}

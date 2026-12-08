@@ -102,7 +102,11 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    (Nova tentativa, Apagar histórico, Apagar todas as respostas); "Refazer todos" pede confirmação.
    v5.10: a lista da Revisão só perde os recuperados com "Atualizar lista" (guardado em R.__fora); antes, recarregar a
    página também tirava, e a barra mostrava menos itens que o resultado da revisão. O número na aba Revisão conta o que
-   falta refazer. */
+   falta refazer.
+   v5.11: navegação "Deslizar" (só no celular, no mesmo botão de Navegação): uma por vez, sem os botões Anterior /
+   Próxima; deslizar o dedo para o lado troca de questão (esquerda = próxima); na primeira
+   questão e no resultado, a página estica um pouco e volta (efeito elástico). Tabelas, figuras e campos de texto
+   ficam de fora, para rolar e escrever normalmente. No celular, o menu de ajustes fica em duas fileiras de 4 botões. */
 /* Paleta: --hue = destaque no tema claro, --hue-d = no escuro. Fundos e linhas recebem um toque da cor. */
 /* Paletas: 4 cores cada (uma linha de cartela). --hue = cor principal (botões, destaques) no claro;
    --hue-d = a principal no escuro; --t2..--t4 = cores de apoio: alternam nos ícones dos temas e tingem os painéis.
@@ -280,6 +284,7 @@ body.um #resultado{margin-top:8px}
 body.um .pager{display:flex;align-items:center;gap:8px;position:sticky;bottom:0;z-index:4;margin-top:20px;
   padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
 body.um.v-cad .pager[data-vazio]{display:none}
+body.um.dedo .pager{display:none}   /* Deslizar: troca com o dedo, sem os botões */
 .pager .btn{display:inline-flex;align-items:center;gap:6px;min-height:40px}
 .pager .pg-n{flex:1;text-align:center;font-size:14px;color:var(--muted);border:0;background:transparent;padding:4px;min-width:0}
 .pager .pg-n b{color:var(--ink);font-weight:600}
@@ -592,6 +597,9 @@ nav.idx .qa.marc .qmk{display:inline}
 .vai-e{animation:vaiE .38s cubic-bezier(.2,.7,.2,1)}
 .vai-0{animation:entra .38s ease-out}
 body{overflow-x:clip}   /* o deslizar não cria barra de rolagem lateral */
+/* deslizar o dedo (navegação Deslizar): o navegador cuida só da rolagem vertical; o lado fica com a página */
+body.um main#prova, body.um #resultado, body.um #resRev{touch-action:pan-y}
+.volta{transition:transform .32s cubic-bezier(.2,.9,.3,1.25), opacity .32s ease}
 @keyframes vaiD{from{opacity:0;transform:translateX(36px)}}
 @keyframes vaiE{from{opacity:0;transform:translateX(-36px)}}
 @keyframes pula{0%{transform:scale(1)}45%{transform:scale(1.035);box-shadow:0 0 0 5px color-mix(in srgb,var(--ok) 28%,transparent)}100%{transform:scale(1);box-shadow:0 0 0 0 transparent}}
@@ -615,7 +623,7 @@ body{overflow-x:clip}   /* o deslizar não cria barra de rolagem lateral */
 .cr-show.pausa .cr-sv{color:var(--muted)}
 .cr-show.corre{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
 /* celular: os ajustes ficam num painel aberto pelo botão de engrenagem */
-html[data-layout="m"] .prefs{position:absolute;right:0;top:calc(100% + 6px);z-index:22;flex-wrap:wrap;justify-content:center;gap:6px;max-width:min(352px,calc(100vw - 24px));
+html[data-layout="m"] .prefs{position:absolute;right:0;top:calc(100% + 6px);z-index:22;display:grid;grid-template-columns:repeat(4,auto);justify-content:center;justify-items:center;gap:12px 18px;max-width:min(352px,calc(100vw - 24px));
   background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 12px 34px rgba(0,0,0,.22)}
 html[data-layout="m"] body:not(.prefs-open) .prefs{display:none}
 html[data-layout="m"] .prefs .tgl{width:40px;height:40px}
