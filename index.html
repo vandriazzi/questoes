@@ -660,7 +660,7 @@ dialog input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);
 
   /* versão nova do site chegou: na lista, recarrega na hora (só espera se houver janela aberta ou campo em uso) */
   if ("serviceWorker" in navigator && navigator.serviceWorker.controller){
-    const ocupado = () => document.querySelector("dialog[open]") || ["INPUT", "TEXTAREA"].includes((document.activeElement || {}).tagName);
+    const ocupado = () => document.querySelector("dialog[open]") || [...document.querySelectorAll("input[type=password], input[type=text]")].some(i => i.value);
     navigator.serviceWorker.addEventListener("controllerchange", function tenta(){
       if (!ocupado()) return location.reload();
       setTimeout(tenta, 2000);
