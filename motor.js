@@ -638,8 +638,12 @@
   faixa.addEventListener("click", e=>{
     const b = e.target.closest("[data-gs]"); if (!b) return;
     const g = GRUPOS.find(x=>x.id === b.dataset.gs);
-    const q = LISTA.find(x=>x._g === g && document.getElementById(x.id).offsetParent);
+    /* 1ª questão do bloco na ordem da tela (Original, Por tema ou Aleatória); na Revisão, só as que estão nela.
+       Em "Uma por vez" as outras questões ficam escondidas, então a busca é pelas páginas, não pelo que está visível. */
+    const naTela = x => UM ? paginas().includes(x.id) : !!document.getElementById(x.id).offsetParent;
+    const q = LISTA.find(x=>x._g === g && naTela(x));
     if (!q) return;
+    if (UM){ go(q.id); return; }
     const h = document.getElementById("h-"+g.id);
     go(h.offsetParent && LISTA.indexOf(q) === LISTA.findIndex(x=>x._g === g) ? h.id : q.id);
     ativo = null; setAtivo(q.id);
