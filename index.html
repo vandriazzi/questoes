@@ -103,6 +103,19 @@ h1,h2{margin:0;letter-spacing:-.015em;line-height:1.25}
 .marca svg{width:100%;height:100%;display:block}
 .top h1{font-size:clamp(22px,4vw,28px);flex:1;min-width:0}
 .acoes{display:flex;gap:6px;align-items:center}
+/* busca: no PC fica no topo, ao lado de Nova pasta; no celular, numa linha própria abaixo */
+.top{flex-wrap:wrap}
+.busca{position:relative;display:flex;align-items:center;width:min(300px,32vw)}
+.busca svg{position:absolute;left:12px;width:18px;height:18px;color:var(--muted);pointer-events:none}
+.busca input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--ink);
+  font:inherit;font-size:15px;padding:0 38px 0 38px;transition:border-color .15s,background-color .15s}
+.busca input:focus{outline:none;border-color:var(--accent);background:var(--bg)}
+.busca input::-webkit-search-cancel-button{display:none}
+.busca .limpa{position:absolute;right:4px;width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:var(--muted);display:grid;place-items:center}
+.busca .limpa:hover{color:var(--ink);background:var(--surface-2)}
+.busca .limpa svg{position:static}
+.card .onde{color:var(--accent)}
+@media (max-width:700px){ .busca{order:3;width:100%} }
 .menu{position:relative}
 .menu-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:10;min-width:260px;background:var(--bg);border:1px solid var(--line);border-radius:12px;
   box-shadow:0 12px 30px rgba(0,0,0,.18);padding:6px;display:grid}
@@ -216,6 +229,11 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <header class="top">
     <span class="marca" aria-hidden="true" data-logo></span>
     <h1>Gabarito</h1>
+    <label class="busca" id="busca" hidden>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+      <input type="search" id="buscaTxt" placeholder="Buscar" aria-label="Buscar provas e pastas" autocomplete="off" enterkeyhint="search">
+      <button class="limpa" type="button" id="buscaLimpa" aria-label="Limpar busca" hidden><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </label>
     <div class="acoes" id="acoes" hidden>
       <button class="btn" type="button" id="btPasta" aria-label="Nova pasta"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10.5v5M9.5 13h5"/></svg><span class="rot">Nova pasta</span></button>
       <button class="btn" type="button" id="btImportar" aria-label="Importar prova"><svg class="ico" viewBox="0 0 24 24"><path d="M12 15V3M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span class="rot">Importar</span></button>
@@ -360,7 +378,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function acha(id){ return doAparelho.find(e => e.id === id) || publicadas.find(e => e.id === id); }
 
   /* ---------- cartões ---------- */
-  function cartao(e, destaque){
+  function cartao(e, destaque, onde){
     const D = e.disciplina || {}, cor = /^#[0-9a-f]{6}$/i.test(D.cor || "") ? D.cor : "";
     const pr = QI.progresso(e.id, e.itens);
     const pct = pr.total ? Math.round(100 * pr.feitos / pr.total) : 0;
@@ -371,7 +389,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       <button class="card${destaque ? " destaque" : ""}${oculta ? " oculta" : ""}" type="button" data-abrir="${esc(e.id)}">
         <span class="logo" style="${cor ? "--dc:" + cor : ""}" aria-hidden="true">${svgI(BI[D.icone] || BI.livro)}</span>
         <span class="t">${esc(nome)}${e.importada ? '<span class="etq">Importada</span>' : ""}</span>
-        <span class="m">${esc(meta)}</span>
+        <span class="m">${onde ? `<span class="onde">${esc(onde)}</span> · ` : ""}${esc(meta)}</span>
         ${pr.feitos ? `<span class="p"><span class="barra"><i style="width:${pct}%"></i></span><span class="m">${txt}</span></span>` : ""}
       </button>
       ${oculta && !e.importada
@@ -390,6 +408,39 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     </div>`;
   }
 
+  /* ---------- busca: sem diferença de acento nem de maiúscula; todas as palavras precisam aparecer ---------- */
+  const sem = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const combina = (texto, termo) => { const x = sem(texto); return termo.split(/\s+/).every(p => x.includes(p)); };
+  const caminhoTxt = id => caminho(id).map(p => p.nome).join(" › ");
+  function resultados(termo, visiveis){
+    $("#trilha").hidden = true; $("#secCont").hidden = true; $("#secOcultas").hidden = true; $("#btOcultas").hidden = true;
+    const pastas = QI.org.pastas().filter(p => combina(p.nome, termo)).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    const provas = visiveis.filter(e => combina(nomeDe(e) + " " + (e.titulo || "") + " " + (e.origem || ""), termo))
+      .sort((a, b) => nomeDe(a).localeCompare(nomeDe(b), "pt-BR"));
+    $("#secPastas").hidden = !pastas.length;
+    $("#gPastas").innerHTML = pastas.map(p => cartaoPasta(p, visiveis)).join("");
+    $("#secTodas").hidden = !provas.length;
+    $("#tTodas").textContent = "Provas";
+    $("#gTodas").innerHTML = provas.map(e => cartao(e, false, QI.org.pastaDe(e.id) ? caminhoTxt(QI.org.pastaDe(e.id)) : "")).join("");
+    const vazio = !pastas.length && !provas.length;
+    $("#vazio").hidden = !vazio;
+    if (vazio){ $("#vazioTxt").textContent = "Nada encontrado"; $("#vazioBts").innerHTML = ""; }
+    $("#principal").hidden = false; $("#acoes").hidden = false; $("#busca").hidden = false;
+    desenhar.antes = undefined;   /* ao limpar a busca, a lista entra de novo com animação */
+  }
+  {
+    const bx = $("#buscaTxt");
+    bx.addEventListener("input", () => desenhar());
+    bx.addEventListener("keydown", ev => { if (ev.key === "Escape"){ bx.value = ""; desenhar(); bx.blur(); } });
+    $("#buscaLimpa").addEventListener("click", () => { bx.value = ""; desenhar(); bx.focus(); });
+    /* abrir uma pasta pelo resultado limpa a busca */
+    document.addEventListener("click", ev => { if (bx.value && ev.target.closest("[data-pasta], [data-ir]")){ bx.value = ""; desenhar(); } }, true);
+    /* "/" no computador vai para a busca */
+    document.addEventListener("keydown", ev => {
+      if (ev.key === "/" && !ev.ctrlKey && !ev.metaKey && !ev.target.closest("input, textarea, dialog") && !$("#busca").hidden){ ev.preventDefault(); bx.focus(); }
+    });
+  }
+
   function desenhar(){
     if (!chave && !doAparelho.length) return;
     const aqui = atual();
@@ -398,6 +449,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const tudo = todas(), visiveis = tudo.filter(e => !ocultas.includes(e.id));
     const pos = id => { const i = rec.indexOf(id); return i < 0 ? 1e9 : i; };
     const ordenar = l => l.sort((a, b) => pos(a.id) - pos(b.id) || nomeDe(a).localeCompare(nomeDe(b), "pt-BR"));
+
+    const termo = sem($("#buscaTxt").value);
+    $("#buscaLimpa").hidden = !termo;
+    if (termo){ resultados(termo, visiveis); return; }
 
     /* trilha */
     const tr = $("#trilha");
@@ -435,7 +490,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     $("#btOcultas").textContent = verOcultas ? "Esconder ocultas" : `Ocultas (${esc_.length})`;
     $("#secOcultas").hidden = !verOcultas || !esc_.length;
     $("#gOcultas").innerHTML = esc_.map(e => cartao(e)).join("");
-    $("#principal").hidden = false; $("#acoes").hidden = false;
+    $("#principal").hidden = false; $("#acoes").hidden = false; $("#busca").hidden = false;
     if (aqui !== desenhar.antes){   /* mudou de pasta (ou abriu agora): cartões entram em sequência */
       desenhar.antes = aqui;
       const pr = $("#principal"); pr.classList.remove("entra");
@@ -466,7 +521,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 
   /* ---------- entrada: Google ou senha ---------- */
   function mostrarEntrada(){
-    $("#principal").hidden = true; $("#acoes").hidden = true; $("#trilha").hidden = true;
+    $("#principal").hidden = true; $("#acoes").hidden = true; $("#busca").hidden = true; $("#trilha").hidden = true;
     const nuvem = NUVEM.configurada, logado = !!NUVEM.usuario();
     $("#btGoogle").hidden = !nuvem || logado; $("#ou").hidden = !nuvem || logado;
     $("#entradaTxt").textContent = "Digite a senha uma vez";   /* conta Google ainda sem a chave das provas */
