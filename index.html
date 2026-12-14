@@ -249,6 +249,15 @@ dialog input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);
 .chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
 .chip svg{width:16px;height:16px}
 #dlgBanca{width:min(620px,calc(100vw - 24px))}
+.intro-topo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 13px;align-items:center}
+.intro-topo .logo{grid-row:span 2;align-self:center}
+.intro-topo h2{margin:0}
+.intro-topo .m{font-size:13.5px;color:var(--muted)}
+#dlgIntro .intro-d{color:var(--ink);font-size:15px;line-height:1.5;margin:16px 0 14px}
+.intro-p{display:grid;gap:5px;margin:0 0 14px;font-size:13px;color:var(--muted)}
+.intro-temas{list-style:none;padding:0 8px 0 0;margin:0 0 4px;max-height:40vh;overflow:auto}
+.intro-temas li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.intro-temas li span{color:var(--muted);font-variant-numeric:tabular-nums}
 .tbl-banca{max-height:60vh;overflow:auto;margin:8px -4px 0}
 .tbl-banca table{width:100%;border-collapse:collapse;font-size:14px}
 .tbl-banca th,.tbl-banca td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
@@ -416,6 +425,13 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <div class="mos-filtro"><input type="search" id="mosFiltro" placeholder="Filtrar tema" aria-label="Filtrar tema" autocomplete="off"></div>
   <div class="mos-lista" id="mosLista"></div>
   <div class="mos-pe"><span class="n" id="mosN"></span><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn primary" type="button" id="mosOk">Salvar</button></div>
+</dialog>
+<dialog id="dlgIntro" aria-labelledby="inT">
+  <div class="intro-topo"><span class="logo" id="inL" aria-hidden="true"></span><h2 id="inT"></h2><span class="m" id="inM"></span></div>
+  <p class="intro-d" id="inD"></p>
+  <div class="intro-p" id="inP"></div>
+  <ul class="intro-temas" id="inTemas"></ul>
+  <div class="dlg-acoes"><button class="btn" type="button" data-fechar>Fechar</button><button class="btn primary" type="button" id="inIr">Começar</button></div>
 </dialog>
 <dialog id="dlgBanca" class="largo" aria-labelledby="bancaH">
   <h2 id="bancaH">Por banca</h2>
@@ -592,6 +608,30 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       </button>
     </div>`;
   }
+  /* ---------- apresentação da lista (antes de abrir) ---------- */
+  let introId = null;
+  function abrirIntro(id){
+    const e = acha(id); if (!e){ location.href = "prova.html?p=" + encodeURIComponent(id); return; }
+    introId = id;
+    const D = e.mosaico ? {icone: "camadas"} : e.disciplina || {}, cor = /^#[0-9a-f]{6}$/i.test(D.cor || "") ? D.cor : "";
+    const L = $("#inL"); L.innerHTML = svgI(BI[D.icone] || BI.livro); L.style.cssText = cor ? "--dc:" + cor : "";
+    $("#inT").textContent = nomeDe(e);
+    const blocos = e.mosaico ? [] : e.blocos || [];
+    $("#inM").textContent = [e.mosaico ? "Mosaico" : e.origem, e.banca, e.ano, qtdQ(e.n), blocos.length > 1 ? blocos.length + " temas" : ""].filter(Boolean).join(" · ");
+    let d = e.descricao || "";
+    if (e.mosaico){ const k = new Set(e.refs.map(r => r[0])).size; d = `Questões reunidas de ${k} ${k === 1 ? "lista" : "listas"}.`; }
+    $("#inD").textContent = d; $("#inD").hidden = !d;
+    const pr = e.mosaico ? progressoMos(e) : QI.progresso(e.id, e.itens);
+    $("#inP").innerHTML = pr.feitos ? `<span class="barra"><i style="width:${Math.round(100 * pr.feitos / pr.total)}%"></i></span><span>${pr.feitos}/${pr.total} · ${Math.round(100 * pr.acerto)}% de acerto</span>` : "";
+    $("#inP").hidden = !pr.feitos;
+    $("#inTemas").innerHTML = blocos.length > 1 ? blocos.map(([b, n]) => `<li>${esc(b)}<span>${n}</span></li>`).join("") : "";
+    $("#inTemas").hidden = blocos.length < 2;
+    $("#inIr").textContent = pr.feitos ? "Continuar" : "Começar";
+    $("#dlgIntro").showModal(); $("#inIr").focus();
+  }
+  $("#inIr").onclick = () => { $("#dlgIntro").close(); location.href = "prova.html?p=" + encodeURIComponent(introId); };
+  $("#dlgIntro").addEventListener("click", ev => { const d = ev.currentTarget; if (ev.target === d || ev.target.closest("[data-fechar]")) d.close(); });
+
   function abrirBanca(){
     const pc = o => o.feitos ? Math.round(100 * o.certas / o.feitos) + "%" : "—";
     $("#bancaT").innerHTML = `<thead><tr><th>Banca</th><th class="num">Itens</th><th class="num">Feitos</th><th class="num">Certas</th><th class="num">Erradas</th><th class="num">%</th></tr></thead><tbody>` +
@@ -767,7 +807,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   async function carregarImportadas(){
     try {
       doAparelho = (await QI.importadas.listar()).map(r => ({
-        id: r.prova.id, titulo: r.prova.titulo, disciplina: r.prova.disciplina, origem: r.prova.origem,
+        id: r.prova.id, titulo: r.prova.titulo, descricao: r.prova.descricao, disciplina: r.prova.disciplina, origem: r.prova.origem,
+        banca: r.prova.banca, ano: r.prova.ano, blocos: QI.blocosDe(r.prova),
         n: r.prova.questoes.length, itens: QI.itensDe(r.prova), qs: QI.qsDe(r.prova), importadaEm: r.importadaEm, importada: true}));
       indice = null;
     } catch(e){ doAparelho = []; }
@@ -1152,7 +1193,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     if (t.closest("[data-banca]")){ abrirBanca(); return; }
     if (t.closest("[data-geral]")){ if (contaGeral()) location.href = "prova.html?p=_geral"; else abrirGeral(); return; }
     const iq = t.closest("[data-irq]"); if (iq){ location.href = "prova.html?p=" + encodeURIComponent(iq.dataset.irq) + "&q=" + encodeURIComponent(iq.dataset.q); return; }
-    const a = t.closest("[data-abrir]"); if (a){ location.href = "prova.html?p=" + encodeURIComponent(a.dataset.abrir); return; }
+    const a = t.closest("[data-abrir]"); if (a){ abrirIntro(a.dataset.abrir); return; }
     const p = t.closest("[data-pasta]"); if (p){ irPara(p.dataset.pasta); return; }
     const ir = t.closest("[data-ir]"); if (ir){ irPara(ir.dataset.ir || null); return; }
     const o = t.closest("[data-opc]"); if (o){ opcoesProva(o.dataset.opc); return; }

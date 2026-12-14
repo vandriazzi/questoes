@@ -196,6 +196,7 @@
     return e ? JSON.parse(await lerBin(e.arquivo, chave)) : null;
   }
   /* questões e itens de uma prova: [[idDaQuestão, [ids dos itens]], …] */
+  const blocosDe = P => { const r = []; for (const q of P.questoes){ const b = q.bloco || ""; const x = r.find(y => y[0] === b); if (x) x[1]++; else if (b) r.push([b, 1]); } return r; };
   const qsDe = P => P.questoes.map(q => q.banca ? [q.id, q.itens.map(i => i.id), q.banca] : [q.id, q.itens.map(i => i.id)]);
 
   /* ---------- situação de cada questão: vale a resposta mais recente (Questões, Revisão ou última tentativa) ----------
@@ -332,5 +333,5 @@
 
   window.QI = {chaveValida, entrar, esquecerSenha, catalogo, lerBin, importadas, validar, itensDe,
     progresso, apagarResultados, ocultas, recentes, chaveTexto, usarChave, org,
-    catalogoCache, provaInteira, qsDe, situacao, geral, montarVirtual, mosaicos, indiceBusca, semAcento};
+    catalogoCache, provaInteira, qsDe, blocosDe, situacao, geral, montarVirtual, mosaicos, indiceBusca, semAcento};
 })();
