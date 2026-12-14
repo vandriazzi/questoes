@@ -1,4 +1,4 @@
-/* Configuração do Firebase do Gabarito (login com Google e sincronização).
+/* Configuração do Firebase do Darcy (login com Google e sincronização).
    null = sem nuvem: o site funciona só neste aparelho. Projeto: gabarito-a9293 (console.firebase.google.com).
    Estes dados não são segredo (vão para qualquer navegador que abrir o site); quem protege os seus
    resultados são as regras do Firestore (só a sua conta lê e grava o que é seu). */

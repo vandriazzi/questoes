@@ -1,4 +1,4 @@
-/* Gabarito — funções comuns do site (lista e página da prova).
+/* Darcy — funções comuns do site (lista e página da prova).
    - Provas publicadas: vêm trancadas (AES-GCM) em provas/*.bin; o catálogo também (catalogo.bin).
      A senha vira uma chave (PBKDF2) uma vez por aparelho; a chave fica salva aqui, a senha não.
    - Provas importadas: ficam só neste aparelho (IndexedDB), sem tranca.

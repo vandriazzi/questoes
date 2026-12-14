@@ -1,7 +1,7 @@
 /* Guarda o site e as provas no aparelho: abre na hora e funciona sem internet.
    A cada publicação muda a VERSAO; o aparelho baixa a versão nova em segundo plano e passa a usá-la
    na próxima vez que o site for aberto. */
-const VERSAO = "a61bcb82dd1e";
+const VERSAO = "ffbb54e8495f";
 const ARQUIVOS = [
  "./",
  "provas/a60fdc209358ebede978.bin",
@@ -25,6 +25,7 @@ const ARQUIVOS = [
  "icone-512.png",
  "icone-maskable-512.png",
  "apple-touch-icon.png",
+ "marca.svg",
  "manifest.webmanifest"
 ];
 const CACHE = "qi-" + VERSAO;

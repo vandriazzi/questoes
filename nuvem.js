@@ -1,4 +1,4 @@
-/* Gabarito — login com Google e sincronização dos resultados entre aparelhos (Firebase).
+/* Darcy — login com Google e sincronização dos resultados entre aparelhos (Firebase).
    - Sem configuração (nuvem-config.js com null), nada vai para a nuvem; o site funciona igual.
    - O que sincroniza: os resultados de cada prova (localStorage "qi:<id>" e "qi:<id>:…") e as pastas,
      nomes e recentes (qi-site:org, qi-site:recentes). Preferências do aparelho (tema, layout, paleta…) e a ordem embaralhada das questões e
