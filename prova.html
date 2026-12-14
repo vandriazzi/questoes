@@ -134,7 +134,8 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    de várias provas (Revisão geral e mosaicos, PROVA.virtual + window.QI_ARMAZEM) e abrir direto numa questão (?q=).
    v5.14: sexta paleta, Pergaminho (marrom e terracota), que também troca o fundo: bege no claro, marrom no escuro.
    v5.15: no tema claro, fundo, painéis e linhas levam mais da cor da paleta: dá para ver a diferença entre elas.
-   A caixa de cada item (enunciado, alternativas, Confirmar) fica um pouco mais clara que o fundo (--caixa), em todos os temas. */
+   A caixa de cada item (enunciado, alternativas, Confirmar) fica um pouco mais clara que o fundo (--caixa), em todos os temas.
+   v5.16: campos banca e ano (na questão ou na PROVA inteira) e tabela "Desempenho por banca" no resultado. */
 /* Paleta: --hue = destaque no tema claro, --hue-d = no escuro. Fundos e linhas recebem um toque da cor. */
 /* Paletas: 4 cores cada (uma linha de cartela). --hue = cor principal (botões, destaques) no claro;
    --hue-d = a principal no escuro; --t2..--t4 = cores de apoio: alternam nos ícones dos temas e tingem os painéis.
@@ -770,6 +771,7 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
         <p class="hint tent-hint" style="margin:-14px 0 0">Nova tentativa guarda este resultado no histórico e recomeça a prova do zero; a revisão também recomeça.</p>
         <div><h3>Desempenho por tema</h3><div class="tbl"><table class="byq" id="byt"></table></div></div>
         <div><h3>Desempenho por dificuldade</h3><div class="tbl"><table class="byq" id="byd"></table></div></div>
+        <div id="bybW" hidden><h3>Desempenho por banca</h3><div class="tbl"><table class="byq" id="byb"></table></div></div>
         <details class="fold"><summary>Pontuação por questão</summary><div class="tbl"><table class="byq" id="byq"></table></div></details>
         <div id="hist" hidden>
           <h3>Tentativas</h3>

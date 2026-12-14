@@ -1197,6 +1197,15 @@
     $("#byd").innerHTML = difs.length ? `<thead><tr><th>Dificuldade</th><th class="num">Itens</th><th class="num">Certas</th><th class="num">Parciais</th><th class="num">Erradas</th><th class="num">Pontos</th><th class="num">%</th></tr></thead><tbody>` +
       difs.map(d=>{ const its=ITENS.filter(i=>i.dificuldade===d), v=its.reduce((a,i)=>a+i.pontos,0), gg=ganho(its);
         return `<tr><td>${DIF[d]}</td><td class="num">${its.length}</td><td class="num">${cont(its,"certa")}</td><td class="num">${cont(its,"parcial")}</td><td class="num">${cont(its,"errada")}</td><td class="num">${fr(gg,v)}</td><td class="num">${pct(gg,v)}</td></tr>`; }).join("") + `</tbody>` : "";
+    /* por banca: só aparece quando alguma questão diz de onde veio; ordem = mais itens feitos primeiro */
+    const bancas = new Map();
+    if (PROVA.questoes.some(q=>q.banca)) PROVA.questoes.forEach(q=>{ const b = q.banca || "Sem banca"; bancas.set(b, (bancas.get(b)||[]).concat(q.itens)); });
+    $("#bybW").hidden = !bancas.size;
+    $("#byb").innerHTML = !bancas.size ? "" : `<thead><tr><th>Banca</th><th class="num">Itens</th><th class="num">Feitos</th><th class="num">Certas</th><th class="num">Erradas</th><th class="num">%</th></tr></thead><tbody>` +
+      [...bancas].map(([b,its])=>({b, its, feitos: its.filter(i=>s1(i.id).status).length}))
+        .sort((x,y)=> (x.b==="Sem banca")-(y.b==="Sem banca") || y.feitos-x.feitos || y.its.length-x.its.length || x.b.localeCompare(y.b))
+        .map(({b,its,feitos})=>{ const v=its.reduce((a,i)=>a+i.pontos,0), gg=ganho(its);
+          return `<tr><td>${esc(b)}</td><td class="num">${its.length}</td><td class="num">${feitos}</td><td class="num">${cont(its,"certa")}</td><td class="num">${cont(its,"errada")}</td><td class="num">${feitos?pct(gg,v):"—"}</td></tr>`; }).join("") + `</tbody>`;
     $("#byq").innerHTML = `<thead><tr><th>Questão</th><th>Tema</th><th class="num">Pontos</th><th class="num">%</th>${comT?`<th class="num">Tempo</th>`:""}</tr></thead><tbody>` +
       LISTA.map(q=>{ const v=q.itens.reduce((a,i)=>a+i.pontos,0), gg=ganho(q.itens);
         return `<tr><td>Q${numDe(q)}</td><td>${q.tema}</td><td class="num">${fr(gg,v)}</td><td class="num">${pct(gg,v)}</td>${comT?`<td class="num">${tQ([q])}</td>`:""}</tr>`; }).join("") + `</tbody>`;

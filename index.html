@@ -248,6 +248,12 @@ dialog input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);
 .chip:hover{border-color:var(--accent)}
 .chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
 .chip svg{width:16px;height:16px}
+#dlgBanca{width:min(620px,calc(100vw - 24px))}
+.tbl-banca{max-height:60vh;overflow:auto;margin:8px -4px 0}
+.tbl-banca table{width:100%;border-collapse:collapse;font-size:14px}
+.tbl-banca th,.tbl-banca td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
+.tbl-banca th{position:sticky;top:0;background:var(--bg);font-size:12.5px;color:var(--muted);font-weight:600}
+.tbl-banca .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dlg-sec{font-size:12.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
 .marcar{display:grid;gap:0;max-height:min(40vh,340px);overflow:auto;margin:6px -4px 0;padding:0 4px}
 .marcar label{align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -411,6 +417,11 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <div class="mos-lista" id="mosLista"></div>
   <div class="mos-pe"><span class="n" id="mosN"></span><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn primary" type="button" id="mosOk">Salvar</button></div>
 </dialog>
+<dialog id="dlgBanca" class="largo" aria-labelledby="bancaH">
+  <h2 id="bancaH">Por banca</h2>
+  <div class="tbl-banca"><table id="bancaT"></table></div>
+  <div class="dlg-acoes"><button class="btn primary" type="button" data-fechar>Fechar</button></div>
+</dialog>
 <dialog id="dlgAjustes" aria-labelledby="ajT">
   <h2 id="ajT">Ajustes</h2>
   <div class="aj" id="ajL"></div>
@@ -558,6 +569,36 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       <button class="mais" type="button" data-geralopc aria-label="Filtros da revisão geral" title="Filtros">${svgI(I.filtro)}</button>
     </div>`;
   }
+  /* Por banca: soma o estado de cada questão (a mesma regra dos cartões) em todas as listas que dizem a banca */
+  function porBanca(){
+    const M = new Map();
+    for (const e of listaGeral()){
+      if (!e.qs || !e.qs.some(x => x[2])) continue;
+      QI.situacao(e.id, e.qs).forEach((x, k) => {
+        const b = e.qs[k][2] || "Sem banca", o = M.get(b) || {b, n: 0, feitos: 0, certas: 0, erradas: 0};
+        o.n += x.st.length; x.st.forEach(s => { if (s) o.feitos++; if (s === "certa") o.certas++; if (s === "errada") o.erradas++; });
+        M.set(b, o);
+      });
+    }
+    return [...M.values()].sort((x, y) => (x.b === "Sem banca") - (y.b === "Sem banca") || y.feitos - x.feitos || y.n - x.n || x.b.localeCompare(y.b));
+  }
+  function cartaoBanca(L){
+    const feitos = L.reduce((a, o) => a + o.feitos, 0);
+    return `<div class="card-w">
+      <button class="card geral" type="button" data-banca>
+        <span class="logo" aria-hidden="true">${svgI(BI.grafico)}</span>
+        <span class="t">Por banca</span>
+        <span class="m">${L.filter(o => o.b !== "Sem banca").length} bancas${feitos ? "" : " · nada feito"}</span>
+      </button>
+    </div>`;
+  }
+  function abrirBanca(){
+    const pc = o => o.feitos ? Math.round(100 * o.certas / o.feitos) + "%" : "—";
+    $("#bancaT").innerHTML = `<thead><tr><th>Banca</th><th class="num">Itens</th><th class="num">Feitos</th><th class="num">Certas</th><th class="num">Erradas</th><th class="num">%</th></tr></thead><tbody>` +
+      porBanca().map(o => `<tr><td>${esc(o.b)}</td><td class="num">${o.n}</td><td class="num">${o.feitos}</td><td class="num">${o.certas}</td><td class="num">${o.erradas}</td><td class="num">${pc(o)}</td></tr>`).join("") + `</tbody>`;
+    $("#dlgBanca").showModal();
+  }
+  $("#dlgBanca").addEventListener("click", ev => { const d = ev.currentTarget; if (ev.target === d || ev.target.closest("[data-fechar]")) d.close(); });
   const origemDe = e => String(e.origem || "Outras").split(" · ")[0].replace(/\s+\d+$/, "").trim() || "Outras";
   function pintaGeral(){
     const f = QI.geral.ler(), L = listaGeral(), todosIds = L.map(e => e.id);
@@ -686,7 +727,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     /* recentes: só no início, as 5 abertas por último (de qualquer pasta); a primeira em destaque */
     $("#secQuest").hidden = true;
     $("#secGeral").hidden = !!aqui || !provasSo().length;
-    if (!aqui) $("#gGeral").innerHTML = cartaoGeral(contaGeral());
+    if (!aqui){ const B = porBanca(); $("#gGeral").innerHTML = cartaoGeral(contaGeral()) + (B.length ? cartaoBanca(B) : ""); }
     const recentes = !aqui ? ordenar(visiveis.filter(e => rec.includes(e.id))).slice(0, 5) : [];
     const cont = recentes[0] || null, ehRecente = new Set(recentes);
     $("#secCont").hidden = !recentes.length;
@@ -1108,6 +1149,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   document.addEventListener("click", ev => {
     const t = ev.target;
     if (t.closest("[data-geralopc]")){ abrirGeral(); return; }
+    if (t.closest("[data-banca]")){ abrirBanca(); return; }
     if (t.closest("[data-geral]")){ if (contaGeral()) location.href = "prova.html?p=_geral"; else abrirGeral(); return; }
     const iq = t.closest("[data-irq]"); if (iq){ location.href = "prova.html?p=" + encodeURIComponent(iq.dataset.irq) + "&q=" + encodeURIComponent(iq.dataset.q); return; }
     const a = t.closest("[data-abrir]"); if (a){ location.href = "prova.html?p=" + encodeURIComponent(a.dataset.abrir); return; }

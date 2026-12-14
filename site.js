@@ -196,7 +196,7 @@
     return e ? JSON.parse(await lerBin(e.arquivo, chave)) : null;
   }
   /* questões e itens de uma prova: [[idDaQuestão, [ids dos itens]], …] */
-  const qsDe = P => P.questoes.map(q => [q.id, q.itens.map(i => i.id)]);
+  const qsDe = P => P.questoes.map(q => q.banca ? [q.id, q.itens.map(i => i.id), q.banca] : [q.id, q.itens.map(i => i.id)]);
 
   /* ---------- situação de cada questão: vale a resposta mais recente (Questões, Revisão ou última tentativa) ----------
      A hora de cada resposta vem do registro da sincronização (qi-sync:meta). Uma resposta em Questões ou na Revisão
