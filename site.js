@@ -164,8 +164,10 @@
       if (Object.keys(sg).length) Q.siglas = sg;
       const vid = lista(q.video).filter(u => /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//.test(u)).slice(0, 3);
       if (vid.length) Q.video = vid.length > 1 ? vid : vid[0];
-      const img = String(q.imagem || "");
-      if (okImg(img)) Q.figura = {legenda: "", nota: "", img, alt: "Imagem da questão"};
+      /* uma imagem ou várias (imagens: [...]); várias vão empilhadas na mesma figura */
+      const imgs = (Array.isArray(q.imagens) ? q.imagens : [q.imagem]).map(s => String(s || "")).filter(okImg).slice(0, 6);
+      if (imgs.length === 1) Q.figura = {legenda: "", nota: "", img: imgs[0], alt: "Imagem da questão"};
+      else if (imgs.length > 1) Q.figura = {legenda: "", nota: "", svg: '<div style="display:grid;gap:10px">' + imgs.map((s, k) => `<img src="${h(s)}" alt="Imagem ${k + 1} da questão">`).join("") + "</div>"};
       return Q;
     });
     const ids = questoes.map(q => q.id), sorteio = ids.slice();
