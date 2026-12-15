@@ -194,7 +194,8 @@
     /* grava nome, bio e foto; troca o @ numa transação (reserva o novo e libera o antigo) */
     async gravar(p, antigo){
       await carregar(); if (!fb || !usuario) throw new Error("sem conta");
-      const uid = usuario.uid, dados = {usuario: p.usuario || "", nome: String(p.nome || "").slice(0, 40), bio: String(p.bio || "").slice(0, 150), foto: p.foto || "", em: Date.now()};
+      const uid = usuario.uid, dados = {usuario: p.usuario || "", nome: String(p.nome || "").slice(0, 40), bio: String(p.bio || "").slice(0, 150), foto: p.foto || "", em: Date.now(),
+        links: (Array.isArray(p.links) ? p.links : []).filter(l => typeof l === "string" && /^https:\/\//.test(l) && l.length <= 200).slice(0, 3)};
       const refP = fb.fs.doc(fb.D, "perfis", uid);
       if (!dados.usuario || dados.usuario === antigo) return fb.fs.setDoc(refP, dados);
       return fb.fs.runTransaction(fb.D, async tx => {

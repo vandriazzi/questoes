@@ -309,6 +309,10 @@ dialog input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);
   .nav button{flex:1;justify-content:center;min-height:50px;padding:0}
   .nav button span:not(.nav-foto){display:none}
   .nav-marca{display:none!important}
+  /* topo no celular: a marca no centro, como no Instagram; a busca desce para a linha de baixo */
+  body.com-nav .top{justify-content:center;gap:8px;padding-top:4px}
+  body.com-nav .top .marca{width:32px;height:32px}
+  body.com-nav .top h1{flex:none;font-size:24px;letter-spacing:-.02em}
   body.com-nav .wrap{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
   body.com-nav .aviso{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 }
@@ -379,6 +383,13 @@ body.com-nav .top{flex-wrap:wrap}
 .perfil-foto .lapis{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;border:2px solid var(--bg)}
 .perfil-foto .lapis svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .perfil-bio{margin:-6px 0 12px;font-size:14.5px;white-space:pre-line;overflow-wrap:anywhere}
+.perfil-links{display:flex;gap:6px;margin:-4px 0 12px}
+.perfil-links a{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--ink);border:1px solid var(--line);background:var(--surface)}
+.perfil-links a:hover{color:var(--accent);border-color:var(--accent)}
+.perfil-links .ico{width:19px;height:19px}
+.pf-links-ed{display:grid;gap:6px}
+.pf-links-ed input{width:100%;box-sizing:border-box;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.pf-links-ed input.ruim{border-color:var(--bad,#b1291f)}
 .perfil-acoes{display:flex;gap:8px;margin:0 0 16px}
 .perfil-acoes .btn{flex:1;max-width:320px;min-height:36px}
 #dlgPf .campo{display:grid;gap:6px;padding:8px 0;cursor:default}
@@ -739,6 +750,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       </div>
     </div>
     <p class="perfil-bio" id="pfBio" hidden></p>
+    <div class="perfil-links" id="pfLinks" hidden></div>
     <div class="perfil-acoes"><button class="btn" type="button" id="btEditPf" data-t>Editar perfil</button></div>
     <div class="perfil-nums" id="pfNums"></div>
     <div class="perfil-abas" role="tablist" id="pfAbas">
@@ -825,6 +837,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <label class="campo"><span data-t>Nome</span><input type="text" id="pfENome" maxlength="40" autocomplete="name"></label>
   <label class="campo"><span data-t>Usuário</span><span class="arroba"><i aria-hidden="true">@</i><input type="text" id="pfEUs" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false"></span><small id="pfEUsM" class="m"></small></label>
   <label class="campo"><span data-t>Bio</span><textarea id="pfEBio" maxlength="150" rows="3"></textarea></label>
+  <div class="campo"><span data-t>Links</span><div class="pf-links-ed"><input type="url" data-pflink inputmode="url" maxlength="200" placeholder="https://" aria-label="Link 1" autocomplete="off" autocapitalize="none" spellcheck="false"><input type="url" data-pflink inputmode="url" maxlength="200" placeholder="https://" aria-label="Link 2" autocomplete="off" autocapitalize="none" spellcheck="false"><input type="url" data-pflink inputmode="url" maxlength="200" placeholder="https://" aria-label="Link 3" autocomplete="off" autocapitalize="none" spellcheck="false"></div></div>
   <div class="dlg-acoes"><button class="btn" type="button" data-fechar data-t>Cancelar</button><button class="btn primary" type="button" id="pfEOk" data-t>Salvar</button></div>
 </dialog>
 <dialog id="dlgIntro" aria-labelledby="inT">
@@ -1525,7 +1538,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
      Por enquanto só perfis de EXEMPLO (fictícios, marcados "Exemplo"), para ver como fica a página de um terceiro.
      Quando houver perfis públicos de verdade, eles vêm da nuvem (perfis/{uid}, nomes/{usuario}) e estes saem. */
   const EXEMPLOS = [
-    {usuario: "ana.lima", nome: "Ana Lima", cor: "#7a4a8c", bio: "5º ano de Medicina\nListas de Pediatria e GO para a residência",
+    {usuario: "ana.lima", nome: "Ana Lima", cor: "#7a4a8c", links: ["https://www.instagram.com/", "https://www.youtube.com/"], bio: "5º ano de Medicina\nListas de Pediatria e GO para a residência",
      listas: ["usp-sp-2027-ad", "residencia-psicologia-medica-vi-v1"], seguidores: 128, seguindo: 64,
      des: {feitas: 1240, acerto: .71, areas: [["Pediatria", .78], ["Ginecologia e Obstetrícia", .74], ["Clínica Médica", .69], ["Cirurgia", .62], ["Medicina Preventiva", .58]]},
      pub: {des: 1, rev: 0, cri: 1}},
@@ -1556,7 +1569,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       + (p.des.areas.length ? `<section class="painel"><div class="painel-h"><h2>${T("Áreas")}</h2></div><div class="pf-barras">${p.des.areas.map(([a, v]) =>
         `<div class="pf-barra"><span>${esc(a)}</span><b>${pc(v)}</b><span class="barra"><i style="width:${Math.round(v * 100)}%"></i></span></div>`).join("")}</div></section>` : "");
     $("#expL").innerHTML = `<div class="perfil-topo">${avatar(p)}<div class="perfil-id"><h2>${esc(p.nome)}<span class="etq ex">${T("Exemplo")}</span></h2><span class="m">@${esc(p.usuario)}</span></div></div>
-      ${p.bio ? `<p class="perfil-bio">${esc(p.bio)}</p>` : ""}
+      ${p.bio ? `<p class="perfil-bio">${esc(p.bio)}</p>` : ""}${p.links && p.links.length ? `<div class="perfil-links">${linksHTML(p.links)}</div>` : ""}
       <div class="perfil-acoes"><button class="btn${seg ? " seguindo" : " primary"}" type="button" data-seguir="${esc(p.usuario)}">${seg ? T("Seguindo") : T("Seguir")}</button></div>
       <div class="perfil-nums">${nums.map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join("")}</div>
       <div class="perfil-abas" role="tablist">${abas.map(([k, n, ic]) => `<button type="button" role="tab" data-tpaba="${k}" aria-selected="${k === tpAba}">${svgI(ic)}<span>${n}</span></button>`).join("")}</div>
@@ -1645,6 +1658,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     /* o e-mail não aparece no perfil (fica só na conta); no lugar, o @usuário */
     $("#pfSub").textContent = eu.usuario ? "@" + eu.usuario : u ? "" : T("Sem conta");
     $("#pfBio").hidden = !eu.bio; $("#pfBio").textContent = eu.bio || "";
+    $("#pfLinks").innerHTML = linksHTML(eu.links); $("#pfLinks").hidden = !eu.links.length;
     const L = listaGeral(), D = dadosDes(), tot = soma(D, () => "tudo")[0] || {f: 0, ac: null};
     $("#pfNums").innerHTML = [[L.length, T("listas")], [tot.f, T("feitas")], [pc(tot.ac), T("acerto")]]
       .map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join("");
@@ -1657,17 +1671,41 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   }
   /* ---------- meu perfil: nome, @usuário, bio e foto (como no Instagram) ----------
      Fica no aparelho (qi-site:eu) e, com conta, no perfil público da nuvem (QI_NUVEM.perfil). Sem nada escolhido, usa o nome e a foto do Google. */
+  /* links do perfil (até 3): o site é reconhecido pelo endereço e vira ícone; o nome do site aparece ao passar o mouse */
+  const SITES = [
+    [/(^|\.)instagram\.com$/, "Instagram", '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/>'],
+    [/(^|\.)(youtube\.com|youtu\.be)$/, "YouTube", '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10 9 5 3-5 3z" fill="currentColor"/>'],
+    [/(^|\.)github\.com$/, "GitHub", '<path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.2a3 3 0 0 0-.8-2.3c2.7-.3 5.5-1.3 5.5-6a4.7 4.7 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6 0C6.5 2.8 5.5 3.1 5.5 3.1a4.3 4.3 0 0 0-.1 3.2A4.7 4.7 0 0 0 4 9.5c0 4.6 2.8 5.7 5.5 6a3 3 0 0 0-.8 2.3V21"/>'],
+    [/(^|\.)(x\.com|twitter\.com)$/, "X", '<path d="M4.5 4.5 19.5 19.5M19.5 4.5 4.5 19.5"/>'],
+    [/(^|\.)tiktok\.com$/, "TikTok", '<path d="M14 3.5v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3.5c.5 2.6 2.3 4.3 5 4.5"/>'],
+    [/(^|\.)linkedin\.com$/, "LinkedIn", '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 10.5V16M8 7.8v.1M11.5 16v-5.5M11.5 13c0-1.6 1-2.6 2.3-2.6s2.2.9 2.2 2.6V16"/>'],
+    [/(^|\.)(linktr\.ee|linktree\.com)$/, "Linktree", '<path d="M12 21v-8M12 13 6.5 7.5M12 13l5.5-5.5M12 3v6M7 12H3.5M20.5 12H17"/>']
+  ];
+  const LINK_GERAL = '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>';
+  /* normaliza: sem esquema vira https://; só https e com domínio; "" = vazio, null = inválido */
+  const normLink = v => { v = String(v || "").trim(); if (!v) return ""; if (!/^[a-z]+:\/\//i.test(v)) v = "https://" + v.replace(/^\/+/, "");
+    try { const u = new URL(v); return u.protocol === "https:" && u.hostname.includes(".") ? u.href.slice(0, 200) : null; } catch(e){ return null; } };
+  const linksHTML = ls => (Array.isArray(ls) ? ls : []).slice(0, 3).map(l => { let h = ""; try { h = new URL(l).hostname.replace(/^www\.|^m\./, ""); } catch(e){ return ""; }
+    const s = SITES.find(x => x[0].test(h)), nome = s ? s[1] : h;
+    return `<a href="${esc(l)}" target="_blank" rel="noopener noreferrer nofollow" title="${esc(nome)}" aria-label="${esc(nome)}">${svgI(s ? s[2] : LINK_GERAL)}</a>`; }).join("");
   const LS_EU = "qi-site:eu";
   const euLocal = () => lsJ(LS_EU) || {};
   function euAgora(){
     const u = NUVEM.usuario && NUVEM.usuario(), p = euLocal();
-    return {usuario: p.usuario || "", nome: p.nome || (u && u.displayName) || "", bio: p.bio || "", foto: p.foto || (u && u.photoURL) || ""};
+    return {usuario: p.usuario || "", nome: p.nome || (u && u.displayName) || "", bio: p.bio || "", foto: p.foto || (u && u.photoURL) || "", links: Array.isArray(p.links) ? p.links : []};
   }
   const gravarEu = p => { try { localStorage.setItem(LS_EU, JSON.stringify(p)); } catch(e){} };
   /* ao entrar: traz o perfil da nuvem (vale o da nuvem, se existir) */
   async function trazerPerfil(){
     if (!NUVEM.perfil || !NUVEM.usuario()) return;
-    try { const p = await NUVEM.perfil.ler(); if (p){ gravarEu({usuario: p.usuario || "", nome: p.nome || "", bio: p.bio || "", foto: p.foto || ""}); if (aba() === "perfil") desenharPerfil(); } } catch(e){}
+    const loc = euLocal();
+    /* perfil gravado só no aparelho (a nuvem recusou antes): tenta mandar de novo; o @ só fica se estiver livre */
+    if (loc.pend){
+      try { await NUVEM.perfil.gravar(loc, loc.usAntes || ""); const p = {...loc}; delete p.pend; delete p.usAntes; gravarEu(p); }
+      catch(e){ if (e && e.code === "ocupado"){ gravarEu({...loc, usuario: loc.usAntes || "", pend: false}); aviso(T("Esse usuário já existe")); } }
+      if (aba() === "perfil") desenharPerfil(); return;
+    }
+    try { const p = await NUVEM.perfil.ler(); if (p){ gravarEu({usuario: p.usuario || "", nome: p.nome || "", bio: p.bio || "", foto: p.foto || "", links: Array.isArray(p.links) ? p.links : []}); if (aba() === "perfil") desenharPerfil(); } } catch(e){}
   }
   async function salvarEu(novo){
     const antes = euLocal(), p = Object.assign({}, antes, novo);
@@ -1675,9 +1713,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       try { await NUVEM.perfil.gravar(p, antes.usuario || ""); }
       catch(e){
         if (e && e.code === "ocupado"){ aviso(T("Esse usuário já existe")); return false; }
-        /* a nuvem recusou (ex.: regras do Firestore ainda não publicadas): nome, bio e foto ficam neste aparelho; o @ só vale com a nuvem */
-        p.usuario = antes.usuario || ""; gravarEu(p); desenharPerfil();
-        aviso(novo.usuario && novo.usuario !== (antes.usuario || "") ? T("Não foi possível salvar o usuário") : T("Salvo só neste aparelho")); return true;
+        /* a nuvem recusou (ex.: sem internet ou regras do Firestore ainda não publicadas): tudo fica neste aparelho, marcado
+           como pendente, e vai para a nuvem sozinho na próxima vez que o app abrir (trazerPerfil) */
+        p.pend = true; if (!("usAntes" in antes)) p.usAntes = antes.pend ? antes.usAntes || "" : antes.usuario || "";
+        gravarEu(p); desenharPerfil(); aviso(T("Salvo neste aparelho")); return "local";
       }
     }
     gravarEu(p); desenharPerfil(); return true;
@@ -1701,7 +1740,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   $("#pfFotoB").onclick = () => $("#pfArq").click();
   $("#pfArq").onchange = async ev => {
     const a = ev.target.files && ev.target.files[0]; ev.target.value = ""; if (!a) return;
-    try { if (await salvarEu({foto: await fotoPequena(a)})) aviso(T("Foto trocada")); } catch(e){ aviso(T("Imagem inválida")); }
+    try { if (await salvarEu({foto: await fotoPequena(a)}) === true) aviso(T("Foto trocada")); } catch(e){ aviso(T("Imagem inválida")); }
   };
   /* editar: nome, @usuário (só com conta; confere se está livre enquanto digita) e bio */
   let usT = 0, usOk = true;
@@ -1709,6 +1748,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function abrirEditPf(){
     const eu = euAgora(), u = NUVEM.usuario && NUVEM.usuario();
     $("#pfENome").value = eu.nome; $("#pfEBio").value = eu.bio; $("#pfEUs").value = eu.usuario;
+    $$("[data-pflink]").forEach((i, k) => { i.value = eu.links[k] || ""; i.classList.remove("ruim"); });
     $("#pfEUs").disabled = !u; usOk = true;
     const m = $("#pfEUsM"); m.className = "m"; m.textContent = u ? "" : T("Entre com Google para escolher um usuário");
     $("#dlgPf").showModal();
@@ -1728,9 +1768,12 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   });
   $("#pfEOk").onclick = async () => {
     if (!usOk){ $("#pfEUs").focus(); return; }
+    const links = []; let ruim = null;
+    $$("[data-pflink]").forEach(i => { const l = normLink(i.value); i.classList.toggle("ruim", l === null); if (l === null){ if (!ruim) ruim = i; } else if (l) links.push(l); });
+    if (ruim){ ruim.focus(); aviso(T("Link inválido")); return; }
     const b = $("#pfEOk"); b.disabled = true;
-    const ok = await salvarEu({nome: $("#pfENome").value.trim(), usuario: $("#pfEUs").value.trim(), bio: $("#pfEBio").value.trim()});
-    b.disabled = false; if (ok){ $("#dlgPf").close(); aviso(T("Perfil salvo")); }
+    const ok = await salvarEu({nome: $("#pfENome").value.trim(), usuario: $("#pfEUs").value.trim(), bio: $("#pfEBio").value.trim(), links});
+    b.disabled = false; if (ok){ $("#dlgPf").close(); if (ok === true) aviso(T("Perfil salvo")); }
   };
   $("#dlgPf").addEventListener("click", ev => { if (ev.target === ev.currentTarget || ev.target.closest("[data-fechar]")) ev.currentTarget.close(); });
 
