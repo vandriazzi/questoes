@@ -385,7 +385,8 @@ body.com-nav .top{flex-wrap:wrap}
 #dlgPf .campo > span:first-child{font-size:13px;font-weight:600;color:var(--muted)}
 #dlgPf .arroba{display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--r);padding-left:12px}
 #dlgPf .arroba i{font-style:normal;color:var(--muted)}
-#dlgPf .arroba input{border:0;margin:0;padding-left:2px}
+#dlgPf .arroba input{border:0;margin:0;padding-left:2px;flex:1;min-width:0;background:transparent;outline:none;box-shadow:none}
+#dlgPf .arroba:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 #dlgPf textarea{width:100%;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;background:var(--bg);color:var(--ink);font:inherit;resize:vertical}
 #dlgPf small.m{font-size:12.5px;color:var(--muted);min-height:1em}
 #dlgPf small.m.ruim{color:var(--bad)}
@@ -762,7 +763,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <div class="dlg-acoes"><button class="btn ghost" type="button" id="raPadrao" data-t>Restaurar padrão</button><button class="btn primary" type="button" data-fechar data-t>Pronto</button></div>
 </dialog>
 <dialog id="dlgImp" aria-labelledby="impT">
-  <h2 id="impT" data-t>Importar lista</h2>
+  <h2 id="impT" data-t>Fazer upload</h2>
   <p data-t>Cole o prompt numa IA junto com suas questões e importe o arquivo que ela gerar.</p>
   <div class="imp-bts">
     <button class="btn" type="button" id="impPrompt" data-t>Copiar prompt</button>
@@ -771,7 +772,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   </div>
 </dialog>
 <dialog id="dlgEd" aria-labelledby="edT">
-  <div class="ed-topo"><h2 id="edT" data-t>Nova lista</h2><button class="btn" type="button" data-fechar data-t>Cancelar</button><button class="btn primary" type="button" id="edOk" data-t>Salvar</button></div>
+  <div class="ed-topo"><h2 id="edT" data-t>Elaborar questões</h2><button class="btn" type="button" data-fechar data-t>Cancelar</button><button class="btn primary" type="button" id="edOk" data-t>Salvar</button></div>
   <div class="ed-corpo">
     <input type="text" id="edTit" maxlength="100" placeholder="Título" aria-label="Título" autocomplete="off">
     <textarea id="edDesc" rows="2" maxlength="300" placeholder="Descrição (opcional)" aria-label="Descrição"></textarea>
@@ -1070,8 +1071,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* Criar: importar uma lista, montar um mosaico ou criar uma pasta (como o "+" do Instagram) */
   function criar(){
     acoes(T("Criar"), [
-      {txt: T("Nova lista"), ico: I.lapis, fazer: () => abrirEditor(null)},
-      {txt: T("Importar lista"), ico: I.importar, fazer: escolher},
+      {txt: T("Elaborar questões"), ico: I.lapis, fazer: () => abrirEditor(null)},
+      {txt: T("Fazer upload"), ico: I.importar, fazer: escolher},
       {txt: T("Novo mosaico"), ico: I.mosaico, fazer: () => abrirMosaico(null)},
       {txt: T("Nova pasta"), ico: I.novaPasta, fazer: async () => {
         const aqui = aba() === "inicio" ? atual() : null;
@@ -1641,7 +1642,12 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const antes = euLocal(), p = Object.assign({}, antes, novo);
     if (NUVEM.usuario && NUVEM.usuario() && NUVEM.perfil){
       try { await NUVEM.perfil.gravar(p, antes.usuario || ""); }
-      catch(e){ aviso(e && e.code === "ocupado" ? T("Esse usuário já existe") : T("Não foi possível salvar")); return false; }
+      catch(e){
+        if (e && e.code === "ocupado"){ aviso(T("Esse usuário já existe")); return false; }
+        /* a nuvem recusou (ex.: regras do Firestore ainda não publicadas): nome, bio e foto ficam neste aparelho; o @ só vale com a nuvem */
+        p.usuario = antes.usuario || ""; gravarEu(p); desenharPerfil();
+        aviso(novo.usuario && novo.usuario !== (antes.usuario || "") ? T("Não foi possível salvar o usuário") : T("Salvo só neste aparelho")); return true;
+      }
     }
     gravarEu(p); desenharPerfil(); return true;
   }
@@ -2206,7 +2212,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const tpa = t.closest("[data-tpaba]"); if (tpa){ tpAba = tpa.dataset.tpaba; desenhar(); return; }
     const vexp = t.closest("#expVolta"); if (vexp && perfilAberto()){ history.length > 1 ? history.back() : (location.hash = "explorar"); return; }
     const ec = t.closest("[data-expcat]"); if (ec){ expCat = ec.dataset.expcat; desenhar(); window.scrollTo(0, 0); return; }
-    const rl = t.closest("[data-rola]"); if (rl){ const tr = rl.parentNode.querySelector(".trilho"); tr.scrollBy({left: +rl.dataset.rola * tr.clientWidth * .9, behavior: "smooth"}); return; }
+    const rl = t.closest("[data-rola]"); if (rl){ rolarTrilho(rl.parentNode.querySelector(".trilho"), +rl.dataset.rola); return; }
     const ei = t.closest("[data-expi]"); if (ei){ expIdi = ei.dataset.expi; desenhar(); return; }
     const pa = t.closest("[data-pfaba]"); if (pa){ pfAba = pa.dataset.pfaba; desenharPerfil(); return; }
     const pv = t.closest("[data-priv]"); if (pv){ const P = lerPriv(), k = pv.dataset.priv; P[k] = +P[k] ? 0 : 1;
@@ -2246,7 +2252,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     $("#edTit").value = ED.titulo; $("#edDesc").value = ED.descricao;
     edDesenhar();
     T.pagina($("#dlgEd"));
-    $("#edT").textContent = reg ? T("Editar lista") : T("Nova lista");
+    $("#edT").textContent = reg ? T("Editar lista") : T("Elaborar questões");
     $("#dlgEd").showModal();
     if (!reg && !ED.titulo) $("#edTit").focus();
   }
@@ -2332,6 +2338,17 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     await carregarImportadas(); desenhar();
     aviso(T("Lista salva"));
   };
+
+  /* setas do Explorar (computador): rolagem animada, com o ímã dos cartões desligado durante o movimento */
+  function rolarTrilho(tr, dir){
+    if (tr._anim) cancelAnimationFrame(tr._anim);
+    const de = tr.scrollLeft, para = Math.max(0, Math.min(tr.scrollWidth - tr.clientWidth, de + dir * tr.clientWidth * .9)), t0 = performance.now(), dur = matchMedia("(prefers-reduced-motion: reduce)").matches ? 320 : 520;
+    tr.style.scrollSnapType = "none";
+    const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    const passo = agora => { const k = Math.min(1, (agora - t0) / dur); tr.scrollLeft = de + (para - de) * ease(k);
+      if (k < 1) tr._anim = requestAnimationFrame(passo); else { tr._anim = 0; tr.style.scrollSnapType = ""; } };
+    tr._anim = requestAnimationFrame(passo);
+  }
 
   /* ---------- importar ---------- */
   const escolher = () => { T.pagina($("#dlgImp")); $("#dlgImp").showModal(); };
