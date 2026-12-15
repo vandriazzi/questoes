@@ -323,6 +323,7 @@
     ["Comentário (opcional)", "Explanation (optional)", "Comentario (opcional)"],
     ["Excluir a questão {n}?", "Delete question {n}?", "¿Eliminar la pregunta {n}?"],
     ["Lista salva", "List saved", "Lista guardada"],
+    ["Hoje neste aparelho: {l} leituras, {g} gravações", "Today on this device: {l} reads, {g} writes", "Hoy en este dispositivo: {l} lecturas, {g} escrituras"],
     ["Link inválido", "Invalid link", "Enlace no válido"],
     ["Links", "Links", "Enlaces"],
     ["Salvo neste aparelho", "Saved on this device", "Guardado en este dispositivo"],

@@ -37,7 +37,13 @@
   const igual = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
   /* item sem conteúdo ({} de questão não respondida): o motor cria ao abrir a prova; não é informação sua */
   const vazio = x => x == null || x === "" || (typeof x === "object" && !Object.keys(x).length);
-  let sujos = new Set(), aoSujar = null;
+  /* grupos mudados aqui e ainda não enviados: ficam guardados no aparelho (sobrevivem a fechar o app) */
+  const lerPend = () => { try { return JSON.parse(getOrig.call(ls, "qi-sync:pend") || "[]") || []; } catch(e){ return []; } };
+  const gravarPend = () => { try { setOrig.call(ls, "qi-sync:pend", JSON.stringify([...sujos])); } catch(e){} };
+  let sujos = new Set(lerPend()), aoSujar = null;
+  const geracao = new Map();   // conta cada mudança: o envio só tira da lista de pendentes o que não mudou enquanto enviava
+  const marcar = g => { geracao.set(g, (geracao.get(g) || 0) + 1); if (!sujos.has(g)){ sujos.add(g); gravarPend(); } };
+  const limpar = g => { if (sujos.delete(g)) gravarPend(); };
 
   /* hora "agora", sempre crescente (dois registros no mesmo milissegundo não empatam) */
   let ultimo = 0;
@@ -60,7 +66,7 @@
     } else if (antes === depois) return;
     reg.t = t;
     meta[k] = reg; gravarMeta(meta);
-    sujos.add(g); if (aoSujar) aoSujar(g);
+    marcar(g); if (aoSujar) aoSujar(g);
   }
   proto.setItem = function(k, v){
     if (this !== ls) return setOrig.call(this, k, v);
@@ -82,7 +88,8 @@
     if (oL === undefined || oN === undefined || (L.v == null && N.v == null))
       return N.t >= L.t ? N : L;                                  // texto ou lista: vale o mais recente (empate: a nuvem)
     const sL = L.sub || {}, sN = N.sub || {}, sub = {}, res = {};
-    for (const s of new Set([...Object.keys(oL), ...Object.keys(oN), ...Object.keys(sL), ...Object.keys(sN)])){
+    /* em ordem alfabética: os dois aparelhos chegam ao mesmo texto (sem isso, a ordem diferente parecia mudança e um regravava o do outro a cada volta) */
+    for (const s of [...new Set([...Object.keys(oL), ...Object.keys(oN), ...Object.keys(sL), ...Object.keys(sN)])].sort()){
       const tL = sL[s] || 0, tN = sN[s] || 0;
       /* empate: vale a que tem conteúdo; se as duas têm (ou nenhuma), a nuvem, para todos chegarem ao mesmo */
       const fonte = tN > tL ? oN : tL > tN ? oL : vazio(oN[s]) && !vazio(oL[s]) ? oL : (s in oN ? oN : oL);
@@ -166,13 +173,32 @@
   async function trocarChave(){
     if (!usuario) return false;
     const ref = fb.fs.doc(fb.D, "usuarios", usuario.uid);
-    const snap = await fb.fs.getDoc(ref);
-    const naNuvem = snap.exists() ? snap.data().chave : null, aqui = QI.chaveTexto();
+    const U = await lerUsuario();
+    const naNuvem = U.chave || null, aqui = QI.chaveTexto();
     if (aqui && (await QI.chaveValida())){
-      if (naNuvem !== aqui) await fb.fs.setDoc(ref, {chave: aqui}, {merge: true});
+      if (naNuvem !== aqui){ await fb.fs.setDoc(ref, {chave: aqui}, {merge: true}); usar(0, 1); U.chave = aqui; }
       return false;
     }
     return naNuvem ? QI.usarChave(naNuvem) : false;
+  }
+
+  /* ---------- gasto: leituras e gravações do dia neste aparelho (para medir; aparece no Sincronizar) ---------- */
+  const LS_USO = "qi-sync:uso", LS_VISTO = "qi-sync:visto", LS_PEND = "qi-sync:pend", LS_CHEIA = "qi-sync:cheia";
+  const lerJ = (k, pad) => { try { const v = JSON.parse(getOrig.call(ls, k) || "null"); return v == null ? pad : v; } catch(e){ return pad; } };
+  const gravarJ = (k, v) => { try { setOrig.call(ls, k, JSON.stringify(v)); } catch(e){} };
+  function usar(l, g){
+    const d = new Date().toLocaleDateString("sv"), u = lerJ(LS_USO, null);
+    const n = u && u.d === d ? u : {d, l: 0, g: 0};
+    n.l += l; n.g += g; gravarJ(LS_USO, n);
+  }
+  /* documento da conta (usuarios/{uid}): chave das provas e índice de mudanças. Lido uma vez e reaproveitado por 5 s
+     (abrir o app pede a chave e logo depois sincroniza: uma leitura só) */
+  let docU = null;
+  async function lerUsuario(){
+    if (docU && docU.uid === usuario.uid && Date.now() - docU.em < 5000) return docU.dados;
+    const s = await fb.fs.getDoc(fb.fs.doc(fb.D, "usuarios", usuario.uid)); usar(1, 0);
+    docU = {uid: usuario.uid, em: Date.now(), dados: s.exists() ? s.data() : {}};
+    return docU.dados;
   }
 
   /* ---------- perfil público (como no Instagram): perfis/{uid} = {usuario, nome, bio, foto, em};
@@ -209,39 +235,80 @@
   };
 
   let correndo = Promise.resolve();
-  /* sincroniza os grupos pedidos (ou todos, sem argumento); devolve quantos grupos mudaram aqui */
+  /* sincroniza os grupos pedidos (ou, sem argumento, tudo o que mudou); devolve quantos grupos mudaram aqui.
+     Índice de mudanças (2026-12-15, para gastar menos leituras): usuarios/{uid}.indice = {grupo: versão}. Cada envio
+     de um grupo troca a versão dele no índice, na mesma gravação em lote. Este aparelho guarda a última versão que viu
+     (qi-sync:visto); ao voltar para o app, lê só o documento da conta e baixa apenas os grupos com versão diferente.
+     Sem índice (conta antiga) ou uma vez por dia, faz a varredura completa, que também refaz o índice. */
+  const novaVersao = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const meusGrupos = () => {
+    const s = new Set();
+    for (let i = 0; i < ls.length; i++){ const g = grupoDe(ls.key(i)); if (g) s.add(g); }
+    Object.keys(lerMeta()).forEach(k => { const g = grupoDe(k); if (g) s.add(g); });
+    return s;
+  };
   function sincronizar(grupos){
     const tarefa = correndo.then(async () => {
       await carregar(); if (!fb || !usuario) return 0;
-      let lista = grupos;
+      const gerIni = new Map(geracao);
+      const uid = usuario.uid, U = await lerUsuario(), indice = U.indice || null;
+      const vistoTodos = lerJ(LS_VISTO, {}), visto = vistoTodos[uid] || {};
+      const cheia = lerJ(LS_CHEIA, {});
+      const completa = !indice || (!grupos && Date.now() - (cheia[uid] || 0) > 864e5);
       const remotos = new Map();
-      if (!lista){
-        const q = await fb.fs.getDocs(fb.fs.collection(fb.D, "usuarios", usuario.uid, "grupos"));
-        q.forEach(d => remotos.set(d.id, d.data().chaves || []));
-        const meus = new Set(remotos.keys());
-        for (let i = 0; i < ls.length; i++){ const g = grupoDe(ls.key(i)); if (g) meus.add(g); }
-        Object.keys(lerMeta()).forEach(k => { const g = grupoDe(k); if (g) meus.add(g); });
-        lista = [...meus];
+      let lista;
+      if (completa){
+        const q = await fb.fs.getDocs(fb.fs.collection(fb.D, "usuarios", uid, "grupos")); usar(Math.max(1, q.size || 0), 0);
+        q.forEach(d => { const x = d.data(); remotos.set(d.id, {chaves: x.chaves || [], v: x.v || "e" + (x.em || 0)}); });
+        lista = grupos ? [...grupos] : [...new Set([...remotos.keys(), ...meusGrupos()])];
+      } else if (grupos) lista = [...grupos];
+      else {
+        const s = new Set(sujos);
+        for (const [g, v] of Object.entries(indice)) if (v !== visto[g]) s.add(g);   // mudou em outro aparelho
+        for (const g of meusGrupos()) if (!(g in indice)) s.add(g);                 // nunca subiu
+        lista = [...s];
       }
       let mudaram = 0;
+      const lote = fb.fs.writeBatch(fb.D), novo = {}, enviados = [];
       for (const g of lista){
-        let rem = remotos.get(g);
-        if (rem === undefined){ const d = await fb.fs.getDoc(docGrupo(g)); rem = d.exists() ? d.data().chaves || [] : []; }
         const antes = JSON.stringify(local(g));
-        const {juntos, mudouNuvem} = juntarGrupo(g, rem);
-        if (mudouNuvem) await fb.fs.setDoc(docGrupo(g), {chaves: paraNuvem(juntos), em: Date.now()});
+        let juntos, mudouNuvem;
+        if (completa) ({juntos, mudouNuvem} = juntarGrupo(g, remotos.has(g) ? remotos.get(g).chaves : []));
+        else if (g in indice && indice[g] !== visto[g]){                          // a nuvem mudou: baixa e junta
+          const d = await fb.fs.getDoc(docGrupo(g)); usar(1, 0);
+          ({juntos, mudouNuvem} = juntarGrupo(g, d.exists() ? d.data().chaves || [] : []));
+          if (!mudouNuvem) novo[g] = indice[g];
+        }
+        else if (!(g in indice)) ({juntos, mudouNuvem} = juntarGrupo(g, []));     // a nuvem não tem
+        else if (sujos.has(g)){ juntos = local(g); mudouNuvem = true; }           // a nuvem está como na última vez: vale o daqui
+        else continue;
+        if (mudouNuvem && Object.keys(juntos).length){
+          const v = novaVersao();
+          lote.set(docGrupo(g), {chaves: paraNuvem(juntos), em: Date.now(), v}); novo[g] = v; enviados.push(g);
+        } else if (completa && remotos.has(g)) novo[g] = remotos.get(g).v;
         if (JSON.stringify(local(g)) !== antes) mudaram++;
-        sujos.delete(g);
       }
+      const precisaIndice = Object.entries(novo).some(([g, v]) => !indice || indice[g] !== v);
+      if (enviados.length || precisaIndice){
+        lote.set(fb.fs.doc(fb.D, "usuarios", uid), {indice: novo}, {merge: true});
+        await lote.commit(); usar(0, enviados.length + 1);
+        U.indice = Object.assign(U.indice || {}, novo);
+      }
+      for (const g of lista) if ((geracao.get(g) || 0) === (gerIni.get(g) || 0)) limpar(g);   // mudou de novo durante o envio: fica pendente
+      if (completa) remotos.forEach((r, g) => { visto[g] = r.v; });
+      Object.assign(visto, novo);
+      vistoTodos[uid] = visto; gravarJ(LS_VISTO, vistoTodos);
+      if (completa && !grupos){ cheia[uid] = Date.now(); gravarJ(LS_CHEIA, cheia); }
       return mudaram;
     });
     correndo = tarefa.catch(() => {});
     return tarefa;
   }
 
-  /* depois de mexer: espera um pouco e envia; ao sair da página, envia na hora */
+  /* depois de mexer: espera 20 s sem mudanças e envia tudo de uma vez (quem responde várias questões seguidas faz
+     poucos envios); ao sair da página ou trocar de aba, envia na hora */
   let espera = null;
-  aoSujar = () => { if (!usuario) return; clearTimeout(espera); espera = setTimeout(() => sincronizar([...sujos]).catch(() => {}), 4000); };
+  aoSujar = () => { if (!usuario) return; clearTimeout(espera); espera = setTimeout(() => sincronizar([...sujos]).catch(() => {}), 20000); };
   /* ao sair: envia na hora. Ao voltar (outra aba, outro app, celular desbloqueado) e quando a internet
      volta: envia e traz, para continuar de onde parou no outro aparelho.
      Ouvido na janela (depois da página): a prova grava o que estava pendente antes de enviar. */
@@ -260,6 +327,7 @@
     configurada: !!CFG,
     carregar, entrar, sair, sincronizar, trocarChave, perfil,
     usuario: () => usuario,
+    uso: () => { const u = lerJ(LS_USO, null); return u && u.d === new Date().toLocaleDateString("sv") ? u : {l: 0, g: 0}; },
     aoMudarUsuario: f => { ouvintes.add(f); return () => ouvintes.delete(f); },
     _fundir: fundir, _grupoDe: grupoDe, _juntar: (g, rem) => { const r = juntarGrupo(g, rem); return r.mudouNuvem ? paraNuvem(r.juntos) : rem; }   // para testes
   };
