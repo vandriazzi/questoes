@@ -376,6 +376,7 @@ body.com-nav .top{flex-wrap:wrap}
 .boas-arte{width:min(260px,62vw);aspect-ratio:1;border-radius:32px;display:grid;place-items:center;margin-bottom:18px;position:relative}
 .boas-arte svg{width:44%;height:44%;color:#fff;stroke-width:1.6}
 .boas-arte .marca{width:62%;height:62%}
+.boas-arte.so-logo .marca{width:86%;height:86%}   /* a logo já tem as cores do app: sem quadrado colorido atrás */
 .boas-slide h2{font-size:26px;letter-spacing:-.02em}
 .boas-slide p{margin:0;color:var(--muted);font-size:16px;max-width:320px}
 .boas-pe{display:grid;gap:18px;justify-items:center;padding-top:12px}
@@ -1966,7 +1967,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* ---------- apresentação (primeira vez, ou pelo menu do Perfil): idioma e o que o app faz ---------- */
   const LS_BOAS = "qi-site:boasvindas";
   const SLIDES = [
-    {cor: "#193d5f", logo: true, t: "Boas-vindas ao darcy", d: "Listas de questões feitas por estudantes, para estudantes."},
+    {cor: "", logo: true, t: "Boas-vindas ao darcy", d: "Listas de questões feitas por estudantes, para estudantes."},
     {cor: "#26705b", ico: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>', t: "Explore", d: "Encontre listas e adicione à sua com um toque."},
     {cor: "#653f24", ico: '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/>', t: "Crie", d: "Importe suas listas e monte mosaicos com as questões que já tem."},
     {cor: "#2c5a86", ico: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/><path d="M12 8v4l2.5 2"/>', t: "Revise", d: "O que você errou volta na hora certa."},
@@ -1982,7 +1983,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     });
   }
   function slides(){
-    $("#boasTrilho").innerHTML = SLIDES.map(s => `<div class="boas-slide"><div class="boas-arte" style="background:${s.cor}">${s.logo ? '<span class="marca">' + LOGO + "</span>" : svgI(s.ico)}</div><h2>${T(s.t)}</h2><p>${T(s.d)}</p></div>`).join("");
+    $("#boasTrilho").innerHTML = SLIDES.map(s => `<div class="boas-slide"><div class="boas-arte${s.logo ? " so-logo" : ""}" style="${s.cor ? "background:" + s.cor : ""}">${s.logo ? '<span class="marca">' + LOGO + "</span>" : svgI(s.ico)}</div><h2>${T(s.t)}</h2><p>${T(s.d)}</p></div>`).join("");
     $("#boasPontos").innerHTML = SLIDES.map((s, i) => `<i${i ? "" : ' class="on"'}></i>`).join("");
     $("#boasIdioma").hidden = true; $("#boasSlides").hidden = false; $("#boasTrilho").scrollLeft = 0; boasI = 0; pontoBoas();
     T.pagina($("#boas"));
