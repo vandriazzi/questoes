@@ -306,8 +306,8 @@ body.com-nav .top{flex-wrap:wrap}
 .exp-chips{margin:6px 0 4px}
 /* + Minha lista: etiqueta presa na borda de baixo do cartão (metade dentro, metade fora), como etiqueta de preço.
    Fundo sempre opaco, para a borda do cartão não aparecer atrás; adicionada, fica no tom mais escuro com ✓ */
-.card-w.exp{margin-bottom:18px}
-.card-w.exp .card{padding:15px 15px 30px}
+.card-w.exp{margin-bottom:18px;display:flex;flex-direction:column}
+.card-w.exp .card{padding:15px 15px 30px;flex:1;align-content:start}
 .card-w .add{position:absolute;right:14px;bottom:-18px;z-index:1;height:36px;padding:0 14px 0 11px;border:1px solid var(--accent);border-radius:10px;
   background:var(--accent);color:var(--accent-ink);display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;
   box-shadow:0 2px 8px rgba(0,0,0,.18);transition:background-color .15s,color .15s,border-color .15s,transform .15s}
