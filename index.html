@@ -304,16 +304,18 @@ dialog input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);
 body.com-nav .top{flex-wrap:wrap}
 /* explorar */
 .exp-chips{margin:6px 0 4px}
-/* + Minha lista: botão com rótulo no pé do cartão; adicionada, vira contorno com ✓ */
-.card-w.exp .card{padding:15px 15px 62px}
-.card-w .add{position:absolute;right:12px;bottom:12px;min-height:36px;padding:0 13px 0 10px;border:1px solid var(--accent);border-radius:10px;
+/* + Minha lista: etiqueta presa na borda de baixo do cartão (metade dentro, metade fora), como etiqueta de preço.
+   Fundo sempre opaco, para a borda do cartão não aparecer atrás; adicionada, fica no tom mais escuro com ✓ */
+.card-w.exp{margin-bottom:18px}
+.card-w.exp .card{padding:15px 15px 30px}
+.card-w .add{position:absolute;right:14px;bottom:-18px;z-index:1;height:36px;padding:0 14px 0 11px;border:1px solid var(--accent);border-radius:10px;
   background:var(--accent);color:var(--accent-ink);display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;
-  transition:background-color .15s,color .15s,border-color .15s,transform .15s}
+  box-shadow:0 2px 8px rgba(0,0,0,.18);transition:background-color .15s,color .15s,border-color .15s,transform .15s}
 .card-w .add:hover{filter:brightness(1.08)}
 .card-w .add:active{transform:scale(.95)}
 .card-w .add svg{width:17px;height:17px;stroke-width:2.4}
-.card-w .add.tem{background:transparent;color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));filter:none}
-.card-w .add.tem:hover{background:var(--accent-soft)}
+.card-w .add.tem{background:var(--accent-soft);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 50%,var(--accent-soft));box-shadow:none}
+.card-w .add.tem:hover{filter:brightness(1.1)}
 .card-w .add.pulo{animation:pulo .35s cubic-bezier(.2,.7,.3,1.4)}
 @keyframes pulo{40%{transform:scale(1.08)}}
 /* perfil */
