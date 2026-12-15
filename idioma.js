@@ -336,6 +336,8 @@
     ["Siglas (PA: pressão arterial)", "Abbreviations (BP: blood pressure)", "Siglas (PA: presión arterial)"],
     ["Adicionar imagem", "Add image", "Añadir imagen"],
     ["Excluir alternativa", "Delete option", "Eliminar opción"],
+    ["Excluir alternativa {x}", "Delete option {x}", "Eliminar opción {x}"],
+    ["Abrir {x}", "Open {x}", "Abrir {x}"],
     ["Adicionar alternativa", "Add option", "Añadir opción"],
     ["Título (ex.: P1 de Cardiologia 2024)", "Title (e.g., Cardiology midterm 2024)", "Título (ej.: Parcial de Cardiología 2024)"],
     ["Descrição", "Description", "Descripción"],
