@@ -14,7 +14,8 @@
 /* Preferências globais (valem para todas as provas):
    qi:layout = "auto" | "mobile" | "desktop"  → visualização celular (m) × notebook (d)
    qi:tema   = "auto" | "claro"  | "escuro"   → tema claro ou escuro
-   qi:paleta = "oceano" | "floresta" | "lavanda" | "goiaba" | "nanquim" | "pergaminho" → paleta de cores
+   qi:paleta = "oceano" | "floresta" | "lavanda" | "goiaba" | "nanquim" | "pergaminho" | "propria" → paleta de cores
+   qi:paleta-cores = {"p": "#rrggbb", "a": "#rrggbb"} → cor principal e de apoio da paleta "propria" (Minha), para todas as provas
    (também qi:relogio, qi:nav:m, qi:nav:d e qi:ordem). Esse é o padrão, escolhido nos Ajustes da página inicial do site.
    v5.13: o que se muda dentro de uma prova vale só para ela (qi-pref:<id da prova>, fica no aparelho). */
 window.qiPrefId = function(){ var id = window.QI_PROVA_ID; if (!id) try { id = new URLSearchParams(location.search).get("p"); } catch(e){} return id || ""; };
@@ -52,9 +53,17 @@ window.qiTema = function(){
 };
 window.qiPaleta = function(){
   var p = window.qiPrefLer("paleta") || "oceano";
-  if (["oceano","floresta","lavanda","goiaba","nanquim","pergaminho"].indexOf(p) < 0) p = "oceano";
-  document.documentElement.setAttribute("data-paleta", p);
+  if (["oceano","floresta","lavanda","goiaba","nanquim","pergaminho","propria"].indexOf(p) < 0) p = "oceano";
+  var html = document.documentElement;
+  html.setAttribute("data-paleta", p);
+  if (p === "propria"){ var c = window.qiCores(); html.style.setProperty("--pp1", c.p); html.style.setProperty("--pp2", c.a); }
   return p;
+};
+/* v5.22: cores da paleta Minha (globais, valem para todas as provas) */
+window.qiCores = function(){
+  var o = null; try { o = JSON.parse(localStorage.getItem("qi:paleta-cores") || "null"); } catch(e){}
+  var hex = function(x, d){ return /^#[0-9a-f]{6}$/i.test(x || "") ? x : d; };
+  return {p: hex(o && o.p, "#1c5fa8"), a: hex(o && o.a, "#c46a3c")};
 };
 window.qiLayout(); window.qiTema(); window.qiPaleta();
 </script>
@@ -70,6 +79,9 @@ window.qiPaleta = function(){ document.documentElement.setAttribute("data-paleta
 :root[data-paleta="goiaba"]{--hue:#b02f68; --hue-d:#f39abf; --t2:#c9575a; --t3:#9a4777; --t4:#c46a3c}
 :root[data-paleta="nanquim"]{--hue:#3d4552; --hue-d:#cbd2dc; --t2:#5a6472; --t3:#4b5873; --t4:#6e6862}
 :root[data-paleta="pergaminho"]{--hue:#8a5a2b; --hue-d:#d9a86a; --t2:#a0522d; --t3:#7a6a2f; --t4:#6b4f3a}
+/* v5.22: Minha (cores escolhidas pela pessoa, em --pp1 e --pp2) */
+:root[data-paleta="propria"]{--hue:var(--pp1,#1c5fa8); --hue-d:color-mix(in srgb,var(--pp1,#1c5fa8) 55%,#fff);
+  --t2:var(--pp2,#c46a3c); --t3:color-mix(in srgb,var(--pp1,#1c5fa8) 50%,var(--pp2,#c46a3c)); --t4:color-mix(in srgb,var(--pp2,#c46a3c) 70%,#3d4552)}
 /* tom de cada ícone de tema (--tn), legível no claro e no escuro */
 .tn1{--tn:var(--hue)} .tn2{--tn:var(--t2)} .tn3{--tn:var(--t3)} .tn4{--tn:var(--t4)}
 :root{
@@ -551,6 +563,32 @@ dialog .marcar input[type=checkbox], #dlgMos input[type=checkbox]{accent-color:v
 /* mosaico */
 #dlgMos{width:min(760px,calc(100vw - 24px));height:min(88vh,860px);padding:0;display:none;grid-template-rows:auto auto minmax(0,1fr) auto}
 #dlgMos[open]{display:grid}
+/* Criar: importar (com prompt) e editor de lista */
+#dlgImp .imp-bts{display:grid;gap:8px;margin-top:14px}
+#dlgImp p{margin:6px 0 0;color:var(--muted);font-size:14px}
+#dlgEd{width:min(760px,calc(100vw - 24px));height:min(92vh,960px);padding:0;display:none;grid-template-rows:auto minmax(0,1fr)}
+#dlgEd[open]{display:grid}
+.ed-topo{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.ed-topo h2{margin:0;flex:1;font-size:18px}
+.ed-corpo{overflow-y:auto;padding:14px 16px 24px;display:grid;gap:12px;align-content:start}
+.ed-corpo input[type=text],.ed-corpo textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;color:var(--ink);background:var(--caixa,var(--bg));border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.ed-corpo textarea{resize:vertical;min-height:44px;line-height:1.45}
+.ed-corpo input:focus,.ed-corpo textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+#edTit{font-size:17px;font-weight:600}
+.ed-q{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px;background:var(--surface)}
+.ed-qt{display:flex;align-items:center;gap:10px}
+.ed-qt b{flex:1}
+.ed-qt label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);cursor:pointer}
+.ed-qt input{accent-color:var(--accent)}
+.ed-x{border:0;background:none;color:var(--muted);width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:16px}
+.ed-x:hover{background:var(--surface-2);color:var(--bad,#b1291f)}
+.ed-alt{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:6px}
+.ed-alt input[type=radio]{accent-color:var(--ok,#1b7148);width:18px;height:18px;margin:0}
+.ed-alt .l{font-weight:600;width:16px;text-align:center;color:var(--muted)}
+.ed-alt.certa .l{color:var(--ok,#1b7148)}
+.ed-linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ed-img img{max-width:100%;max-height:260px;border-radius:10px;display:block}
+.ed-mini{font-size:13.5px;padding:6px 10px}
 .mos-topo{padding:18px 20px 6px;display:grid;gap:10px}
 .mos-filtro{padding:8px 20px 10px;border-bottom:1px solid var(--line)}
 .mos-filtro input{width:100%;min-height:42px;border:1px solid var(--line);border-radius:var(--r);padding:0 12px;background:var(--surface);color:var(--ink)}
@@ -722,6 +760,25 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     <label class="interruptor"><input type="checkbox" id="raOn" role="switch"><span aria-hidden="true"></span></label></div>
   <div class="aj" id="raL"></div>
   <div class="dlg-acoes"><button class="btn ghost" type="button" id="raPadrao" data-t>Restaurar padrão</button><button class="btn primary" type="button" data-fechar data-t>Pronto</button></div>
+</dialog>
+<dialog id="dlgImp" aria-labelledby="impT">
+  <h2 id="impT" data-t>Importar lista</h2>
+  <p data-t>Cole o prompt numa IA junto com suas questões e importe o arquivo que ela gerar.</p>
+  <div class="imp-bts">
+    <button class="btn" type="button" id="impPrompt" data-t>Copiar prompt</button>
+    <button class="btn primary" type="button" id="impArq" data-t>Escolher arquivo</button>
+    <button class="btn" type="button" data-fechar data-t>Cancelar</button>
+  </div>
+</dialog>
+<dialog id="dlgEd" aria-labelledby="edT">
+  <div class="ed-topo"><h2 id="edT" data-t>Nova lista</h2><button class="btn" type="button" data-fechar data-t>Cancelar</button><button class="btn primary" type="button" id="edOk" data-t>Salvar</button></div>
+  <div class="ed-corpo">
+    <input type="text" id="edTit" maxlength="100" placeholder="Título" aria-label="Título" autocomplete="off">
+    <textarea id="edDesc" rows="2" maxlength="300" placeholder="Descrição (opcional)" aria-label="Descrição"></textarea>
+    <div id="edQs" style="display:grid;gap:12px"></div>
+    <div class="ed-linha"><button class="btn" type="button" id="edMais" data-t>+ Questão</button></div>
+    <input type="file" id="edArq" accept="image/*" hidden>
+  </div>
 </dialog>
 <dialog id="dlgMos" aria-labelledby="mosT">
   <div class="mos-topo">
@@ -1013,6 +1070,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* Criar: importar uma lista, montar um mosaico ou criar uma pasta (como o "+" do Instagram) */
   function criar(){
     acoes(T("Criar"), [
+      {txt: T("Nova lista"), ico: I.lapis, fazer: () => abrirEditor(null)},
       {txt: T("Importar lista"), ico: I.importar, fazer: escolher},
       {txt: T("Novo mosaico"), ico: I.mosaico, fazer: () => abrirMosaico(null)},
       {txt: T("Nova pasta"), ico: I.novaPasta, fazer: async () => {
@@ -1741,7 +1799,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       doAparelho = (await QI.importadas.listar()).map(r => ({
         id: r.prova.id, titulo: r.prova.titulo, descricao: r.prova.descricao, disciplina: r.prova.disciplina, origem: r.prova.origem,
         banca: r.prova.banca, ano: r.prova.ano, blocos: QI.blocosDe(r.prova),
-        n: r.prova.questoes.length, itens: QI.itensDe(r.prova), qs: QI.qsDe(r.prova), importadaEm: r.importadaEm, importada: true}));
+        n: r.prova.questoes.length, itens: QI.itensDe(r.prova), qs: QI.qsDe(r.prova), importadaEm: r.importadaEm, importada: true, editavel: !!r.fonte}));
       indice = null;
     } catch(e){ doAparelho = []; }
   }
@@ -1878,6 +1936,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     if (e.mosaico) return opcoesMosaico(e);
     const nome = nomeDe(e), renomeada = nome !== e.titulo;
     const itens = [
+      ...(e.editavel ? [{txt: T("Editar"), ico: I.lapis, fazer: async () => { const r = await QI.importadas.ler(id); if (r && r.fonte) abrirEditor(r); }}] : []),
       {txt: T("Renomear"), ico: I.lapis, fazer: async () => {
         const n = await pedirTexto(T("Renomear"), nome);
         if (n === null) return;
@@ -2166,17 +2225,132 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     if (!t.closest(".menu")) fecharMenu();
   });
 
+  /* ---------- editor de lista (Criar → Nova lista; Editar nas opções). Grava no formato simples (fonte) e no do motor (prova) ---------- */
+  const LS_RASC = "qi-site:rascunho";
+  let ED = null, edReg = null, edImgQ = -1;
+  const novoQId = () => "q" + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 5);
+  const novaQ = () => ({id: novoQId(), tema: "", enunciado: "", alternativas: ["", "", "", ""], correta: "", comentario: "", resposta: "", disc: false, imagem: ""});
+  function abrirEditor(reg){
+    edReg = reg;
+    if (reg){
+      const f = reg.fonte;
+      ED = {id: reg.id, titulo: f.titulo || "", descricao: f.descricao || "", feitaComIA: !!f.feitaComIA, questoes: (f.questoes || []).map(q => {
+        const alts = Array.isArray(q.alternativas) ? q.alternativas.slice() : [];
+        let c = String(q.correta ?? "").toUpperCase(); if (/^\d+$/.test(c)) c = "ABCDEFGH"[+c - 1] || "";
+        return {id: q.id || novoQId(), tema: q.tema || "", enunciado: q.enunciado || "", alternativas: alts.length ? alts : ["", "", "", ""], correta: c,
+          comentario: q.comentario || "", comentarios: q.comentarios, resposta: q.resposta || "", disc: !alts.length, imagem: q.imagem || ""}; })};
+    } else {
+      let r = null; try { r = JSON.parse(localStorage.getItem(LS_RASC) || "null"); } catch(e){}
+      ED = r && Array.isArray(r.questoes) ? r : {titulo: "", descricao: "", questoes: [novaQ()]};
+    }
+    $("#edTit").value = ED.titulo; $("#edDesc").value = ED.descricao;
+    edDesenhar();
+    T.pagina($("#dlgEd"));
+    $("#edT").textContent = reg ? T("Editar lista") : T("Nova lista");
+    $("#dlgEd").showModal();
+    if (!reg && !ED.titulo) $("#edTit").focus();
+  }
+  const edGuardar = () => { if (!edReg) try { localStorage.setItem(LS_RASC, JSON.stringify(ED)); } catch(e){} };
+  function edDesenhar(){
+    const L = "ABCDEFGH";
+    $("#edQs").innerHTML = ED.questoes.map((q, i) => `<section class="ed-q" data-q="${i}">
+      <div class="ed-qt"><b>${T("Questão {n}", {n: i + 1})}</b><label><input type="checkbox" data-disc${q.disc ? " checked" : ""}>${T("Discursiva")}</label>${ED.questoes.length > 1 ? `<button class="ed-x" type="button" data-delq aria-label="${esc(T("Excluir questão"))}">✕</button>` : ""}</div>
+      <input type="text" data-k="tema" value="${esc(q.tema)}" maxlength="60" placeholder="${esc(T("Tema (opcional)"))}" autocomplete="off">
+      <textarea data-k="enunciado" rows="4" placeholder="${esc(T("Enunciado"))}">${esc(q.enunciado)}</textarea>
+      <div class="ed-img">${q.imagem ? `<img src="${esc(q.imagem)}" alt="">` : ""}<div class="ed-linha" style="margin-top:${q.imagem ? 6 : 0}px"><button class="btn ed-mini" type="button" data-img>${q.imagem ? T("Trocar imagem") : T("+ Imagem")}</button>${q.imagem ? `<button class="btn ed-mini" type="button" data-semimg>${T("Tirar imagem")}</button>` : ""}</div></div>
+      ${q.disc ? `<textarea data-k="resposta" rows="3" placeholder="${esc(T("Resposta esperada"))}">${esc(q.resposta)}</textarea>` : `
+        ${q.alternativas.map((a, j) => `<div class="ed-alt${q.correta === L[j] ? " certa" : ""}"><input type="radio" name="edc${i}" data-c="${L[j]}"${q.correta === L[j] ? " checked" : ""} aria-label="${esc(T("Correta"))}"><span class="l">${L[j]}</span><input type="text" data-alt="${j}" value="${esc(a)}" placeholder="${esc(T("Alternativa {x}", {x: L[j]}))}" autocomplete="off">${q.alternativas.length > 2 ? `<button class="ed-x" type="button" data-delalt="${j}" aria-label="${esc(T("Excluir"))}">✕</button>` : "<span></span>"}</div>`).join("")}
+        <div class="ed-linha">${q.alternativas.length < 6 ? `<button class="btn ed-mini" type="button" data-maisalt>${T("+ Alternativa")}</button>` : ""}</div>
+        <textarea data-k="comentario" rows="2" placeholder="${esc(T("Comentário (opcional)"))}">${esc(q.comentario)}</textarea>`}
+    </section>`).join("");
+  }
+  $("#edTit").addEventListener("input", ev => { ED.titulo = ev.target.value; edGuardar(); });
+  $("#edDesc").addEventListener("input", ev => { ED.descricao = ev.target.value; edGuardar(); });
+  $("#edQs").addEventListener("input", ev => {
+    const sec = ev.target.closest("[data-q]"); if (!sec) return;
+    const q = ED.questoes[+sec.dataset.q], t = ev.target;
+    if (t.dataset.k) q[t.dataset.k] = t.value;
+    else if (t.dataset.alt != null) q.alternativas[+t.dataset.alt] = t.value;
+    else if (t.dataset.c){ q.correta = t.dataset.c; sec.querySelectorAll(".ed-alt").forEach(x => x.classList.toggle("certa", x.querySelector("[data-c]").checked)); }
+    else if (t.hasAttribute("data-disc")){ q.disc = t.checked; edDesenhar(); }
+    edGuardar();
+  });
+  $("#edQs").addEventListener("click", ev => {
+    const sec = ev.target.closest("[data-q]"); if (!sec) return;
+    const i = +sec.dataset.q, q = ED.questoes[i], b = ev.target.closest("button"); if (!b) return;
+    const L = "ABCDEFGH";
+    if (b.hasAttribute("data-delq")){ if (!confirm(T("Excluir a questão {n}?", {n: i + 1}))) return; ED.questoes.splice(i, 1); }
+    else if (b.hasAttribute("data-maisalt")) q.alternativas.push("");
+    else if (b.dataset.delalt != null){
+      const j = +b.dataset.delalt, ci = L.indexOf(q.correta);
+      q.alternativas.splice(j, 1);
+      q.correta = ci === j ? "" : ci > j ? L[ci - 1] : q.correta;
+    }
+    else if (b.hasAttribute("data-img")){ edImgQ = i; $("#edArq").click(); return; }
+    else if (b.hasAttribute("data-semimg")) q.imagem = "";
+    else return;
+    edGuardar(); edDesenhar();
+  });
+  $("#edMais").onclick = () => {
+    ED.questoes.push(novaQ()); edGuardar(); edDesenhar();
+    const u = $("#edQs").lastElementChild; if (u){ u.scrollIntoView({behavior: "smooth", block: "start"}); u.querySelector("[data-k=enunciado]").focus({preventScroll: true}); }
+  };
+  /* imagem: reduzida para no máximo 1200 px e gravada dentro da lista */
+  $("#edArq").addEventListener("change", ev => {
+    const f = ev.target.files && ev.target.files[0]; ev.target.value = "";
+    if (!f || edImgQ < 0) return;
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 1200 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      let d = c.toDataURL("image/webp", .8); if (!d.startsWith("data:image/webp")) d = c.toDataURL("image/jpeg", .8);
+      URL.revokeObjectURL(url);
+      ED.questoes[edImgQ].imagem = d; edGuardar(); edDesenhar();
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); aviso(T("Imagem inválida")); };
+    im.src = url;
+  });
+  $("#dlgEd").addEventListener("click", ev => { if (ev.target.closest("[data-fechar]")) ev.currentTarget.close(); });
+  $("#edOk").onclick = async () => {
+    const S = {darcy: 1, id: ED.id || (edReg && edReg.id), titulo: ED.titulo, descricao: ED.descricao, feitaComIA: !!ED.feitaComIA,
+      questoes: ED.questoes.map(q => q.disc
+        ? {id: q.id, tema: q.tema, enunciado: q.enunciado, resposta: q.resposta, ...(q.imagem ? {imagem: q.imagem} : {})}
+        : {id: q.id, tema: q.tema, enunciado: q.enunciado, alternativas: q.alternativas, correta: q.correta, comentario: q.comentario,
+           ...(q.comentarios ? {comentarios: q.comentarios} : {}), ...(q.imagem ? {imagem: q.imagem} : {})})};
+    /* alternativas em branco no fim não contam */
+    S.questoes.forEach(q => { if (q.alternativas){ while (q.alternativas.length && !String(q.alternativas[q.alternativas.length - 1]).trim()) q.alternativas.pop(); } });
+    let P;
+    try { P = QI.deSimples(S); } catch(e){ aviso(T(e.message.charAt(0).toUpperCase() + e.message.slice(1))); return; }
+    S.id = P.id;
+    const aqui = !edReg && aba() === "inicio" ? atual() : null;
+    await QI.importadas.gravar({id: P.id, prova: P, importadaEm: edReg ? edReg.importadaEm : Date.now(), fonte: S});
+    QI.ocultas.mostrar(P.id);
+    if (aqui && !QI.org.pastaDe(P.id)) QI.org.mover(P.id, aqui);
+    if (!edReg) try { localStorage.removeItem(LS_RASC); } catch(e){}
+    $("#dlgEd").close();
+    await carregarImportadas(); desenhar();
+    aviso(T("Lista salva"));
+  };
+
   /* ---------- importar ---------- */
-  const escolher = () => $("#arq").click();
+  const escolher = () => { T.pagina($("#dlgImp")); $("#dlgImp").showModal(); };
+  $("#impArq").onclick = () => { $("#dlgImp").close(); $("#arq").click(); };
+  $("#impPrompt").onclick = async () => {
+    try { await navigator.clipboard.writeText(QI.PROMPT_IA); aviso(T("Prompt copiado")); }
+    catch(e){ const t = document.createElement("textarea"); t.value = QI.PROMPT_IA; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); aviso(T("Prompt copiado")); } catch(_){} t.parentNode.removeChild(t); }
+  };
+  $("#dlgImp").addEventListener("click", ev => { if (ev.target === ev.currentTarget || ev.target.closest("[data-fechar]")) ev.currentTarget.close(); });
   $("#arq").addEventListener("change", async ev => {
     const nomes = [], erros = [], aqui = aba() === "inicio" ? atual() : null;
     for (const f of ev.target.files){
       try {
-        const P = JSON.parse((await f.text()).replace(/^﻿/, ""));
+        let P = JSON.parse((await f.text()).replace(/^﻿/, "").replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "")), fonte = null;
+        if (QI.ehSimples(P)){ try { fonte = P; P = QI.deSimples(P); fonte.id = P.id; } catch(e){ erros.push(`${f.name}: ${T(e.message)}`); continue; } }
         const prob = QI.validar(P);
         if (prob){ erros.push(`${f.name}: ${prob}`); continue; }
         delete P.saida;
-        await QI.importadas.gravar({id: P.id, prova: P, importadaEm: Date.now()});
+        await QI.importadas.gravar(fonte ? {id: P.id, prova: P, importadaEm: Date.now(), fonte} : {id: P.id, prova: P, importadaEm: Date.now()});
         QI.ocultas.mostrar(P.id);
         if (aqui && !QI.org.pastaDe(P.id)) QI.org.mover(P.id, aqui);   /* importou dentro de uma pasta: fica nela */
         nomes.push(P.titulo);
@@ -2193,17 +2367,20 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     ["layout", "Tela", "auto", [["auto","Auto"],["desktop","Notebook"],["mobile","Celular"]]],
     ["tema", "Tema", "auto", [["auto","Auto"],["claro","Claro"],["escuro","Escuro"]]],
     ["paleta", "Cores", "oceano", [["oceano","Oceano",["#1c5fa8","#3a3f95","#0e8a9c","#2b3a5c"]],["floresta","Floresta",["#2f7468","#2b8aa0","#55803a","#6f7f2a"]],
-      ["lavanda","Lavanda",["#5a52a8","#7d4fa8","#6b3f7f","#7a6fc4"]],["goiaba","Goiaba",["#b02f68","#c9575a","#9a4777","#c46a3c"]],["nanquim","Nanquim",["#3d4552","#5a6472","#4b5873","#6e6862"]],["pergaminho","Pergaminho",["#8a5a2b","#a0522d","#7a6a2f","#6b4f3a"]]]],
+      ["lavanda","Lavanda",["#5a52a8","#7d4fa8","#6b3f7f","#7a6fc4"]],["goiaba","Goiaba",["#b02f68","#c9575a","#9a4777","#c46a3c"]],["nanquim","Nanquim",["#3d4552","#5a6472","#4b5873","#6e6862"]],["pergaminho","Pergaminho",["#8a5a2b","#a0522d","#7a6a2f","#6b4f3a"]],["propria","Minha",null]]],
     ["ordem", "Ordem", "original", [["original","Original"],["tema","Por tema"],["aleatoria","Aleatória"]]],
     ["nav:d", "Navegação no notebook", "rolagem", [["uma","Uma por vez"],["rolagem","Rolagem"]]],
     ["nav:m", "Navegação no celular", "dedo", [["dedo","Deslizar"],["uma","Uma por vez"],["rolagem","Rolagem"]]],
     ["relogio", "Relógio", "1", [["1","Visível"],["0","Oculto"]]]
   ];
+  /* paleta Minha: as cores são escolhidas dentro de uma lista (qi:paleta-cores) */
+  const coresMinha = () => { let o = null; try { o = JSON.parse(localStorage.getItem("qi:paleta-cores") || "null"); } catch(e){}
+    const h = (x, d) => /^#[0-9a-f]{6}$/i.test(x || "") ? x : d; return [h(o && o.p, "#1c5fa8"), h(o && o.a, "#c46a3c")]; };
   const ajLer = (k, padrao) => { try { return localStorage.getItem("qi:" + k) || padrao; } catch(e){ return padrao; } };
   function pintaAjustes(){
     $("#ajL").innerHTML = AJ.map(([k, rot, padrao, ops]) => { const v = ajLer(k, padrao);
       return `<div class="aj-l"><span>${T(rot)}</span><div class="seg" role="radiogroup" aria-label="${esc(T(rot))}">${ops.map(([o, n, cs]) =>
-        `<button type="button" role="radio" aria-checked="${o === v}" data-aj="${k}" data-v="${o}">${cs ? `<span class="sws">${cs.map(c => `<span class="sw" style="background:${c}"></span>`).join("")}</span>` : ""}${T(n)}</button>`).join("")}</div></div>`; }).join("");
+        `<button type="button" role="radio" aria-checked="${o === v}" data-aj="${k}" data-v="${o}">${(cs = cs || (o === "propria" ? coresMinha() : null)) ? `<span class="sws">${cs.map(c => `<span class="sw" style="background:${c}"></span>`).join("")}</span>` : ""}${T(n)}</button>`).join("")}</div></div>`; }).join("");
   }
   $("#btAjustes").onclick = () => { fecharMenu(); pintaAjustes(); $("#dlgAjustes").showModal(); };
   $("#dlgAjustes").addEventListener("click", ev => {

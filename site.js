@@ -108,6 +108,55 @@
     return "";
   }
 
+  /* ---------- formato simples (Criar e prompt de importação) ----------
+     {darcy: 1, titulo, descricao?, feitaComIA?, questoes: [{id?, tema?, enunciado, alternativas: [..] , correta: "B",
+      comentario?, comentarios?: [..], imagem?} | {id?, tema?, enunciado, resposta, imagem?}]}
+     Vira o formato do motor (questões com itens). Os ids das questões ficam fixos, para as respostas continuarem ligadas. */
+  const PROMPT_IA = "Organize as questões que vou enviar no fim desta mensagem num arquivo JSON para importar no app Darcy.\n\nRegras:\n- Não invente nem mude o conteúdo: só organize o que eu enviar, com o mesmo texto e na mesma ordem.\n- \"correta\" é a letra da alternativa certa (A, B, C...). Se faltar o gabarito de uma questão, deixe \"correta\" vazio e me avise no fim.\n- Questão sem alternativas é discursiva: use \"resposta\" com a resposta esperada, em vez de \"alternativas\" e \"correta\".\n- \"tema\", \"comentario\" e \"comentarios\" (um por alternativa, na mesma ordem) são opcionais: preencha só se eu tiver enviado.\n- Separe parágrafos com uma linha em branco (\\n\\n).\n- \"feitaComIA\": true se as questões foram escritas por uma IA; false se foram escritas por pessoas.\n- Responda só com o JSON, num bloco de código, e salve como arquivo .json.\n\nFormato:\n{\n  \"darcy\": 1,\n  \"titulo\": \"Título curto da lista\",\n  \"descricao\": \"Uma frase sobre a lista\",\n  \"feitaComIA\": false,\n  \"questoes\": [\n    {\n      \"tema\": \"Assunto\",\n      \"enunciado\": \"Texto da questão objetiva.\",\n      \"alternativas\": [\"Texto da A\", \"Texto da B\", \"Texto da C\", \"Texto da D\"],\n      \"correta\": \"B\",\n      \"comentario\": \"Explicação da resposta.\"\n    },\n    {\n      \"tema\": \"Assunto\",\n      \"enunciado\": \"Texto da questão discursiva.\",\n      \"resposta\": \"Resposta esperada.\"\n    }\n  ]\n}\n\nMinhas questões:";
+  const ehSimples = o => !!o && typeof o === "object" && (o.darcy === 1 || (Array.isArray(o.questoes) && o.questoes.length > 0 && o.questoes.every(q => q && !q.itens)));
+  function deSimples(S){
+    const L = "ABCDEFGH", h = t => String(t ?? "").replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]));
+    const par = t => String(t ?? "").trim() ? String(t).trim().split(/\n\s*\n/).map(p => "<p>" + h(p.trim()).replace(/\n/g, "<br>") + "</p>").join("") : "";
+    const titulo = String(S.titulo || "").trim();
+    if (!titulo) throw new Error("falta o título");
+    if (!Array.isArray(S.questoes) || !S.questoes.length) throw new Error("não há questões");
+    const usados = new Set();
+    const questoes = S.questoes.map((q, i) => {
+      const n = i + 1;
+      if (!q || !String(q.enunciado || "").trim()) throw new Error(`questão ${n} sem enunciado`);
+      let id = typeof q.id === "string" && /^[\w-]{1,40}$/.test(q.id) ? q.id : "q" + n;
+      while (usados.has(id)) id += "x";
+      usados.add(id);
+      const bloco = String(q.tema || "").trim().slice(0, 60) || "Geral";
+      let alts = Array.isArray(q.alternativas) ? q.alternativas : q.alternativas && typeof q.alternativas === "object" ? Object.keys(q.alternativas).sort().map(k => q.alternativas[k]) : [];
+      alts = alts.map(a => String(a ?? "").trim()).filter(Boolean);
+      let item;
+      if (alts.length){
+        if (alts.length < 2) throw new Error(`questão ${n} com uma alternativa só`);
+        if (alts.length > L.length) throw new Error(`questão ${n} com alternativas demais`);
+        let c = String(q.correta ?? "").trim().toUpperCase();
+        if (/^\d+$/.test(c)) c = L[+c - 1] || "";
+        if (!c || L.indexOf(c) < 0 || L.indexOf(c) >= alts.length) throw new Error(`questão ${n} sem gabarito`);
+        const cs = Array.isArray(q.comentarios) ? q.comentarios : q.comentarios && typeof q.comentarios === "object" ? alts.map((_, j) => q.comentarios[L[j]]) : [];
+        item = {id: id + "-a", rotulo: "", pontos: 1, tipo: "objetiva", dificuldade: ["facil", "media", "dificil"].includes(q.dificuldade) ? q.dificuldade : "media",
+          tema: bloco, ideia: "", enunciado: "", alternativas: alts.map((t, j) => ({id: L[j], texto: h(t), comentario: h(cs[j] || "")})), correta: c, resposta: par(q.comentario)};
+      } else {
+        if (!String(q.resposta || "").trim()) throw new Error(`questão ${n} sem alternativas nem resposta`);
+        item = {id: id + "-a", rotulo: "", pontos: 1, tipo: "discursiva", dificuldade: ["facil", "media", "dificil"].includes(q.dificuldade) ? q.dificuldade : "media",
+          tema: bloco, ideia: "", enunciado: "", resposta: par(q.resposta), pontosChave: []};
+      }
+      const Q = {id, numero: n, pontos: 1, bloco, tema: bloco, etiquetas: [bloco], enunciado: par(q.enunciado), fontes: [], itens: [item]};
+      const img = String(q.imagem || "");
+      if (/^data:image\/(png|jpe?g|webp|gif);base64,/.test(img) || /^https:\/\//.test(img)) Q.figura = {legenda: "", nota: "", img, alt: "Imagem da questão"};
+      return Q;
+    });
+    const ids = questoes.map(q => q.id), sorteio = ids.slice();
+    for (let i = sorteio.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [sorteio[i], sorteio[j]] = [sorteio[j], sorteio[i]]; }
+    const id = typeof S.id === "string" && /^aut-[\w-]{3,40}$/.test(S.id) ? S.id : "aut-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    return {id, titulo: titulo.slice(0, 100), descricao: String(S.descricao || "").trim().slice(0, 300), origem: S.feitaComIA ? "Feita com IA" : "Autorais",
+      disciplina: {nome: "Autoral", icone: "caneta", cor: "#26705b"}, ordem: "original", sorteio, icones: {}, questoes};
+  }
+
   /* ---------- resultados, ocultas e recentes ---------- */
   const itensDe = P => P.questoes.flatMap(q => q.itens.map(i => i.id));
   function progresso(id, itens){
@@ -430,7 +479,7 @@
   if ("serviceWorker" in navigator && location.protocol !== "file:")
     navigator.serviceWorker.register("sw.js").catch(() => {});
 
-  window.QI = {chaveValida, entrar, esquecerSenha, catalogo, lerBin, importadas, validar, itensDe,
+  window.QI = {chaveValida, entrar, esquecerSenha, catalogo, lerBin, importadas, validar, ehSimples, deSimples, PROMPT_IA, itensDe,
     progresso, apagarResultados, ocultas, minhas, recentes, chaveTexto, usarChave, org,
     catalogoCache, provaInteira, qsDe, blocosDe, situacao, geral, montarVirtual, mosaicos, indiceBusca, semAcento, srs, assuntos};
 })();

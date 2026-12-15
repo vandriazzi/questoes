@@ -535,7 +535,8 @@
     ["lavanda",  T("Lavanda"),  ["#5a52a8","#7d4fa8","#6b3f7f","#7a6fc4"]],
     ["goiaba",   T("Goiaba"),   ["#b02f68","#c9575a","#9a4777","#c46a3c"]],
     ["nanquim",  T("Nanquim"),  ["#3d4552","#5a6472","#4b5873","#6e6862"]],
-    ["pergaminho", T("Pergaminho"), ["#8a5a2b","#a0522d","#7a6a2f","#6b4f3a"]]];
+    ["pergaminho", T("Pergaminho"), ["#8a5a2b","#a0522d","#7a6a2f","#6b4f3a"]],
+    ["propria", T("Minha"), null]];   /* v5.22: amostras e cores vêm de qiCores() */
   const palBtn = $("#palBtn"), palPop = $("#palPop");
   palBtn.innerHTML = svg(IC.paleta);
   function pintaPal(){
@@ -543,8 +544,10 @@
     const o = PALETAS.find(x=>x[0]===atual) || PALETAS[0];
     palBtn.dataset.tip = T("Paleta: {x}", {x: o[1]});
     palBtn.setAttribute("aria-label", T("Paleta de cores: {x}. Clique para escolher.", {x: o[1]}));
+    const mc = window.qiCores();
     palPop.innerHTML = `<div class="pp-t">${T("Paleta de cores")}</div>` + PALETAS.map(([k,n,cs])=>
-      `<button type="button" role="menuitemradio" aria-checked="${k===o[0]}" data-pal="${k}"><span class="sws">${cs.map(c=>`<span class="sw" style="background:${c}"></span>`).join("")}</span>${n}<span class="ck">✓</span></button>`).join("");
+      `<button type="button" role="menuitemradio" aria-checked="${k===o[0]}" data-pal="${k}"><span class="sws">${(cs || [mc.p, mc.a]).map(c=>`<span class="sw" style="background:${c}"></span>`).join("")}</span>${n}<span class="ck">✓</span></button>`).join("") +
+      `<div class="pp-cores"><label>${T("Principal")}<input type="color" data-cor="p" value="${mc.p}"></label><label>${T("Apoio")}<input type="color" data-cor="a" value="${mc.a}"></label></div>`;
   }
   function palAbre(on){
     palPop.hidden = !on; palBtn.setAttribute("aria-expanded", String(on));
@@ -555,6 +558,20 @@
     palPop.querySelector('[aria-checked="true"]').focus({preventScroll:true});
   }
   palBtn.addEventListener("click", ()=>palAbre(palPop.hidden));
+  /* v5.22: mexer numa cor já escolhe a paleta Minha; a cor muda ao vivo e fica salva para todas as provas */
+  palPop.addEventListener("input", e=>{
+    const inp = e.target.closest("[data-cor]"); if (!inp) return;
+    const c = window.qiCores(); c[inp.dataset.cor] = inp.value;
+    try { localStorage.setItem("qi:paleta-cores", JSON.stringify(c)); } catch(_){}
+    if (window.qiPrefLer("paleta") !== "propria"){ window.qiPrefGravar("paleta", "propria"); pintaPadrao(); }
+    window.qiPaleta();
+    const b = palPop.querySelector('[data-pal="propria"]');
+    palPop.querySelectorAll("[data-pal]").forEach(x => x.setAttribute("aria-checked", String(x === b)));
+    if (b) b.querySelectorAll(".sw").forEach((sw, i) => sw.style.background = i ? c.a : c.p);
+    palBtn.dataset.tip = T("Paleta: {x}", {x: T("Minha")});
+    palBtn.setAttribute("aria-label", T("Paleta de cores: {x}. Clique para escolher.", {x: T("Minha")}));
+  });
+  palPop.addEventListener("change", e=>{ if (e.target.closest("[data-cor]")) pintaPal(); });
   palPop.addEventListener("click", e=>{
     const b = e.target.closest("[data-pal]"); if (!b) return;
     window.qiPrefGravar("paleta", b.dataset.pal); pintaPadrao();
@@ -1465,7 +1482,7 @@
     else if (e.key === "qi-pref:" + PROVA.id || e.key === "qi:ordem" || e.key === "qi:nav:m" || e.key === "qi:nav:d"){ aplicaAjustes(); }
     else if (e.key === "qi:layout"){ relayout(); }
     else if (e.key === "qi:tema"){ window.qiTema(); syncPrefs(); }
-    else if (e.key === "qi:paleta"){ window.qiPaleta(); pintaPal(); }
+    else if (e.key === "qi:paleta" || e.key === "qi:paleta-cores"){ window.qiPaleta(); pintaPal(); }
     else if (e.key === "qi:relogio"){ relogio = e.newValue !== "0"; crPinta(); }
     else if (e.key === SEQ_KEY || e.key === ALT_KEY){ SEQ = seqSalva() || SEQ_BASE; ALTS = altSalvas(); if (ordem === "aleatoria") aplicarOrdem("aleatoria"); }
   });

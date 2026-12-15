@@ -11,7 +11,8 @@
 /* Preferências globais (valem para todas as provas):
    qi:layout = "auto" | "mobile" | "desktop"  → visualização celular (m) × notebook (d)
    qi:tema   = "auto" | "claro"  | "escuro"   → tema claro ou escuro
-   qi:paleta = "oceano" | "floresta" | "lavanda" | "goiaba" | "nanquim" | "pergaminho" → paleta de cores
+   qi:paleta = "oceano" | "floresta" | "lavanda" | "goiaba" | "nanquim" | "pergaminho" | "propria" → paleta de cores
+   qi:paleta-cores = {"p": "#rrggbb", "a": "#rrggbb"} → cor principal e de apoio da paleta "propria" (Minha), para todas as provas
    (também qi:relogio, qi:nav:m, qi:nav:d e qi:ordem). Esse é o padrão, escolhido nos Ajustes da página inicial do site.
    v5.13: o que se muda dentro de uma prova vale só para ela (qi-pref:<id da prova>, fica no aparelho). */
 window.qiPrefId = function(){ var id = window.QI_PROVA_ID; if (!id) try { id = new URLSearchParams(location.search).get("p"); } catch(e){} return id || ""; };
@@ -49,9 +50,17 @@ window.qiTema = function(){
 };
 window.qiPaleta = function(){
   var p = window.qiPrefLer("paleta") || "oceano";
-  if (["oceano","floresta","lavanda","goiaba","nanquim","pergaminho"].indexOf(p) < 0) p = "oceano";
-  document.documentElement.setAttribute("data-paleta", p);
+  if (["oceano","floresta","lavanda","goiaba","nanquim","pergaminho","propria"].indexOf(p) < 0) p = "oceano";
+  var html = document.documentElement;
+  html.setAttribute("data-paleta", p);
+  if (p === "propria"){ var c = window.qiCores(); html.style.setProperty("--pp1", c.p); html.style.setProperty("--pp2", c.a); }
   return p;
+};
+/* v5.22: cores da paleta Minha (globais, valem para todas as provas) */
+window.qiCores = function(){
+  var o = null; try { o = JSON.parse(localStorage.getItem("qi:paleta-cores") || "null"); } catch(e){}
+  var hex = function(x, d){ return /^#[0-9a-f]{6}$/i.test(x || "") ? x : d; };
+  return {p: hex(o && o.p, "#1c5fa8"), a: hex(o && o.a, "#c46a3c")};
 };
 window.qiLayout(); window.qiTema(); window.qiPaleta();
 </script>
@@ -149,7 +158,8 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    data-t (T.pagina traduz antes de montar a página). Números e datas no formato do idioma (T.locale()). Na página solta,
    sem idioma.js, um T de reserva devolve o português. O conteúdo da PROVA não é traduzido; campo opcional PROVA.idioma.
    v5.21: questão anulada ou excluída do cálculo pela banca (q.anulada = "anulada" | "excluida"). Antes de responder, nada indica;
-   ao responder, o item fica "Anulada" (ou "Excluída") em cor neutra, com o gabarito marcado, e sai do acerto, das Erradas e do histórico. */
+   ao responder, o item fica "Anulada" (ou "Excluída") em cor neutra, com o gabarito marcado, e sai do acerto, das Erradas e do histórico.
+   v5.22: paleta Minha: a pessoa escolhe a cor principal e a de apoio (qi:paleta-cores); as outras duas saem da mistura delas. */
 /* Paleta: --hue = destaque no tema claro, --hue-d = no escuro. Fundos e linhas recebem um toque da cor. */
 /* Paletas: 4 cores cada (uma linha de cartela). --hue = cor principal (botões, destaques) no claro;
    --hue-d = a principal no escuro; --t2..--t4 = cores de apoio: alternam nos ícones dos temas e tingem os painéis.
@@ -160,6 +170,9 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
 :root[data-paleta="goiaba"]{--hue:#b02f68; --hue-d:#f39abf; --t2:#c9575a; --t3:#9a4777; --t4:#c46a3c}
 :root[data-paleta="nanquim"]{--hue:#3d4552; --hue-d:#cbd2dc; --t2:#5a6472; --t3:#4b5873; --t4:#6e6862}
 :root[data-paleta="pergaminho"]{--hue:#8a5a2b; --hue-d:#d9a86a; --t2:#a0522d; --t3:#7a6a2f; --t4:#6b4f3a}
+/* v5.22: Minha (cores escolhidas pela pessoa, em --pp1 e --pp2) */
+:root[data-paleta="propria"]{--hue:var(--pp1,#1c5fa8); --hue-d:color-mix(in srgb,var(--pp1,#1c5fa8) 55%,#fff);
+  --t2:var(--pp2,#c46a3c); --t3:color-mix(in srgb,var(--pp1,#1c5fa8) 50%,var(--pp2,#c46a3c)); --t4:color-mix(in srgb,var(--pp2,#c46a3c) 70%,#3d4552)}
 /* tom de cada ícone de tema (--tn), legível no claro e no escuro */
 .tn1{--tn:var(--hue)} .tn2{--tn:var(--t2)} .tn3{--tn:var(--t3)} .tn4{--tn:var(--t4)}
 :root{
@@ -581,6 +594,12 @@ body.v-cad .strip button:not(.in-cad){display:none}
 .pal-pop .sw + .sw{margin-left:-5px}
 .pal-pop .ck{margin-left:auto;color:var(--accent);visibility:hidden}
 .pal-pop button[aria-checked="true"] .ck{visibility:visible}
+.pal-pop .pp-cores{display:flex;gap:6px;padding:4px 8px 6px 36px}
+.pal-pop .pp-cores label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;flex:1}
+.pal-pop .pp-cores input{width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:50%;background:none;cursor:pointer;flex:none}
+.pal-pop .pp-cores input::-webkit-color-swatch-wrapper{padding:0}
+.pal-pop .pp-cores input::-webkit-color-swatch{border:0;border-radius:50%}
+.pal-pop .pp-cores input::-moz-color-swatch{border:0;border-radius:50%}
 
 /* tutorial: destaque na tela + balão; os passos de exemplo trazem questões próprias, que não contam no progresso */
 .tgl.novo{animation:pulso 1.6s ease-out 4}
