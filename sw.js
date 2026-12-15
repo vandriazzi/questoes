@@ -1,18 +1,22 @@
 /* Guarda o site e as provas no aparelho: abre na hora e funciona sem internet.
    A cada publicação muda a VERSAO; o aparelho baixa a versão nova em segundo plano e passa a usá-la
    na próxima vez que o site for aberto. */
-const VERSAO = "ffa27a13c7ff";
+const VERSAO = "1a69f173b414";
 const ARQUIVOS = [
  "./",
  "provas/a60fdc209358ebede978.bin",
  "provas/12e42209d702b97a9992.bin",
+ "provas/0c6a447ac2aa25a90bfa.bin",
  "provas/c93d532088e57f6cb98f.bin",
  "provas/0cccdd37ef0420a20e1e.bin",
  "provas/a4ef1698452de271bb91.bin",
  "provas/ec8676c1486b98a17f78.bin",
  "provas/17bb91031648d3d808d8.bin",
  "provas/65cafec678caace67b68.bin",
+ "provas/fedd8d0314e0593c8c5d.bin",
+ "provas/319ab05993bff87fc251.bin",
  "provas/ff255c553a5ae122d113.bin",
+ "provas/2ba4beaa775c7d0746ef.bin",
  "provas/92b0b73ac031e6473015.bin",
  "catalogo.bin",
  "cofre.json",
