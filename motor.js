@@ -35,7 +35,9 @@
   document.addEventListener("visibilitychange", ()=>{ if (document.hidden && saveT){ clearTimeout(saveT); saveT = 0; grava(); } });
   let emRev = false;   /* aba Revisão aberta: os itens mostram e gravam as respostas da revisão */
   const st = id => ((emRev ? R : S)[id] ||= {});
-  const s1 = id => S[id] || {};   /* 1ª tentativa */
+  /* 1ª tentativa. v5.23: depois de "Refazer" na aba Questões, a 1ª resposta fica guardada em p1 e é ela que conta
+     (resultado, revisão, desempenho); a resposta nova aparece na tela, como uma revisão */
+  const s1 = id => { const s = S[id] || {}; return s.p1 ? Object.assign({}, s, {status: s.p1}) : s; };
   const s2 = id => R[id] || {};   /* revisão */
   const $ = (s,r=document)=>r.querySelector(s);
   const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
@@ -1382,7 +1384,9 @@
     return t.trim();
   }
   function redo(id){
-    (emRev ? R : S)[id] = {}; save();
+    if (emRev) R[id] = {};
+    else { const v = S[id] || {}, p1 = v.p1 || v.status; S[id] = p1 ? {p1} : {}; }   /* a 1ª resposta não se perde ao refazer */
+    save();
     if (emRev){ const it = OBJ.find(i=>i.id === id); if (it){ sorteiaRev(it); gravaAltRev(); aplicarAlts(); } }
   }
 

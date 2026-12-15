@@ -994,7 +994,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     for (const [pid, qid] of e.refs){
       const its = (mapa.get(pid) || new Map()).get(qid); if (!its) continue;
       const S = cache[pid] ||= lsJ("qi:" + pid);
-      for (const i of its){ total++; const st = S[i] && S[i].status; if (st){ feitos++; if (st !== "anulada"){ validos++; pontos += st === "certa" ? 1 : st === "parcial" ? .5 : 0; } } }
+      for (const i of its){ total++; const st = S[i] && (S[i].p1 || S[i].status); if (st){ feitos++; if (st !== "anulada"){ validos++; pontos += st === "certa" ? 1 : st === "parcial" ? .5 : 0; } } }
     }
     return {feitos, total, acerto: validos ? pontos / validos : null};
   }

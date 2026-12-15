@@ -184,7 +184,7 @@
     const S = lsLer("qi:" + id, {}) || {};
     let feitos = 0, pontos = 0, validos = 0;   /* "anulada": questão anulada pela banca; conta como feita, fora do percentual */
     for (const i of itens){
-      const st = S[i] && S[i].status;
+      const st = S[i] && (S[i].p1 || S[i].status);   /* p1: 1ª resposta guardada ao refazer (motor v5.23) */
       if (st){ feitos++; if (st !== "anulada"){ validos++; pontos += st === "certa" ? 1 : st === "parcial" ? .5 : 0; } }
     }
     return {feitos, total: itens.length, acerto: validos ? pontos / validos : null};
@@ -295,7 +295,7 @@
     const meta = lsLer("qi-sync:meta", {}) || {};
     const mS = (meta["qi:" + id] || {}).sub || {}, mR = (meta["qi:" + id + ":revisao"] || {}).sub || {};
     const H = lsLer("qi:" + id + ":tentativas", []), ult = Array.isArray(H) && H.length ? (H[H.length - 1].its || {}) : {};
-    const st = i => { const a = S[i] && S[i].status, b = R[i] && R[i].status;
+    const st = i => { const a = S[i] && (S[i].p1 || S[i].status), b = R[i] && R[i].status;   /* refazer na aba Questões não troca a 1ª resposta (p1) */
       if (a && b) return (mS[i] || 0) > (mR[i] || 0) ? a : b;
       return b || a || ult[i] || ""; };
     const m = S.__m || {};
