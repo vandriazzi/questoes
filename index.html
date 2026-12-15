@@ -815,8 +815,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <div class="ed-topo"><h2 id="edT" data-t>Elaborar questões</h2><button class="btn" type="button" data-fechar data-t>Cancelar</button><button class="btn primary" type="button" id="edOk" data-t>Salvar</button></div>
   <div class="ed-corpo">
     <input type="text" id="edTit" maxlength="100" placeholder="Título (ex.: P1 de Cardiologia 2024)" aria-label="Título" autocomplete="off">
-    <textarea id="edDesc" rows="2" maxlength="300" placeholder="Descrição" aria-label="Descrição"></textarea>
-    <div class="ed-grade"><input type="text" id="edBanca" maxlength="60" placeholder="Banca ou faculdade" aria-label="Banca" autocomplete="off"><input type="text" id="edAno" inputmode="numeric" maxlength="4" placeholder="Ano" aria-label="Ano" autocomplete="off"></div>
+    <textarea id="edDesc" rows="3" maxlength="300" placeholder="De onde vem, para que serve, como foi feita" aria-label="Descrição"></textarea>
+    <div class="ed-grade"><input type="text" id="edBanca" maxlength="60" placeholder="Banca ou faculdade" aria-label="Banca ou faculdade" autocomplete="off"><input type="text" id="edDisc" maxlength="40" placeholder="Disciplina" aria-label="Disciplina" autocomplete="off"><input type="text" id="edSem" maxlength="20" placeholder="Semestre" aria-label="Semestre" autocomplete="off"><input type="text" id="edAno" inputmode="numeric" maxlength="4" placeholder="Ano" aria-label="Ano" autocomplete="off"></div>
+    <div class="chips" id="edTags"><button class="chip" type="button" data-edtag="provaAntiga" aria-pressed="false" data-t>Prova antiga</button><button class="chip" type="button" data-edtag="feitaComIA" aria-pressed="false" data-t>Feita com IA</button></div>
     <div id="edQs" style="display:grid;gap:12px"></div>
     <div class="ed-linha"><button class="btn" type="button" id="edMais" data-t>+ Questão</button></div>
     <input type="file" id="edArq" accept="image/*" hidden>
@@ -1413,7 +1414,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const L = $("#inL"); L.innerHTML = svgI(BI[D.icone] || BI.livro); L.style.cssText = cor ? "--dc:" + cor : "";
     $("#inT").textContent = nomeDe(e);
     const blocos = e.mosaico ? [] : e.blocos || [];
-    $("#inM").textContent = [e.mosaico ? T("Mosaico") : e.origem, e.banca, e.ano, qtdQ(e.n), blocos.length > 1 ? T.n(blocos.length, "tema", "temas") : ""].filter(Boolean).join(" · ");
+    $("#inM").textContent = [e.mosaico ? T("Mosaico") : e.origem, e.importada && e.disciplina && e.disciplina.nome !== "Autoral" ? e.disciplina.nome : "", e.banca, e.semestre, e.ano, qtdQ(e.n), blocos.length > 1 ? T.n(blocos.length, "tema", "temas") : ""].filter(Boolean).join(" · ");
     let d = e.descricao || "";
     if (e.mosaico){ const k = new Set(e.refs.map(r => r[0])).size; d = k === 1 ? T("Questões reunidas de 1 lista.") : T("Questões reunidas de {n} listas.", {n: k}); }
     $("#inD").textContent = d; $("#inD").hidden = !d;
@@ -1879,7 +1880,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     try {
       doAparelho = (await QI.importadas.listar()).map(r => ({
         id: r.prova.id, titulo: r.prova.titulo, descricao: r.prova.descricao, disciplina: r.prova.disciplina, origem: r.prova.origem,
-        banca: r.prova.banca, ano: r.prova.ano, blocos: QI.blocosDe(r.prova),
+        banca: r.prova.banca, ano: r.prova.ano, semestre: r.prova.semestre, blocos: QI.blocosDe(r.prova),
         n: r.prova.questoes.length, itens: QI.itensDe(r.prova), qs: QI.qsDe(r.prova), importadaEm: r.importadaEm, importada: true, editavel: !!r.fonte}));
       indice = null;
     } catch(e){ doAparelho = []; }
@@ -2330,12 +2331,14 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     edReg = reg;
     if (reg){
       const f = reg.fonte;
-      ED = {id: reg.id, titulo: f.titulo || "", descricao: f.descricao || "", banca: f.banca || "", ano: f.ano ? String(f.ano) : "", feitaComIA: !!f.feitaComIA, questoes: (f.questoes || []).map(edDeFonte)};
+      ED = {id: reg.id, titulo: f.titulo || "", descricao: f.descricao || "", banca: f.banca || "", ano: f.ano ? String(f.ano) : "", disc: f.disciplina || "", semestre: f.semestre || "", provaAntiga: !!f.provaAntiga, feitaComIA: !!f.feitaComIA, questoes: (f.questoes || []).map(edDeFonte)};
     } else {
       let r = null; try { r = JSON.parse(localStorage.getItem(LS_RASC) || "null"); } catch(e){}
       ED = r && Array.isArray(r.questoes) ? {...r, questoes: r.questoes.map(q => { const n = {...novaQ(), ...q}; if (q.imagem && !q.imagens) n.imagens = [q.imagem]; delete n.imagem; return n; })} : {titulo: "", descricao: "", banca: "", ano: "", questoes: [novaQ()]};
     }
     $("#edTit").value = ED.titulo; $("#edDesc").value = ED.descricao; $("#edBanca").value = ED.banca || ""; $("#edAno").value = ED.ano || "";
+    $("#edDisc").value = ED.disc || ""; $("#edSem").value = ED.semestre || "";
+    document.querySelectorAll("#edTags [data-edtag]").forEach(b => b.setAttribute("aria-pressed", String(!!ED[b.dataset.edtag])));
     edDesenhar();
     T.pagina($("#dlgEd"));
     $("#edT").textContent = reg ? T("Editar lista") : T("Elaborar questões");
@@ -2383,6 +2386,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   $("#edTit").addEventListener("input", ev => { ED.titulo = ev.target.value; edGuardar(); });
   $("#edDesc").addEventListener("input", ev => { ED.descricao = ev.target.value; edGuardar(); });
   $("#edBanca").addEventListener("input", ev => { ED.banca = ev.target.value; edGuardar(); });
+  $("#edDisc").addEventListener("input", ev => { ED.disc = ev.target.value; edGuardar(); });
+  $("#edSem").addEventListener("input", ev => { ED.semestre = ev.target.value; edGuardar(); });
+  $("#edTags").addEventListener("click", ev => { const b = ev.target.closest("[data-edtag]"); if (!b) return; const k = b.dataset.edtag; ED[k] = !ED[k]; b.setAttribute("aria-pressed", String(ED[k])); edGuardar(); });
   $("#edAno").addEventListener("input", ev => { ED.ano = ev.target.value.replace(/\D/g, "").slice(0, 4); edGuardar(); });
   $("#edQs").addEventListener("toggle", ev => { const sec = ev.target.closest && ev.target.closest("[data-q]"); if (sec && ev.target.matches(".ed-mais")) ED.questoes[+sec.dataset.q]._aberto = ev.target.open; }, true);
   $("#edQs").addEventListener("input", ev => {
@@ -2446,7 +2452,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       ...(q.passos.trim() ? {passos: q.passos.split("\n").map(s => s.trim()).filter(Boolean)} : {}), ...(q.video.trim() ? {video: q.video.trim()} : {}),
       ...(q.siglas.trim() ? {siglas: q.siglas.trim()} : {}), ...(q.fontes.trim() ? {fontes: q.fontes.split("\n").map(s => s.trim()).filter(Boolean)} : {})});
     const S = {darcy: 1, id: ED.id || (edReg && edReg.id), titulo: ED.titulo, descricao: ED.descricao, ...(ED.banca && ED.banca.trim() ? {banca: ED.banca.trim()} : {}),
-      ...(/^\d{4}$/.test(ED.ano || "") ? {ano: +ED.ano} : {}), feitaComIA: !!ED.feitaComIA,
+      ...(/^\d{4}$/.test(ED.ano || "") ? {ano: +ED.ano} : {}), feitaComIA: !!ED.feitaComIA, ...(ED.provaAntiga ? {provaAntiga: true} : {}),
+      ...((ED.disc || "").trim() ? {disciplina: ED.disc.trim()} : {}), ...((ED.semestre || "").trim() ? {semestre: ED.semestre.trim()} : {}),
       questoes: ED.questoes.map(q => {
         if (q.disc) return {id: q.id, tema: q.tema, enunciado: q.enunciado, resposta: q.resposta, ...extra(q)};
         const alts = q.alternativas.map((a, j) => q.altImgs[j] ? {texto: a, imagem: q.altImgs[j]} : a), cs = q.alternativas.map((_, j) => q.comentarios[j] || "");
