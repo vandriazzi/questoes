@@ -9,7 +9,7 @@
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Darcy">
-<meta name="theme-color" content="#14325c">
+<meta name="theme-color" content="#193d5f">
 <script>
 /* Preferências globais (valem para todas as provas):
    qi:layout = "auto" | "mobile" | "desktop"  → visualização celular (m) × notebook (d)
@@ -58,6 +58,11 @@ window.qiPaleta = function(){
 };
 window.qiLayout(); window.qiTema(); window.qiPaleta();
 </script>
+<script>
+/* identidade do app: a página inicial usa sempre a paleta "darcy" (cores da logo); a paleta dos Ajustes vale só dentro das listas */
+document.documentElement.setAttribute("data-paleta", "darcy");
+window.qiPaleta = function(){ document.documentElement.setAttribute("data-paleta", "darcy"); };
+</script>
 <style>
 :root{--hue:#1c5fa8; --hue-d:#7fb3ee; --t2:#3a3f95; --t3:#0e8a9c; --t4:#2b3a5c}
 :root[data-paleta="floresta"]{--hue:#2f7468; --hue-d:#74c7b4; --t2:#2b8aa0; --t3:#55803a; --t4:#6f7f2a}
@@ -105,6 +110,17 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
 @media (prefers-color-scheme: dark){:root[data-paleta="pergaminho"]:not([data-theme="light"]){
   --bg:#1d1611; --surface:#261d16; --surface-2:#30251c; --ink:#efe3d1; --muted:#b4a28b; --line:#41321f;
   --accent-ink:#1d1611; --accent-soft:#3b2b1c; --ok-soft:#1f2d1c; --mid-soft:#3a2b12; --bad-soft:#3d1d17; --scrim:rgba(0,0,0,.6)}}
+/* paleta do app (cores da logo): verde #26705b, marinho #193d5f, marrom #653f24, bege #ddcbaf.
+   Claro: fundo bege; escuro: fundo marinho. Vem depois das cores do motor para valer por cima delas. */
+:root[data-paleta="darcy"]{--hue:#26705b; --hue-d:#74c7ab; --t2:#193d5f; --t3:#653f24; --t4:#a87a3e;
+  --bg:#f8f4ec; --caixa:#fffdf8; --surface:#f2ebdf; --surface-2:#e9dfcf; --ink:#1d2925; --muted:#62695f; --line:#e0d5c3;
+  --accent-soft:#dcebe2; --scrim:rgba(25,38,48,.45)}
+:root[data-paleta="darcy"][data-theme="dark"]{
+  --bg:#0c1620; --caixa:#101c27; --surface:#122130; --surface-2:#182a3b; --ink:#e7ece8; --muted:#98a8b2; --line:#22364a;
+  --accent-ink:#0c1620; --accent-soft:#143229; --scrim:rgba(0,0,0,.6)}
+@media (prefers-color-scheme: dark){:root[data-paleta="darcy"]:not([data-theme="light"]){
+  --bg:#0c1620; --caixa:#101c27; --surface:#122130; --surface-2:#182a3b; --ink:#e7ece8; --muted:#98a8b2; --line:#22364a;
+  --accent-ink:#0c1620; --accent-soft:#143229; --scrim:rgba(0,0,0,.6)}}
 *{box-sizing:border-box} [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 15.5px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
@@ -122,8 +138,6 @@ h1,h2{margin:0;letter-spacing:-.015em;line-height:1.25}
 .btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
 .btn svg{width:18px;height:18px;flex:none}
 .ico{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-@media (max-width:560px){ .btn .rot{display:none} .acoes .btn{padding:0 11px} #btAjustes{display:none} }
-@media (min-width:561px){ #btAjustes2{display:none} }
 
 /* topo */
 .top{display:flex;align-items:center;gap:12px;margin-bottom:8px}
@@ -145,7 +159,7 @@ h1,h2{margin:0;letter-spacing:-.015em;line-height:1.25}
 .card .onde{color:var(--accent)}
 @media (max-width:700px){ .busca{order:3;width:100%} }
 .menu{position:relative}
-.menu-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:10;min-width:260px;background:var(--bg);border:1px solid var(--line);border-radius:12px;
+.menu-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:40;min-width:240px;background:var(--bg);border:1px solid var(--line);border-radius:12px;
   box-shadow:0 12px 30px rgba(0,0,0,.18);padding:6px;display:grid}
 .menu-pop button{border:0;background:transparent;color:var(--ink);text-align:left;padding:11px 12px;border-radius:8px;min-height:44px}
 .menu-pop button:hover{background:var(--surface)}
@@ -242,13 +256,201 @@ dialog input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);
 .sw:first-child{border-radius:4px 0 0 4px}.sw:last-child{border-radius:0 4px 4px 0}
 
 /* revisão geral */
-.card.geral .logo{background:var(--accent)}
+.card.geral .logo{background:#193d5f}
+:root[data-theme="dark"] .card.geral .logo{background:#2c5a86}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;min-height:36px;padding:0 13px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
 .chip:hover{border-color:var(--accent)}
 .chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
 .chip svg{width:16px;height:16px}
-#dlgBanca{width:min(620px,calc(100vw - 24px))}
+/* navegação (como no Instagram): no notebook, barra lateral à esquerda (só ícones até 1100 px);
+   no celular, barra fixa no pé da tela. Itens: Início · Explorar · Criar · Revisão · Perfil */
+.nav{position:fixed;z-index:30;background:var(--bg);display:flex}
+.nav button{border:0;background:none;color:var(--ink);display:flex;align-items:center;gap:14px;border-radius:12px;font-size:15.5px;font-weight:500;transition:background-color .15s,transform .15s}
+.nav button:hover{background:var(--surface)}
+.nav button:active{transform:scale(.96)}
+.nav button[aria-current="page"]{font-weight:700}
+.nav button[aria-current="page"] .ico{stroke-width:2.5}
+.nav .ico{width:26px;height:26px;flex:none}
+.nav-foto{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden}
+.nav-foto img{width:100%;height:100%;object-fit:cover;display:block}
+.nav button[aria-current="page"] .nav-foto img{outline:2px solid var(--ink);outline-offset:1px;border-radius:50%}
+.nav-marca .marca{width:30px;height:30px}
+.nav-marca b{font-size:22px;font-weight:700;letter-spacing:-.02em}
+@media (min-width:561px){
+  .nav{left:0;top:0;bottom:0;width:244px;flex-direction:column;gap:4px;padding:calc(18px + env(safe-area-inset-top,0px)) 12px 18px;border-right:1px solid var(--line)}
+  .nav button{padding:12px;min-height:50px}
+  .nav-marca{margin-bottom:18px}
+  body.com-nav .wrap{margin-left:244px}
+  body.com-nav .top .marca, body.com-nav .top h1{display:none}
+  body.com-nav .top{justify-content:flex-end;min-height:0}
+  body.com-nav .top:has(> .busca[hidden]){display:none}
+}
+@media (min-width:561px) and (max-width:1100px){
+  .nav{width:76px;align-items:center}
+  .nav button span:not(.nav-foto):not(.marca){display:none}
+  .nav-marca b{display:none}
+  body.com-nav .wrap{margin-left:76px}
+}
+@media (max-width:560px){
+  .nav{left:0;right:0;bottom:0;justify-content:space-around;border-top:1px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px))}
+  .nav button{flex:1;justify-content:center;min-height:50px;padding:0}
+  .nav button span:not(.nav-foto){display:none}
+  .nav-marca{display:none!important}
+  body.com-nav .wrap{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+  body.com-nav .aviso{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+}
+.top .busca{margin-left:auto}
+body.com-nav .top{flex-wrap:wrap}
+/* explorar */
+.exp-chips{margin:6px 0 4px}
+/* + Minha lista: botão com rótulo no pé do cartão; adicionada, vira contorno com ✓ */
+.card-w.exp .card{padding:15px 15px 62px}
+.card-w .add{position:absolute;right:12px;bottom:12px;min-height:36px;padding:0 13px 0 10px;border:1px solid var(--accent);border-radius:10px;
+  background:var(--accent);color:var(--accent-ink);display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;
+  transition:background-color .15s,color .15s,border-color .15s,transform .15s}
+.card-w .add:hover{filter:brightness(1.08)}
+.card-w .add:active{transform:scale(.95)}
+.card-w .add svg{width:17px;height:17px;stroke-width:2.4}
+.card-w .add.tem{background:transparent;color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));filter:none}
+.card-w .add.tem:hover{background:var(--accent-soft)}
+.card-w .add.pulo{animation:pulo .35s cubic-bezier(.2,.7,.3,1.4)}
+@keyframes pulo{40%{transform:scale(1.08)}}
+/* perfil */
+.perfil-topo{display:flex;align-items:center;gap:16px;margin:8px 0 18px}
+.perfil-foto{width:76px;height:76px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:var(--surface-2);color:var(--muted)}
+.perfil-foto img{width:100%;height:100%;object-fit:cover}
+.perfil-foto svg{width:40px;height:40px}
+.perfil-id{flex:1;min-width:0}
+.perfil-id h2{font-size:20px;overflow-wrap:anywhere}
+.perfil-id .m{font-size:13.5px;color:var(--muted)}
+.perfil-nums{display:flex;gap:28px;margin:0 0 16px}
+.perfil-nums div{display:grid}
+.perfil-nums b{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.perfil-nums span{font-size:13px;color:var(--muted)}
+.perfil-abas{display:flex;border-top:1px solid var(--line);margin-bottom:12px}
+.perfil-abas button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:0;background:none;color:var(--muted);min-height:46px;font-size:14px;font-weight:600;letter-spacing:.02em;border-top:2px solid transparent;margin-top:-1px}
+.perfil-abas button[aria-selected="true"]{color:var(--ink);border-top-color:var(--ink)}
+.perfil-abas svg{width:18px;height:18px}
+@media (max-width:560px){ .perfil-abas button span{display:none} .perfil-abas svg{width:22px;height:22px} }
+.perfil-priv{display:flex;justify-content:flex-end;margin:-4px 0 10px}
+.priv{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:10px;min-height:34px;padding:0 11px;font-size:13px}
+.priv:hover{border-color:var(--accent);color:var(--ink)}
+.priv svg{width:15px;height:15px}
+.priv[data-pub="1"]{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.rev-resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+/* revisão do dia: desligada e ajustes */
+.card.desl{cursor:default}
+.card.desl:hover{border-color:var(--line);box-shadow:none}
+.card.desl:active{transform:none}
+.card .ativar{justify-self:start;margin-top:8px;min-height:36px}
+.ra-topo{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.ra-topo h2{flex:1;margin:0}
+.interruptor{padding:0!important;cursor:pointer}
+.interruptor input{position:absolute;opacity:0;width:1px;height:1px}
+.interruptor span{width:46px;height:28px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);position:relative;display:block;transition:background-color .2s}
+.interruptor span::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.interruptor input:checked + span{background:var(--accent);border-color:var(--accent)}
+.interruptor input:checked + span::after{transform:translateX(18px)}
+.interruptor input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+#raL.desl{opacity:.45;pointer-events:none}
+.aj-n{display:flex;gap:8px;flex-wrap:wrap}
+.aj-n label{display:flex;align-items:center;gap:6px;padding:0;font-size:14px;color:var(--muted)}
+.aj-n input{width:64px;min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);padding:0 8px;font:inherit;font-size:14.5px;text-align:center}
+#dlgRevAj{width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+.seg button[aria-pressed]{flex:1 1 auto}
+/* apresentação (primeira vez) */
+.boas{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.boas-passo{width:min(440px,100%);min-width:0;height:100%;max-height:760px;display:flex;flex-direction:column}
+.boas-idioma{align-items:center;justify-content:center;gap:10px;text-align:center}
+.boas-idioma .marca{width:96px;height:96px}
+.boas-nome{font-size:30px;letter-spacing:-.02em;margin-bottom:28px}
+.boas-lin{display:grid;gap:10px;width:100%}
+.boas-lin button{min-height:54px;font-size:17px;border-radius:14px;justify-content:center}
+.boas-pular{align-self:flex-end}
+.boas-trilho{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.boas-trilho::-webkit-scrollbar{display:none}
+.boas-slide{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:0 10px}
+.boas-arte{width:min(260px,62vw);aspect-ratio:1;border-radius:32px;display:grid;place-items:center;margin-bottom:18px;position:relative}
+.boas-arte svg{width:44%;height:44%;color:#fff;stroke-width:1.6}
+.boas-arte .marca{width:62%;height:62%}
+.boas-slide h2{font-size:26px;letter-spacing:-.02em}
+.boas-slide p{margin:0;color:var(--muted);font-size:16px;max-width:320px}
+.boas-pe{display:grid;gap:18px;justify-items:center;padding-top:12px}
+.boas-pe .btn{width:100%;min-height:52px;font-size:16px;border-radius:14px}
+.boas-pontos{display:flex;gap:7px}
+.boas-pontos i{width:7px;height:7px;border-radius:50%;background:var(--line);transition:background-color .2s,width .2s}
+.boas-pontos i.on{background:var(--accent);width:20px;border-radius:99px}
+/* revisão do dia: próximos 7 dias */
+.agenda{display:flex;gap:4px;align-items:flex-end;height:26px;margin-top:6px}
+.agenda i{flex:1;max-width:18px;min-height:3px;border-radius:3px;background:color-mix(in srgb,var(--accent) 35%,var(--surface-2))}
+.agenda i:first-child{background:var(--accent)}
+/* por assunto */
+#dlgAss{width:min(620px,calc(100vw - 24px));padding:0;display:none;flex-direction:column;max-height:min(760px,calc(100dvh - 24px))}
+#dlgAss[open]{display:flex}
+.ass-topo{padding:18px 18px 10px;display:grid;gap:10px;border-bottom:1px solid var(--line)}
+.ass-topo h2{margin:0}
+.ass-topo input{min-height:42px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--ink);padding:0 12px;font-size:15px}
+.ass-lista{overflow:auto;padding:6px 18px;flex:1}
+.ass-area > summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;padding:11px 0;font-weight:650;border-bottom:1px solid var(--line)}
+.ass-area > summary::-webkit-details-marker{display:none}
+.ass-area > summary .n{margin-left:auto;font-weight:400;color:var(--muted);font-size:13px}
+.ass-area > summary svg{width:16px;height:16px;transition:transform .15s;color:var(--muted)}
+.ass-area[open] > summary svg{transform:rotate(180deg)}
+.ass-sub{padding:6px 0 6px 6px}
+.ass-sub h3{font-size:13px;font-weight:600;color:var(--muted);margin:8px 0 2px;display:flex;align-items:center;gap:8px}
+.ass-l{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:14.5px;cursor:pointer}
+.ass-l input,.ass-sub h3 input{width:18px;height:18px;margin:0;accent-color:var(--accent);flex:none}
+.ass-l .n{margin-left:auto;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.ass-pe{display:flex;gap:8px;align-items:center;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.ass-pe .n{flex:1;color:var(--muted);font-size:14px}
+/* desempenho */
+.des-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.tile{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--surface)}
+.tile b{display:block;font-size:26px;font-weight:650;line-height:1.15;font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--muted)}
+.painel{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px;background:var(--surface);min-width:0}
+.paineis{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.paineis > div{min-width:0}
+@media (max-width:900px){ .paineis{grid-template-columns:minmax(0,1fr)} }
+.painel-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.painel-h h2{font-size:16px;flex:1;min-width:120px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:2px;gap:2px;background:var(--bg);flex-wrap:wrap}
+.seg button{border:0;background:none;border-radius:8px;padding:4px 11px;font-size:13.5px;color:var(--muted);min-height:32px}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.d-trilha{font-size:13.5px;margin:0 0 8px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.d-trilha button{border:0;background:none;color:var(--accent);padding:2px 0;font:inherit}
+.barras{display:grid;gap:2px}
+.barra-l{display:grid;grid-template-columns:minmax(90px,32%) minmax(0,1fr) 92px 34px;gap:10px;align-items:center;padding:6px 6px;border-radius:9px;color:var(--ink)}
+.barra-l.clica{cursor:pointer}
+.barra-l.clica:hover{background:var(--surface-2)}
+.barra-l .nome{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trk{display:flex;height:12px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.trk i{height:100%}
+.trk .c{background:var(--ok)} .trk .p{background:var(--mid)} .trk .e{background:var(--bad)}
+.barra-l .num{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.barra-l .num b{color:var(--ink);font-weight:650}
+@media (max-width:640px){
+  .barra-l{grid-template-columns:minmax(0,1fr) auto 34px;grid-template-areas:"nome num tr" "trk trk tr";row-gap:5px}
+  .barra-l .nome{grid-area:nome} .barra-l .num{grid-area:num} .barra-l .trk{grid-area:trk} .barra-l > :last-child{grid-area:tr}
+  .painel{padding:14px 12px}
+}
+.treinar{width:32px;height:32px;border:1px solid transparent;border-radius:8px;background:none;color:var(--muted);display:grid;place-items:center}
+.treinar:hover{border-color:var(--accent);color:var(--accent)}
+.treinar svg{width:16px;height:16px}
+.legenda{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:10px}
+.legenda span{display:inline-flex;align-items:center;gap:5px}
+.legenda i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.ativ{display:flex;align-items:flex-end;gap:3px;height:110px;padding-top:6px}
+.ativ i{flex:1;min-height:2px;border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--accent) 75%,transparent);cursor:default}
+.ativ i:hover,.ativ i.sel{background:var(--accent)}
+.ativ-info{font-size:13px;color:var(--muted);margin-top:8px;min-height:1.4em;font-variant-numeric:tabular-nums}
+.fracos{list-style:none;margin:0;padding:0}
+.fracos li{display:grid;grid-template-columns:minmax(0,1fr) auto 34px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.fracos li:first-child{border-top:0}
+.fracos small{display:block;color:var(--muted);font-size:12.5px}
+.fracos .pc{font-weight:650;font-variant-numeric:tabular-nums}
+.des-vazio{color:var(--muted);font-size:14px;padding:6px 0}
 .intro-topo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 13px;align-items:center}
 .intro-topo .logo{grid-row:span 2;align-self:center}
 .intro-topo h2{margin:0}
@@ -258,11 +460,29 @@ dialog input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);
 .intro-temas{list-style:none;padding:0 8px 0 0;margin:0 0 4px;max-height:40vh;overflow:auto}
 .intro-temas li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
 .intro-temas li span{color:var(--muted);font-variant-numeric:tabular-nums}
-.tbl-banca{max-height:60vh;overflow:auto;margin:8px -4px 0}
-.tbl-banca table{width:100%;border-collapse:collapse;font-size:14px}
-.tbl-banca th,.tbl-banca td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
-.tbl-banca th{position:sticky;top:0;background:var(--bg);font-size:12.5px;color:var(--muted);font-weight:600}
-.tbl-banca .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sel-linha{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin-top:12px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r);
+  background:var(--surface);color:var(--ink);font-size:15px;text-align:left}
+.sel-linha:hover{border-color:var(--accent)}
+.sel-linha b{margin-left:auto;font-weight:500;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%}
+.sel-linha svg{width:16px;height:16px;transform:rotate(-90deg);color:var(--muted);flex:none}
+#dlgEsc{width:min(520px,calc(100vw - 24px));padding:0;display:none;flex-direction:column;max-height:min(720px,calc(100dvh - 24px))}
+#dlgEsc[open]{display:flex}
+.esc-topo{padding:18px 18px 10px;display:grid;gap:10px;border-bottom:1px solid var(--line)}
+.esc-topo h2{margin:0}
+.esc-topo input{min-height:42px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--ink);padding:0 12px;font-size:15px}
+.esc-lista{overflow:auto;padding:4px 18px;flex:1}
+.esc-l{display:flex;align-items:center;gap:10px;padding:9px 0;font-size:14.5px;cursor:pointer;border-bottom:1px solid var(--line)}
+.esc-l input{width:18px;height:18px;margin:0;accent-color:var(--accent);flex:none}
+.esc-l .n{margin-left:auto;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.esc-p > summary{list-style:none;display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;font-weight:600;font-size:14.5px}
+.esc-p > summary::-webkit-details-marker{display:none}
+.esc-p > summary svg.ico{width:16px;height:16px;color:var(--muted);transition:transform .15s}
+.esc-p[open] > summary .seta{transform:rotate(180deg)}
+.esc-p > summary .n{margin-left:auto;font-weight:400;color:var(--muted);font-size:13px}
+.esc-p .esc-dentro{padding-left:22px}
+#dlgEsc input[type=checkbox],#dlgAss input[type=checkbox]{accent-color:var(--accent)}
+.esc-pe{display:flex;gap:8px;align-items:center;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.esc-pe .n{flex:1;color:var(--muted);font-size:14px}
 .dlg-sec{font-size:12.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
 .marcar{display:grid;gap:0;max-height:min(40vh,340px);overflow:auto;margin:6px -4px 0;padding:0 4px}
 .marcar label{align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -325,8 +545,16 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </style>
 </head>
 <body>
+<nav class="nav" id="nav" aria-label="Seções" hidden>
+  <button class="nav-marca" type="button" data-aba="inicio" aria-label="Início"><span class="marca" data-logo></span><b>darcy</b></button>
+  <button type="button" data-aba="inicio"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10.5 8.5-7 8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/></svg><span data-t>Início</span></button>
+  <button type="button" data-aba="explorar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg><span data-t>Explorar</span></button>
+  <button type="button" data-criar><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/></svg><span data-t>Criar</span></button>
+  <button type="button" data-aba="revisao"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/><path d="M12 8v4l2.5 2"/></svg><span data-t>Revisão</span></button>
+  <button type="button" data-aba="perfil"><span class="nav-foto" id="navFoto"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/></svg></span><span data-t>Perfil</span></button>
+</nav>
 <div class="wrap">
-  <header class="top">
+  <header class="top" id="topo">
     <span class="marca" aria-hidden="true" data-logo></span>
     <h1>darcy</h1>
     <label class="busca" id="busca" hidden>
@@ -334,24 +562,6 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       <input type="search" id="buscaTxt" placeholder="Buscar questão ou lista" aria-label="Buscar questão ou lista" autocomplete="off" enterkeyhint="search">
       <button class="limpa" type="button" id="buscaLimpa" aria-label="Limpar busca" hidden><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </label>
-    <div class="acoes" id="acoes" hidden>
-      <button class="btn" type="button" id="btPasta" aria-label="Nova pasta"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10.5v5M9.5 13h5"/></svg><span class="rot">Nova pasta</span></button>
-      <button class="btn" type="button" id="btMosaico" aria-label="Novo mosaico"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 14v6M14 17h6"/></svg><span class="rot">Mosaico</span></button>
-      <button class="btn" type="button" id="btImportar" aria-label="Importar prova"><svg class="ico" viewBox="0 0 24 24"><path d="M12 15V3M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span class="rot">Importar</span></button>
-      <button class="btn ghost" type="button" id="btAjustes" aria-label="Ajustes" title="Ajustes"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
-      <div class="menu">
-        <button class="btn ghost" type="button" id="btMenu" aria-haspopup="true" aria-expanded="false" aria-label="Conta e opções">
-          <svg class="ico" viewBox="0 0 24 24" id="icoMenu"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button>
-        <div class="menu-pop" id="menuPop" hidden>
-          <div class="conta" id="mConta" hidden></div>
-          <button type="button" id="btEntrarG" hidden>Entrar com Google</button>
-          <button type="button" id="btSinc" hidden>Sincronizar</button>
-          <button type="button" id="btSair" hidden>Sair</button>
-          <button type="button" id="btAjustes2">Ajustes</button>
-          <button type="button" id="btEsquecer">Esquecer senha</button>
-        </div>
-      </div>
-    </div>
   </header>
   <nav class="trilha" id="trilha" aria-label="Pastas" hidden></nav>
   <input type="file" id="arq" accept=".json,application/json" multiple hidden>
@@ -361,90 +571,149 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     <p id="entradaTxt" hidden></p>
     <button class="btn google" type="button" id="btGoogle" hidden>
       <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>
-      Entrar com Google</button>
-    <div class="ou" id="ou" hidden>ou</div>
+      <span data-t>Entrar com Google</span></button>
+    <div class="ou" id="ou" hidden data-t>ou</div>
     <form id="senha">
       <input type="password" id="senhaTxt" autocomplete="current-password" aria-label="Senha das provas" placeholder="Senha" required>
       <p class="erro" id="senhaErro" hidden></p>
-      <button class="btn primary" type="submit" id="senhaOk">Entrar</button>
+      <button class="btn primary" type="submit" id="senhaOk" data-t>Entrar</button>
     </form>
   </section>
 
   <main id="principal" hidden>
-    <section class="secao" id="secGeral" hidden><div class="grade" id="gGeral"></div></section>
-    <section class="secao" id="secCont" hidden><h2>Mais recentes</h2><div class="grade" id="gCont"></div></section>
-    <section class="secao" id="secPastas" hidden><h2>Pastas</h2><div class="grade pastas" id="gPastas"></div></section>
-    <section class="secao" id="secTodas"><h2 id="tTodas">Provas</h2><div class="grade" id="gTodas"></div></section>
+   <div id="vListas">
+    <section class="secao" id="secCont" hidden><h2 data-t>Mais recentes</h2><div class="grade" id="gCont"></div></section>
+    <section class="secao" id="secPastas" hidden><h2 data-t>Pastas</h2><div class="grade pastas" id="gPastas"></div></section>
+    <section class="secao" id="secTodas"><h2 id="tTodas">Minha lista</h2><div class="grade" id="gTodas"></div></section>
     <section class="secao" id="secQuest" hidden><h2 id="tQuest">Questões</h2><div class="grade" id="gQuest"></div></section>
     <div class="vazio" id="vazio" hidden><p id="vazioTxt"></p><div class="linha" id="vazioBts"></div></div>
-    <button class="btn ghost ocultas-btn" type="button" id="btOcultas" hidden></button>
-    <section class="secao" id="secOcultas" hidden><h2>Ocultas</h2><div class="grade" id="gOcultas"></div></section>
+   </div>
+   <div id="vExp" hidden>
+    <div class="chips exp-chips" id="expChips" role="group" aria-label="Origem"></div>
+    <div id="expL"></div>
+   </div>
+   <div id="vRev" hidden><div class="grade" id="gRev"></div></div>
+   <div id="vPerfil" hidden>
+    <div class="perfil-topo">
+      <span class="perfil-foto" id="pfFoto"></span>
+      <div class="perfil-id"><h2 id="pfNome"></h2><span class="m" id="pfSub"></span></div>
+      <div class="menu">
+        <button class="btn ghost" type="button" id="btMenu" aria-haspopup="true" aria-expanded="false" aria-label="Opções"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <div class="menu-pop" id="menuPop" hidden>
+          <div class="conta" id="mConta" hidden></div>
+          <button type="button" id="btEntrarG" hidden data-t>Entrar com Google</button>
+          <button type="button" id="btSinc" hidden data-t>Sincronizar</button>
+          <button type="button" id="btAjustes" data-t>Ajustes</button>
+          <button type="button" id="btIdioma" data-t>Idioma</button>
+          <button type="button" id="btBoas" data-t>Apresentação</button>
+          <button type="button" id="btEsquecer" data-t>Esquecer senha</button>
+          <button type="button" id="btSair" hidden data-t>Sair</button>
+        </div>
+      </div>
+    </div>
+    <div class="perfil-nums" id="pfNums"></div>
+    <div class="perfil-abas" role="tablist" id="pfAbas">
+      <button type="button" role="tab" data-pfaba="des"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg><span data-t>Desempenho</span></button>
+      <button type="button" role="tab" data-pfaba="rev"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/><path d="M12 8v4l2.5 2"/></svg><span data-t>Revisões</span></button>
+      <button type="button" role="tab" data-pfaba="cri"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span data-t>Criadas</span></button>
+    </div>
+    <div class="perfil-priv" id="pfPriv"></div>
+    <div id="vDes"></div>
+   </div>
   </main>
 </div>
 
 <dialog id="dlg">
   <form method="dialog">
     <h2 id="dlgT"></h2>
-    <label id="dlgResL"><input type="checkbox" id="dlgRes"> <span>Apagar também os resultados</span></label>
+    <label id="dlgResL"><input type="checkbox" id="dlgRes"> <span data-t>Apagar também os resultados</span></label>
     <div class="dlg-acoes">
-      <button class="btn" value="nao" type="submit">Cancelar</button>
+      <button class="btn" value="nao" type="submit" data-t>Cancelar</button>
       <button class="btn perigo" value="sim" type="submit" id="dlgOk">Excluir</button>
     </div>
   </form>
 </dialog>
 <dialog id="dlgAcoes"><h2 id="acT"></h2><div class="lista-acoes" id="acL"></div>
-  <div class="dlg-acoes"><button class="btn" type="button" data-fechar>Cancelar</button></div></dialog>
+  <div class="dlg-acoes"><button class="btn" type="button" data-fechar data-t>Cancelar</button></div></dialog>
 <dialog id="dlgTexto">
   <form method="dialog" id="txF">
     <h2 id="txT"></h2>
     <input type="text" id="txI" maxlength="80" autocomplete="off" aria-labelledby="txT">
     <div class="dlg-acoes">
-      <button class="btn" type="button" id="txNao">Cancelar</button>
+      <button class="btn" type="button" id="txNao" data-t>Cancelar</button>
       <button class="btn primary" value="sim" type="submit" id="txOk">Salvar</button>
     </div>
   </form>
 </dialog>
 <dialog id="dlgGeral" aria-labelledby="gT">
-  <h2 id="gT">Revisão geral</h2>
+  <h2 id="gT" data-t>Revisão geral</h2>
   <div class="chips" id="gTipos" role="group" aria-label="O que entra">
-    <button class="chip" type="button" data-tipo="err">Erradas</button>
-    <button class="chip" type="button" data-tipo="mar">Marcadas</button>
-    <button class="chip" type="button" data-tipo="parc">Parciais</button>
+    <button class="chip" type="button" data-tipo="err" data-t>Erradas</button>
+    <button class="chip" type="button" data-tipo="mar" data-t>Marcadas</button>
+    <button class="chip" type="button" data-tipo="parc" data-t>Parciais</button>
   </div>
-  <div class="dlg-sec">Listas</div>
-  <div class="chips" id="gGrupos"></div>
-  <div class="marcar" id="gProvas"></div>
-  <div class="dlg-acoes"><button class="btn" type="button" data-fechar>Fechar</button><button class="btn primary" type="button" id="gIr">Revisar</button></div>
+  <button class="sel-linha" type="button" id="gListas"><span data-t>Listas</span><b id="gListasV"></b><svg class="ico" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+  <div class="dlg-acoes"><button class="btn" type="button" data-fechar data-t>Fechar</button><button class="btn primary" type="button" id="gIr">Revisar</button></div>
+</dialog>
+<dialog id="dlgRevAj" aria-labelledby="raT">
+  <div class="ra-topo"><h2 id="raT" data-t>Revisão do dia</h2>
+    <label class="interruptor"><input type="checkbox" id="raOn" role="switch"><span aria-hidden="true"></span></label></div>
+  <div class="aj" id="raL"></div>
+  <div class="dlg-acoes"><button class="btn ghost" type="button" id="raPadrao" data-t>Restaurar padrão</button><button class="btn primary" type="button" data-fechar data-t>Pronto</button></div>
 </dialog>
 <dialog id="dlgMos" aria-labelledby="mosT">
   <div class="mos-topo">
     <h2 id="mosT">Novo mosaico</h2>
     <input type="text" id="mosNome" maxlength="80" placeholder="Nome" aria-label="Nome do mosaico" autocomplete="off">
-    <div class="chips" id="mosProvas" role="group" aria-label="Listas"></div>
+    <button class="sel-linha" type="button" id="mosListas"><span data-t>Listas</span><b id="mosListasV"></b><svg class="ico" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>
-  <div class="mos-filtro"><input type="search" id="mosFiltro" placeholder="Filtrar tema" aria-label="Filtrar tema" autocomplete="off"></div>
+  <div class="mos-filtro" id="mosFiltroW" hidden><input type="search" id="mosFiltro" placeholder="Filtrar tema" aria-label="Filtrar tema" autocomplete="off"></div>
   <div class="mos-lista" id="mosLista"></div>
-  <div class="mos-pe"><span class="n" id="mosN"></span><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn primary" type="button" id="mosOk">Salvar</button></div>
+  <div class="mos-pe"><span class="n" id="mosN"></span><button class="btn" type="button" data-fechar data-t>Cancelar</button><button class="btn primary" type="button" id="mosOk" data-t>Salvar</button></div>
 </dialog>
 <dialog id="dlgIntro" aria-labelledby="inT">
   <div class="intro-topo"><span class="logo" id="inL" aria-hidden="true"></span><h2 id="inT"></h2><span class="m" id="inM"></span></div>
   <p class="intro-d" id="inD"></p>
   <div class="intro-p" id="inP"></div>
   <ul class="intro-temas" id="inTemas"></ul>
-  <div class="dlg-acoes"><button class="btn" type="button" data-fechar>Fechar</button><button class="btn primary" type="button" id="inIr">Começar</button></div>
+  <div class="dlg-acoes"><button class="btn" type="button" data-fechar data-t>Fechar</button><button class="btn" type="button" id="inAdd"></button><button class="btn primary" type="button" id="inIr">Começar</button></div>
 </dialog>
-<dialog id="dlgBanca" class="largo" aria-labelledby="bancaH">
-  <h2 id="bancaH">Por banca</h2>
-  <div class="tbl-banca"><table id="bancaT"></table></div>
-  <div class="dlg-acoes"><button class="btn primary" type="button" data-fechar>Fechar</button></div>
+<dialog id="dlgEsc" aria-labelledby="escT">
+  <div class="esc-topo"><h2 id="escT" data-t>Listas</h2><input type="search" id="escFiltro" placeholder="Buscar lista" aria-label="Buscar lista" autocomplete="off"></div>
+  <div class="esc-lista" id="escLista"></div>
+  <div class="esc-pe"><span class="n" id="escN"></span><button class="btn ghost" type="button" id="escTodas">Todas</button><button class="btn" type="button" data-fechar data-t>Cancelar</button><button class="btn primary" type="button" id="escOk">OK</button></div>
+</dialog>
+<dialog id="dlgAss" aria-labelledby="assT">
+  <div class="ass-topo">
+    <h2 id="assT" data-t>Por assunto</h2>
+    <input type="search" id="assFiltro" placeholder="Filtrar" aria-label="Filtrar assunto" autocomplete="off">
+    <div class="seg" id="assQuais" role="group" aria-label="Quais questões">
+      <button type="button" data-q="todas" aria-pressed="true" data-t>Todas</button><button type="button" data-q="novas" aria-pressed="false" data-t>Não feitas</button><button type="button" data-q="erradas" aria-pressed="false" data-t>Erradas</button>
+    </div>
+  </div>
+  <div class="ass-lista" id="assLista"></div>
+  <div class="ass-pe"><span class="n" id="assN"></span><button class="btn" type="button" data-fechar data-t>Fechar</button><button class="btn primary" type="button" id="assIr" data-t>Começar</button></div>
 </dialog>
 <dialog id="dlgAjustes" aria-labelledby="ajT">
-  <h2 id="ajT">Ajustes</h2>
+  <h2 id="ajT" data-t>Ajustes</h2>
   <div class="aj" id="ajL"></div>
-  <div class="dlg-acoes"><button class="btn primary" type="button" data-fechar>Pronto</button></div>
+  <div class="dlg-acoes"><button class="btn primary" type="button" data-fechar data-t>Pronto</button></div>
 </dialog>
+<section class="boas" id="boas" hidden aria-label="Apresentação">
+  <div class="boas-passo boas-idioma" id="boasIdioma">
+    <span class="marca" aria-hidden="true" data-logo></span>
+    <b class="boas-nome">darcy</b>
+    <div class="boas-lin" id="boasLin"></div>
+  </div>
+  <div class="boas-passo" id="boasSlides" hidden>
+    <button class="btn ghost boas-pular" type="button" id="boasPular" data-t>Pular</button>
+    <div class="boas-trilho" id="boasTrilho"></div>
+    <div class="boas-pe"><div class="boas-pontos" id="boasPontos"></div><button class="btn primary" type="button" id="boasIr" data-t>Continuar</button></div>
+  </div>
+</section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
+<script src="idioma.js"></script>
 <script src="site.js"></script>
 <script src="nuvem-config.js"></script>
 <script src="nuvem.js"></script>
@@ -506,28 +775,47 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     esconder: '<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a15 15 0 0 1-2.6 3.2M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6a8.6 8.6 0 0 0 3.9-.9"/>'
   };
   const NUVEM = window.QI_NUVEM;
-  let chave = null, publicadas = [], doAparelho = [], verOcultas = false;
+  let chave = null, publicadas = [], doAparelho = [];
+  const cmp = (a, b) => String(a).localeCompare(String(b), T.locale());
+  Object.assign(I, {
+    add: '<path d="M12 5v14M5 12h14"/>',
+    tem: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    importar: '<path d="M12 15V3M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+    mosaico: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 14v6M14 17h6"/>',
+    engrenagem: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    cadeado: '<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11"/>',
+    globo: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z"/>',
+    pessoa: '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/>',
+    tirar: '<path d="M5 12h14"/>'
+  });
 
   function aviso(txt){
     const a = $("#aviso"); a.textContent = txt; a.classList.add("on");
     clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove("on"), 3200);
   }
 
-  /* ---------- onde estou (pasta atual fica no endereço: o botão voltar do celular funciona) ---------- */
+  /* ---------- onde estou: aba e pasta atual ficam no endereço (o botão voltar do celular funciona) ---------- */
+  const ABAS = ["inicio", "explorar", "revisao", "perfil"];
+  const aba = () => { const h = location.hash.slice(1); return h === "desempenho" ? "perfil" : ABAS.includes(h) ? h : "inicio"; };
   const atual = () => { const m = /^#p=(.+)$/.exec(location.hash); const id = m ? decodeURIComponent(m[1]) : null; return id && QI.org.pastas().some(p => p.id === id) ? id : null; };
-  const irPara = id => { if (id === atual()) return; location.hash = id ? "p=" + encodeURIComponent(id) : ""; if (!id) history.replaceState(null, "", location.pathname + location.search); desenhar(); };
+  const irPara = id => { if (id === atual() && aba() === "inicio") return; location.hash = id ? "p=" + encodeURIComponent(id) : ""; if (!id) history.replaceState(null, "", location.pathname + location.search); desenhar(); };
   window.addEventListener("hashchange", () => desenhar());
   function caminho(id){ const ps = QI.org.pastas(), r = []; let p = ps.find(x => x.id === id); while (p){ r.unshift(p); p = ps.find(x => x.id === p.pai); } return r; }
   const descendentes = id => { const ps = QI.org.pastas(), r = new Set([id]); let mudou = true; while (mudou){ mudou = false; for (const p of ps) if (p.pai && r.has(p.pai) && !r.has(p.id)){ r.add(p.id); mudou = true; } } return r; };
 
-  /* ---------- dados ---------- */
+  /* ---------- dados ----------
+     publicadas: o catálogo do site (vitrine do Explorar); Minha lista: as publicadas que a pessoa adicionou,
+     mais as importadas e os mosaicos dela. Início, Revisão, Desempenho e Mosaico usam só a Minha lista. */
   const provasSo = () => { const ids = new Set(doAparelho.map(e => e.id)); return [...doAparelho, ...publicadas.filter(e => !ids.has(e.id))]; };
   const mosaicosE = () => QI.mosaicos.lista().map(m => ({id: m.id, titulo: m.nome, mosaico: true, refs: m.refs, n: m.refs.length}));
   const todas = () => [...provasSo(), ...mosaicosE()];
+  const naMinha = e => !!(e.importada || e.mosaico || QI.minhas.tem(e.id));
+  const minhasProvas = () => provasSo().filter(naMinha);
   const nomeDe = e => QI.org.nome(e.id, e.titulo);
   function acha(id){ return todas().find(e => e.id === id); }
   const lsJ = k => { try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch(e){ return {}; } };
-  const qtdQ = n => `${n} ${n === 1 ? "questão" : "questões"}`;
+  const qtdQ = n => T.n(n, "questão", "questões");
+  const txtAcerto = pr => T("{f}/{t} · {p}% de acerto", {f: pr.feitos, t: pr.total, p: Math.round(100 * pr.acerto)});
   /* progresso de um mosaico: respostas da aba Questões das provas de origem */
   function progressoMos(e){
     const mapa = new Map(provasSo().map(x => [x.id, new Map(x.qs || [])])), cache = {};
@@ -541,23 +829,29 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   }
 
   /* ---------- cartões ---------- */
-  function cartao(e, destaque, onde){
+  function corpoCartao(e, onde){
     const D = e.mosaico ? {icone: "camadas"} : e.disciplina || {}, cor = /^#[0-9a-f]{6}$/i.test(D.cor || "") ? D.cor : "";
     const pr = e.mosaico ? progressoMos(e) : QI.progresso(e.id, e.itens);
     const pct = pr.total ? Math.round(100 * pr.feitos / pr.total) : 0;
-    const txt = !pr.feitos ? "" : `${pr.feitos}/${pr.total} · ${Math.round(100 * pr.acerto)}% de acerto`;
-    const meta = [e.mosaico ? "Mosaico" : e.origem, qtdQ(e.n)].filter(Boolean).join(" · ");
-    const oculta = QI.ocultas.lista().includes(e.id), nome = nomeDe(e);
-    return `<div class="card-w">
-      <button class="card${destaque ? " destaque" : ""}${oculta ? " oculta" : ""}" type="button" data-abrir="${esc(e.id)}">
-        <span class="logo" style="${cor ? "--dc:" + cor : ""}" aria-hidden="true">${svgI(BI[D.icone] || BI.livro)}</span>
-        <span class="t">${esc(nome)}${e.importada ? '<span class="etq">Importada</span>' : ""}</span>
+    const meta = [e.mosaico ? T("Mosaico") : e.origem, qtdQ(e.n)].filter(Boolean).join(" · ");
+    return `<span class="logo" style="${cor ? "--dc:" + cor : ""}" aria-hidden="true">${svgI(BI[D.icone] || BI.livro)}</span>
+        <span class="t">${esc(nomeDe(e))}${e.importada ? `<span class="etq">${T("Importada")}</span>` : ""}</span>
         <span class="m">${onde ? `<span class="onde">${esc(onde)}</span> · ` : ""}${esc(meta)}</span>
-        ${pr.feitos ? `<span class="p"><span class="barra"><i style="width:${pct}%"></i></span><span class="m">${txt}</span></span>` : ""}
-      </button>
-      ${oculta && !e.importada
-        ? `<button class="mais" type="button" data-volta="${esc(e.id)}" aria-label="Trazer ${esc(nome)} de volta para a lista" title="Trazer de volta">${svgI(I.volta)}</button>`
-        : `<button class="mais" type="button" data-opc="${esc(e.id)}" aria-label="Opções de ${esc(nome)}">${svgI(I.mais)}</button>`}
+        ${pr.feitos ? `<span class="p"><span class="barra"><i style="width:${pct}%"></i></span><span class="m">${txtAcerto(pr)}</span></span>` : ""}`;
+  }
+  function cartao(e, destaque, onde){
+    const nome = nomeDe(e);
+    return `<div class="card-w">
+      <button class="card${destaque ? " destaque" : ""}" type="button" data-abrir="${esc(e.id)}">${corpoCartao(e, onde)}</button>
+      <button class="mais" type="button" data-opc="${esc(e.id)}" aria-label="${esc(T("Opções de {x}", {x: nome}))}">${svgI(I.mais)}</button>
+    </div>`;
+  }
+  /* no Explorar: + Minha lista (ou ✓ se já está) */
+  function cartaoExp(e){
+    const tem = naMinha(e), nome = nomeDe(e);
+    return `<div class="card-w exp${tem ? " na-lista" : ""}">
+      <button class="card" type="button" data-abrir="${esc(e.id)}">${corpoCartao(e)}</button>
+      <button class="add${tem ? " tem" : ""}" type="button" data-add="${esc(e.id)}" aria-pressed="${tem}" aria-label="${esc(tem ? T("Tirar {x} da Minha lista", {x: nome}) : T("Adicionar {x} à Minha lista", {x: nome}))}" >${svgI(tem ? I.tem : I.add)}<span>${tem ? T("Na lista") : T("Minha lista")}</span></button>
     </div>`;
   }
   function cartaoPasta(p, lista){
@@ -568,46 +862,376 @@ body.arrasto .card.pasta.proibida{opacity:.4}
         <span class="logo" aria-hidden="true">${svgI(I.pasta)}</span>
         <span><span class="t">${esc(p.nome)}</span><br><span class="m">${n || ""}</span></span>
       </button>
-      <button class="mais" type="button" data-opcp="${esc(p.id)}" aria-label="Opções da pasta ${esc(p.nome)}">${svgI(I.mais)}</button>
+      <button class="mais" type="button" data-opcp="${esc(p.id)}" aria-label="${esc(T("Opções da pasta {x}", {x: p.nome}))}">${svgI(I.mais)}</button>
     </div>`;
   }
 
   /* ---------- revisão geral ---------- */
-  const listaGeral = () => provasSo().filter(e => !QI.ocultas.lista().includes(e.id));
+  const listaGeral = () => minhasProvas();
   const contaGeral = (f) => QI.geral.questoes(listaGeral(), f).reduce((a, x) => a + x.qids.length, 0);
   function cartaoGeral(n){
     return `<div class="card-w">
       <button class="card geral" type="button" data-geral>
         <span class="logo" aria-hidden="true">${svgI(BI.camadas)}</span>
-        <span class="t">Revisão geral</span>
-        <span class="m">${n ? qtdQ(n) : "Nada para revisar"}</span>
+        <span class="t">${T("Revisão geral")}</span>
+        <span class="m">${n ? qtdQ(n) : T("Nada para revisar")}</span>
       </button>
-      <button class="mais" type="button" data-geralopc aria-label="Filtros da revisão geral" title="Filtros">${svgI(I.filtro)}</button>
+      <button class="mais" type="button" data-geralopc aria-label="${T("Filtros da revisão geral")}" title="${T("Filtros")}">${svgI(I.filtro)}</button>
     </div>`;
   }
-  /* Por banca: soma o estado de cada questão (a mesma regra dos cartões) em todas as listas que dizem a banca */
-  function porBanca(){
-    const M = new Map();
-    for (const e of listaGeral()){
-      if (!e.qs || !e.qs.some(x => x[2])) continue;
+  /* ---------- seletor de listas (Revisão geral, Novo mosaico): pastas recolhidas, busca e caixinhas ----------
+     sel = ids escolhidos (null = todas); devolve a nova escolha (null = todas) ou undefined se cancelou */
+  const resumoListas = L => !L ? T("Todas") : !L.length ? T("Nenhuma") : L.length === 1 ? nomeDe(L[0]) : T.n(L.length, "lista", "listas");
+  let esc_ = null;
+  function escolherListas(sel, L, conta, vazioOk){
+    return new Promise(ok => {
+      esc_ = {sel: new Set(sel || L.map(e => e.id)), L, conta, vazioOk, ok, abertas: new Set()};
+      $("#escFiltro").value = ""; pintaEsc(); $("#dlgEsc").showModal();
+    });
+  }
+  function pintaEsc(){
+    const {sel, L, conta} = esc_, termo = sem($("#escFiltro").value);
+    const linha = e => { const n = conta ? conta(e) : 0;
+      return `<label class="esc-l"><input type="checkbox" data-esc="${esc(e.id)}"${sel.has(e.id) ? " checked" : ""}>${esc(nomeDe(e))}<span class="n">${n || ""}</span></label>`; };
+    const visivel = e => !termo || combina(nomeDe(e) + " " + (e.origem || ""), termo);
+    const ord = l => l.slice().sort((a, b) => cmp(nomeDe(a), nomeDe(b)));
+    const pasta = (pid) => {
+      const filhas = QI.org.pastas().filter(p => p.pai === pid).sort((a, b) => cmp(a.nome, b.nome));
+      let html = "";
+      for (const p of filhas){
+        const d = descendentes(p.id), dentro = L.filter(e => d.has(QI.org.pastaDe(e.id)) && visivel(e)); if (!dentro.length) continue;
+        const n = dentro.filter(e => sel.has(e.id)).length, aberta = termo || esc_.abertas.has(p.id);
+        html += `<details class="esc-p" data-pasta-esc="${esc(p.id)}"${aberta ? " open" : ""}><summary>
+          <input type="checkbox" data-escp="${esc(p.id)}"${n === dentro.length ? " checked" : ""} data-meio="${n && n < dentro.length ? 1 : ""}" aria-label="${esc(T("Toda a pasta {x}", {x: p.nome}))}">${svgI(I.pasta)}${esc(p.nome)}
+          <span class="n">${n}/${dentro.length}</span><svg class="ico seta" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div class="esc-dentro">${pasta(p.id)}${ord(L.filter(e => QI.org.pastaDe(e.id) === p.id && visivel(e))).map(linha).join("")}</div></details>`;
+      }
+      return html;
+    };
+    const raiz = pasta(null) + ord(L.filter(e => !QI.org.pastaDe(e.id) && visivel(e))).map(linha).join("");
+    $("#escLista").innerHTML = raiz || `<p class="des-vazio">${T("Nada encontrado")}</p>`;
+    $("#escLista").querySelectorAll('[data-meio="1"]').forEach(c => c.indeterminate = true);
+    const n = L.filter(e => sel.has(e.id)).length;
+    $("#escN").textContent = n === L.length ? T("Todas") : T("{n} de {t}", {n, t: L.length});
+    $("#escTodas").textContent = n === L.length ? T("Nenhuma") : T("Todas");
+    $("#escOk").disabled = !n && !esc_.vazioOk;
+  }
+  $("#escFiltro").addEventListener("input", pintaEsc);
+  $("#escLista").addEventListener("click", ev => {
+    const cp = ev.target.closest("[data-escp]");
+    if (cp){ ev.stopPropagation(); return; }   /* a caixinha da pasta não abre nem fecha a pasta */
+  });
+  $("#escLista").addEventListener("toggle", ev => { const d = ev.target.closest("[data-pasta-esc]"); if (!d || !esc_) return;
+    if (d.open) esc_.abertas.add(d.dataset.pastaEsc); else esc_.abertas.delete(d.dataset.pastaEsc); }, true);
+  $("#escLista").addEventListener("change", ev => {
+    const c = ev.target.closest("[data-esc]"), cp = ev.target.closest("[data-escp]");
+    if (c){ if (c.checked) esc_.sel.add(c.dataset.esc); else esc_.sel.delete(c.dataset.esc); }
+    if (cp){ const d = descendentes(cp.dataset.escp); esc_.L.filter(e => d.has(QI.org.pastaDe(e.id))).forEach(e => cp.checked ? esc_.sel.add(e.id) : esc_.sel.delete(e.id)); esc_.abertas.add(cp.dataset.escp); }
+    pintaEsc();
+  });
+  $("#escTodas").onclick = () => { const todas = esc_.L.every(e => esc_.sel.has(e.id)); esc_.sel = new Set(todas ? [] : esc_.L.map(e => e.id)); pintaEsc(); };
+  $("#escOk").onclick = () => { const {sel, L, ok} = esc_, ids = L.filter(e => sel.has(e.id)).map(e => e.id); esc_ = null; $("#dlgEsc").close(); ok(ids.length === L.length ? null : ids); };
+  $("#dlgEsc").addEventListener("click", ev => { const d = ev.currentTarget; if (ev.target === d || ev.target.closest("[data-fechar]")){ const o = esc_ && esc_.ok; esc_ = null; d.close(); if (o) o(undefined); } });
+  $("#dlgEsc").addEventListener("cancel", () => { const o = esc_ && esc_.ok; esc_ = null; if (o) o(undefined); });
+
+  /* ---------- abas ---------- */
+  function irAba(a){
+    if (a === aba() && !atual()){ scrollTo({top: 0, behavior: "smooth"}); return; }
+    if (a === "inicio"){ location.hash = ""; history.replaceState(null, "", location.pathname + location.search); desenhar(); }
+    else location.hash = a;
+    scrollTo(0, 0);
+  }
+  /* Criar: importar uma lista, montar um mosaico ou criar uma pasta (como o "+" do Instagram) */
+  function criar(){
+    acoes(T("Criar"), [
+      {txt: T("Importar lista"), ico: I.importar, fazer: escolher},
+      {txt: T("Novo mosaico"), ico: I.mosaico, fazer: () => abrirMosaico(null)},
+      {txt: T("Nova pasta"), ico: I.novaPasta, fazer: async () => {
+        const aqui = aba() === "inicio" ? atual() : null;
+        const nome = await pedirTexto(T("Nova pasta"), "", T("Criar")); if (!nome) return;
+        QI.org.criarPasta(nome, aqui); if (aba() !== "inicio") irAba("inicio"); else desenhar();
+        aviso(T("Pasta criada"));
+      }}
+    ]);
+  }
+
+  /* ---------- aba Revisão: Revisão do dia (opcional, com ajustes), Revisão geral e Por assunto ---------- */
+  const IC_DIA = '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/><path d="M12 8v4l2.5 2"/>';
+  const IC_ASS = '<path d="M4 6h7M4 12h7M4 18h7"/><circle cx="17" cy="9" r="3.5"/><path d="m19.5 11.5 2.5 2.5"/>';
+  const emDias = n => n === 1 ? T("amanhã") : T("em {n} dias", {n});
+  function cartaoDia(L){
+    const engr = `<button class="mais" type="button" data-revaj aria-label="${T("Ajustes da revisão do dia")}" title="${T("Ajustes")}">${svgI(I.engrenagem)}</button>`;
+    if (!QI.srs.ligada()) return `<div class="card-w">
+        <div class="card desl">
+          <span class="logo" style="--dc:#26705b" aria-hidden="true">${svgI(IC_DIA)}</span>
+          <span class="t">${T("Revisão do dia")}</span>
+          <span class="m">${T("Desligada")}</span>
+          <button class="btn primary ativar" type="button" data-revon>${T("Ativar")}</button>
+        </div>${engr}
+      </div>`;
+    const V = QI.srs.vencidas(L), ag = QI.srs.agenda(L), mx = Math.max(1, ...ag), lim = V.refs.length;
+    const prox = ag.findIndex((n, i) => i > 0 && n > 0);
+    const meta = V.total ? (lim < V.total ? T("{n} de {t}", {n: lim, t: V.total}) : qtdQ(V.total))
+      : prox > 0 ? T("Em dia · {quando}: {n}", {quando: emDias(prox), n: ag[prox]}) : T("Em dia");
+    return `<div class="card-w">
+        <button class="card${V.total ? " destaque" : ""}" type="button" data-dia>
+          <span class="logo" style="--dc:#26705b" aria-hidden="true">${svgI(IC_DIA)}</span>
+          <span class="t">${T("Revisão do dia")}</span>
+          <span class="m">${meta}</span>
+          <span class="agenda" aria-hidden="true">${ag.map(n => `<i style="height:${n ? Math.max(12, Math.round(100 * n / mx)) : 0}%"></i>`).join("")}</span>
+        </button>${engr}
+      </div>`;
+  }
+  function desenharRevisao(){
+    const L = listaGeral();
+    const nAss = (() => { let n = 0; QI.assuntos(L).forEach(a => a.forEach(s => n += s.size)); return n; })();
+    $("#gRev").innerHTML = cartaoDia(L) + cartaoGeral(contaGeral()) + `<div class="card-w">
+        <button class="card" type="button" data-ass>
+          <span class="logo" style="--dc:#653f24" aria-hidden="true">${svgI(IC_ASS)}</span>
+          <span class="t">${T("Por assunto")}</span>
+          <span class="m">${nAss ? T.n(nAss, "assunto", "assuntos") : T("Nenhum assunto")}</span>
+        </button>
+      </div>`;
+  }
+  /* ajustes da revisão do dia (como as opções de um baralho no Anki) */
+  const RA = [
+    ["lim", "Limite por dia", [[20, "20"], [30, "30"], [50, "50"], [100, "100"], [0, "Sem limite"]]],
+    ["ordem", "Ordem", [["atraso", "Mais atrasadas"], ["aleatoria", "Aleatória"]]]
+  ];
+  function pintaRevAj(){
+    const A = QI.srs.ajustes();
+    $("#raOn").checked = !!+A.on;
+    $("#raL").classList.toggle("desl", !+A.on);
+    const seg = ([k, rot, ops]) => `<div class="aj-l"><span>${T(rot)}</span><div class="seg" role="radiogroup" aria-label="${esc(T(rot))}">${ops.map(([v, n]) =>
+      `<button type="button" role="radio" aria-checked="${String(A[k]) === String(v)}" data-ra="${k}" data-v="${v}">${T(n)}</button>`).join("")}</div></div>`;
+    const num = (k, rot, passo, min, max) => `<label>${T(rot)}<input type="number" inputmode="decimal" data-ran="${k}" value="${esc(A[k])}" step="${passo}" min="${min}" max="${max}"></label>`;
+    $("#raL").innerHTML = seg(RA[0])
+      + `<div class="aj-l"><span>${T("O que entra")}</span><div class="chips">${[["e", "Erradas"], ["p", "Parciais"], ["c", "Certas"], ["m", "Marcadas"]].map(([k, n]) =>
+        `<button class="chip" type="button" data-rat="${k}" aria-pressed="${!!+A[k]}">${T(n)}</button>`).join("")}</div></div>`
+      + `<div class="aj-l"><span>${T("Primeiro intervalo (dias)")}</span><div class="aj-n">${num("f1", "Fácil", 1, 1, 60)}${num("m1", "Média", 1, 1, 60)}${num("d1", "Difícil", 1, 1, 60)}</div></div>`
+      + `<div class="aj-l"><span>${T("Ao acertar")}</span><div class="aj-n">${num("mult", "Multiplicar por", .1, 1.1, 5)}${num("max", "Máximo (dias)", 1, 7, 3650)}</div></div>`
+      + seg(RA[1]);
+  }
+  function gravaRevAj(muda){ const A = QI.srs.ajustes(); muda(A); QI.srs.gravarAjustes(A); pintaRevAj(); desenhar(); }
+  const abrirRevAj = () => { pintaRevAj(); $("#dlgRevAj").showModal(); };
+  $("#raOn").addEventListener("change", ev => { gravaRevAj(A => A.on = ev.target.checked ? 1 : 0); aviso(ev.target.checked ? T("Revisão do dia ligada") : T("Revisão do dia desligada")); });
+  $("#dlgRevAj").addEventListener("click", ev => {
+    const d = ev.currentTarget;
+    if (ev.target === d || ev.target.closest("[data-fechar]")) return d.close();
+    if (ev.target.closest("#raPadrao")){ const on = QI.srs.ligada(); gravaRevAj(A => { Object.assign(A, QI.srs.PADRAO); A.on = on ? 1 : 0; }); return; }
+    const b = ev.target.closest("[data-ra]"); if (b){ const k = b.dataset.ra; gravaRevAj(A => A[k] = k === "lim" ? +b.dataset.v : b.dataset.v); return; }
+    const c = ev.target.closest("[data-rat]"); if (c){ const k = c.dataset.rat; gravaRevAj(A => { A[k] = +A[k] ? 0 : 1; if (!["e", "p", "c", "m"].some(x => +A[x])) A[k] = 1; }); }
+  });
+  $("#dlgRevAj").addEventListener("change", ev => {
+    const i = ev.target.closest("[data-ran]"); if (!i) return;
+    const v = parseFloat(String(i.value).replace(",", ".")), k = i.dataset.ran;
+    gravaRevAj(A => { if (isFinite(v)) A[k] = Math.min(+i.max, Math.max(+i.min, k === "mult" ? Math.round(v * 10) / 10 : Math.round(v))); });
+  });
+
+  /* agrupa referências pela prova de origem, na ordem em que cada prova aparece (na ordem aleatória, não agrupa) */
+  const agrupar = refs => { if (QI.srs.ajustes().ordem === "aleatoria") return refs; const M = new Map(); for (const r of refs) (M.get(r[0]) || M.set(r[0], []).get(r[0])).push(r); return [...M.values()].flat(); };
+  function abrirDia(){
+    const V = QI.srs.vencidas(listaGeral());
+    if (!V.total){ aviso(T("Em dia")); return; }
+    try { localStorage.setItem("qi-site:dia", JSON.stringify({desde: Date.now(), refs: agrupar(V.refs)})); } catch(e){}
+    location.href = "prova.html?p=_dia";
+  }
+  /* abre uma lista montada na hora (Por assunto, Pontos fracos): fresca = respostas vão para a Revisão da origem */
+  function abrirLista(nome, refs, fresca){
+    if (!refs.length){ aviso(T("Nada aqui")); return; }
+    const M = new Map(); for (const r of refs) (M.get(r[0]) || M.set(r[0], []).get(r[0])).push(r);
+    try { localStorage.setItem("qi-site:assunto", JSON.stringify({nome, refs: [...M.values()].flat(), fresca: !!fresca, desde: Date.now()})); } catch(e){}
+    location.href = "prova.html?p=_ass";
+  }
+
+  /* Por assunto: árvore área › subárea › assunto, com caixinhas */
+  let assQuais = "todas";
+  function situacoes(L){ const M = new Map(); for (const e of L) if (e.qs) QI.situacao(e.id, e.qs).forEach(x => M.set(e.id + "|" + x.q, x)); return M; }
+  function filtraRefs(refs, Sit, quais){
+    if (quais === "todas") return refs;
+    return refs.filter(([p, q]) => { const x = Sit.get(p + "|" + q); if (!x) return quais === "novas";
+      return quais === "novas" ? !x.st.some(Boolean) : x.st.some(s => s === "errada" || s === "parcial"); });
+  }
+  function abrirAss(){ $("#assFiltro").value = ""; pintaAss(); $("#dlgAss").showModal(); }
+  function pintaAss(){
+    const L = listaGeral(), A = QI.assuntos(L), Sit = situacoes(L), termo = sem($("#assFiltro").value);
+    const marcados = new Set([...$("#assLista").querySelectorAll("input[data-k]:checked")].map(i => i.dataset.k));
+    $("#assQuais").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.q === assQuais));
+    const ordem = [...A.keys()].sort(cmp);
+    let html = "";
+    for (const area of ordem){
+      const subs = [...A.get(area).entries()].sort((a, b) => cmp(a[0], b[0]));
+      let corpo = "", nArea = 0;
+      for (const [sub, M] of subs){
+        const linhas = [...M.entries()].sort((a, b) => cmp(a[0], b[0]))
+          .map(([ass, refs]) => [ass, filtraRefs(refs, Sit, assQuais)])
+          .filter(([ass, refs]) => refs.length && (!termo || sem(area + " " + sub + " " + ass).includes(termo)));
+        if (!linhas.length) continue;
+        const nSub = linhas.reduce((a, x) => a + x[1].length, 0); nArea += nSub;
+        corpo += `<div class="ass-sub"><h3><input type="checkbox" data-sub="${esc(area + "|" + sub)}" aria-label="${esc(T("Todos de {x}", {x: sub}))}">${esc(sub)}</h3>`
+          + linhas.map(([ass, refs]) => { const k = area + "|" + sub + "|" + ass;
+            return `<label class="ass-l"><input type="checkbox" data-k="${esc(k)}"${marcados.has(k) ? " checked" : ""}>${esc(ass)}<span class="n">${refs.length}</span></label>`; }).join("") + `</div>`;
+      }
+      if (!nArea) continue;
+      html += `<details class="ass-area"${termo || ordem.length === 1 ? " open" : ""}><summary>${esc(area)}<span class="n">${nArea}</span>${svgI(I.seta)}</summary>${corpo}</details>`;
+    }
+    $("#assLista").innerHTML = html || `<p class="des-vazio">${termo ? T("Nada encontrado") : T("Nenhuma questão")}</p>`;
+    contaAss();
+  }
+  function refsMarcadas(){
+    const L = listaGeral(), A = QI.assuntos(L), Sit = situacoes(L), r = [], nomes = [];
+    $("#assLista").querySelectorAll("input[data-k]:checked").forEach(i => {
+      const [area, sub, ass] = i.dataset.k.split("|"), refs = ((A.get(area) || new Map()).get(sub) || new Map()).get(ass) || [];
+      r.push(...filtraRefs(refs, Sit, assQuais)); nomes.push(ass);
+    });
+    return {refs: r, nomes};
+  }
+  function contaAss(){
+    const {refs} = refsMarcadas();
+    $("#assN").textContent = refs.length ? qtdQ(refs.length) : "";
+    $("#assIr").disabled = !refs.length;
+    $("#assLista").querySelectorAll("input[data-sub]").forEach(h => {
+      const fs_ = [...h.closest(".ass-sub").querySelectorAll("input[data-k]")], n = fs_.filter(x => x.checked).length;
+      h.checked = n && n === fs_.length; h.indeterminate = n > 0 && n < fs_.length;
+    });
+  }
+  $("#assFiltro").addEventListener("input", pintaAss);
+  $("#assQuais").addEventListener("click", ev => { const b = ev.target.closest("[data-q]"); if (!b) return; assQuais = b.dataset.q; pintaAss(); });
+  $("#assLista").addEventListener("change", ev => {
+    const h = ev.target.closest("input[data-sub]");
+    if (h) h.closest(".ass-sub").querySelectorAll("input[data-k]").forEach(x => x.checked = h.checked);
+    contaAss();
+  });
+  $("#assIr").onclick = () => {
+    const {refs, nomes} = refsMarcadas(); if (!refs.length) return;
+    $("#dlgAss").close();
+    abrirLista(nomes.length === 1 ? nomes[0] : nomes.length <= 3 ? nomes.join(", ") : T("Por assunto"), refs, assQuais === "erradas");
+  };
+  $("#dlgAss").addEventListener("click", ev => { const d = ev.currentTarget; if (ev.target === d || ev.target.closest("[data-fechar]")) d.close(); });
+
+  /* ---------- aba Desempenho ---------- */
+  const IC_PLAY = '<path d="M8 5.5v13l10-6.5z"/>';
+  let desDim = "area", desCaminho = [], desOrdem = "feitas";
+  /* uma linha por questão: de onde é e como foi */
+  function dadosDes(){
+    const L = listaGeral(), r = [];
+    for (const e of L){
+      if (!e.qs) continue;
+      const disc = (e.disciplina && e.disciplina.nome) || nomeDe(e);
       QI.situacao(e.id, e.qs).forEach((x, k) => {
-        const b = e.qs[k][2] || "Sem banca", o = M.get(b) || {b, n: 0, feitos: 0, certas: 0, erradas: 0};
-        o.n += x.st.length; x.st.forEach(s => { if (s) o.feitos++; if (s === "certa") o.certas++; if (s === "errada") o.erradas++; });
-        M.set(b, o);
+        const q = e.qs[k], et = Array.isArray(q[4]) ? q[4] : [];
+        r.push({ref: [e.id, x.q], st: x.st, banca: q[2] || "", area: q[3] || "", sub: et[0] || "", ass: et[1] || et[0] || "", disc, lista: nomeDe(e)});
       });
     }
-    return [...M.values()].sort((x, y) => (x.b === "Sem banca") - (y.b === "Sem banca") || y.feitos - x.feitos || y.n - x.n || x.b.localeCompare(y.b));
+    return r;
   }
-  function cartaoBanca(L){
-    const feitos = L.reduce((a, o) => a + o.feitos, 0);
-    return `<div class="card-w">
-      <button class="card geral" type="button" data-banca>
-        <span class="logo" aria-hidden="true">${svgI(BI.grafico)}</span>
-        <span class="t">Por banca</span>
-        <span class="m">${L.filter(o => o.b !== "Sem banca").length} bancas${feitos ? "" : " · nada feito"}</span>
-      </button>
+  function soma(linhas, chave){
+    const M = new Map();
+    for (const x of linhas){
+      const k = chave(x); if (!k) continue;
+      const o = M.get(k) || M.set(k, {k, n: 0, c: 0, p: 0, e: 0, refs: []}).get(k);
+      o.refs.push(x.ref);
+      for (const s of x.st){ o.n++; if (s === "certa") o.c++; else if (s === "parcial") o.p++; else if (s === "errada") o.e++; }
+    }
+    return [...M.values()].map(o => Object.assign(o, {f: o.c + o.p + o.e, ac: o.c + o.p + o.e ? (o.c + .5 * o.p) / (o.c + o.p + o.e) : null}));
+  }
+  const pc = v => v == null ? "–" : Math.round(100 * v) + "%";
+  function linhaBarra(o, clica, treina){
+    const w = v => (100 * v / o.n).toFixed(2) + "%";
+    return `<div class="barra-l${clica ? " clica" : ""}"${clica ? ` data-desir="${esc(o.k)}" role="button" tabindex="0"` : ""} title="${esc(o.k)}: ${esc(T("{c} certas, {p} parciais, {e} erradas, {n} não feitas", {c: o.c, p: o.p, e: o.e, n: o.n - o.f}))}">
+      <span class="nome">${esc(o.k)}</span>
+      <span class="trk"><i class="c" style="width:${w(o.c)}"></i><i class="p" style="width:${w(o.p)}"></i><i class="e" style="width:${w(o.e)}"></i></span>
+      <span class="num"><b>${pc(o.ac)}</b> · ${o.f}/${o.n}</span>
+      ${treina ? `<button class="treinar" type="button" data-destreinar="${esc(o.k)}" aria-label="${esc(T("Treinar {x}", {x: o.k}))}" title="${T("Treinar")}">${svgI(IC_PLAY)}</button>` : "<span></span>"}
     </div>`;
   }
+  let desCache = null;
+  function desenharDesempenho(){
+    const D = dadosDes(); desCache = D;
+    const tot = soma(D, () => "tudo")[0] || {n: 0, f: 0, ac: null};
+    const meta = (() => { try { return JSON.parse(localStorage.getItem("qi-sync:meta") || "{}") || {}; } catch(e){ return {}; } })();
+    /* atividade: respostas por dia nos últimos 30 dias (hora de cada item no registro da sincronização) */
+    const hoje = new Date(); hoje.setHours(0, 0, 0, 0); const DIA = 864e5, ini = hoje.getTime() - 29 * DIA, dias = Array(30).fill(0);
+    for (const [k, m] of Object.entries(meta)){
+      if (!/^qi:[^:_][^:]*(:revisao)?$/.test(k)) continue;
+      for (const [i, t] of Object.entries((m && m.sub) || {})) if (!i.startsWith("__") && t >= ini) dias[Math.min(29, Math.floor((t - ini) / DIA))]++;
+    }
+    const sem7 = dias.slice(-7).reduce((a, b) => a + b, 0);
+    const mx = Math.max(1, ...dias);
+    const dataDe = i => new Date(ini + i * DIA).toLocaleDateString(T.locale(), {day: "numeric", month: "short"}).replace(".", "");
+
+    /* barras da dimensão escolhida (com aprofundamento por área › subárea › assunto) */
+    const nivel = desDim === "area" ? ["area", "sub", "ass"][desCaminho.length] : desDim;
+    let base = D;
+    if (desDim === "area") { if (desCaminho[0]) base = base.filter(x => x.area === desCaminho[0]); if (desCaminho[1]) base = base.filter(x => x.sub === desCaminho[1]); }
+    let linhas = soma(base, x => x[nivel] || (nivel === "banca" ? "" : ""));
+    linhas.sort(desOrdem === "piores" ? (a, b) => (a.ac == null) - (b.ac == null) || a.ac - b.ac || b.f - a.f : (a, b) => b.f - a.f || b.n - a.n || cmp(a.k, b.k));
+    const clica = desDim === "area" && nivel !== "ass", treina = desDim === "area";
+    const trilha = desDim === "area" && desCaminho.length ? `<div class="d-trilha"><button type="button" data-desvolta="0">${T("Áreas")}</button>${desCaminho.map((c, i) =>
+      ` › ${i === desCaminho.length - 1 ? `<span>${esc(c)}</span>` : `<button type="button" data-desvolta="${i + 1}">${esc(c)}</button>`}`).join("")}</div>` : "";
+
+    /* pontos fracos: assuntos com pelo menos 3 itens feitos, pior acerto primeiro */
+    const fracos = soma(D, x => x.ass && x.area ? x.area + "|" + x.sub + "|" + x.ass : "").filter(o => o.f >= 3 && o.ac < .75)
+      .sort((a, b) => a.ac - b.ac || b.f - a.f).slice(0, 6);
+
+    $("#vDes").innerHTML = `
+      <div class="des-tiles">
+        <div class="tile"><b>${tot.f}</b><span>${T("de {n} feitas", {n: tot.n})}</span></div>
+        <div class="tile"><b>${pc(tot.ac)}</b><span>${T("acerto")}</span></div>
+        <div class="tile"><b>${sem7}</b><span>${T("últimos 7 dias")}</span></div>
+        <div class="tile"><b>${dias.reduce((a, b) => a + b, 0)}</b><span>${T("últimos 30 dias")}</span></div>
+      </div>
+      <div class="paineis">
+        <div>
+          <section class="painel">
+            <div class="painel-h"><h2>${T(({area: "Por área", banca: "Por banca", disc: "Por disciplina"})[desDim])}</h2>
+              <div class="seg" role="group" aria-label="${T("Agrupar")}">${[["area", "Área"], ["banca", "Banca"], ["disc", "Disciplina"]].map(([k, t]) => `<button type="button" data-desdim="${k}" aria-pressed="${desDim === k}">${T(t)}</button>`).join("")}</div>
+              <div class="seg" role="group" aria-label="${T("Ordem")}">${[["feitas", "Mais feitas"], ["piores", "Piores"]].map(([k, t]) => `<button type="button" data-desord="${k}" aria-pressed="${desOrdem === k}">${T(t)}</button>`).join("")}</div>
+            </div>
+            ${trilha}
+            <div class="barras">${linhas.length ? linhas.map(o => linhaBarra(o, clica, treina)).join("") : `<p class="des-vazio">${T("Sem dados")}</p>`}</div>
+            <div class="legenda"><span><i style="background:var(--ok)"></i>${T("Certas")}</span><span><i style="background:var(--mid)"></i>${T("Parciais")}</span><span><i style="background:var(--bad)"></i>${T("Erradas")}</span><span><i style="background:var(--surface-2)"></i>${T("Não feitas")}</span></div>
+          </section>
+        </div>
+        <div>
+          <section class="painel">
+            <div class="painel-h"><h2>${T("Atividade")}</h2></div>
+            <div class="ativ" id="ativ">${dias.map((n, i) => `<i style="height:${n ? Math.max(4, Math.round(100 * n / mx)) : 2}%" data-ativ="${i}" title="${dataDe(i)}: ${n}"></i>`).join("")}</div>
+            <div class="ativ-info" id="ativInfo">${T("30 dias")} · ${T.n(dias.reduce((a, b) => a + b, 0), "resposta", "respostas")}</div>
+          </section>
+          <section class="painel">
+            <div class="painel-h"><h2>${T("Pontos fracos")}</h2></div>
+            ${fracos.length ? `<ul class="fracos">${fracos.map(o => { const [, sub, ass] = o.k.split("|");
+              return `<li><span>${esc(ass)}<small>${esc(sub)} · ${T("{n} feitas", {n: o.f})}</small></span><span class="pc" style="color:${o.ac < .5 ? "var(--bad)" : "var(--mid)"}">${pc(o.ac)}</span>
+                <button class="treinar" type="button" data-desfraco="${esc(o.k)}" aria-label="${esc(T("Treinar {x}", {x: ass}))}" title="${T("Treinar")}">${svgI(IC_PLAY)}</button></li>`; }).join("")}</ul>`
+              : `<p class="des-vazio">${T("Nenhum por enquanto")}</p>`}
+          </section>
+        </div>
+      </div>`;
+    const ai = $("#ativ"), info = $("#ativInfo"), resumo = info.textContent;
+    const mostra = el => { ai.querySelectorAll(".sel").forEach(x => x.classList.remove("sel")); if (!el){ info.textContent = resumo; return; }
+      el.classList.add("sel"); const i = +el.dataset.ativ; info.textContent = `${dataDe(i)} · ${T.n(dias[i], "resposta", "respostas")}`; };
+    ai.addEventListener("pointerover", ev => mostra(ev.target.closest("[data-ativ]")));
+    ai.addEventListener("pointerleave", () => mostra(null));
+    ai.addEventListener("click", ev => mostra(ev.target.closest("[data-ativ]")));
+  }
+  document.addEventListener("click", ev => {
+    if (aba() !== "perfil") return;
+    const t = ev.target;
+    const dd = t.closest("[data-desdim]"); if (dd){ desDim = dd.dataset.desdim; desCaminho = []; desenharDesempenho(); return; }
+    const od = t.closest("[data-desord]"); if (od){ desOrdem = od.dataset.desord; desenharDesempenho(); return; }
+    const vt = t.closest("[data-desvolta]"); if (vt){ desCaminho = desCaminho.slice(0, +vt.dataset.desvolta); desenharDesempenho(); return; }
+    const tr = t.closest("[data-destreinar]"); if (tr){
+      const k = tr.dataset.destreinar, D = desCache || dadosDes(), nivel = ["area", "sub", "ass"][desCaminho.length];
+      const refs = D.filter(x => (!desCaminho[0] || x.area === desCaminho[0]) && (!desCaminho[1] || x.sub === desCaminho[1]) && x[nivel] === k).map(x => x.ref);
+      abrirLista(k, refs); return; }
+    const fr = t.closest("[data-desfraco]"); if (fr){
+      const [area, sub, ass] = fr.dataset.desfraco.split("|"), D = desCache || dadosDes();
+      abrirLista(ass, D.filter(x => x.area === area && x.sub === sub && x.ass === ass).map(x => x.ref)); return; }
+    const ir = t.closest("[data-desir]"); if (ir && desDim === "area"){ desCaminho = [...desCaminho, ir.dataset.desir]; desenharDesempenho(); }
+  });
+  document.addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches && ev.target.matches("[data-desir]")){ ev.preventDefault(); ev.target.click(); } });
+
   /* ---------- apresentação da lista (antes de abrir) ---------- */
   let introId = null;
   function abrirIntro(id){
@@ -617,53 +1241,44 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const L = $("#inL"); L.innerHTML = svgI(BI[D.icone] || BI.livro); L.style.cssText = cor ? "--dc:" + cor : "";
     $("#inT").textContent = nomeDe(e);
     const blocos = e.mosaico ? [] : e.blocos || [];
-    $("#inM").textContent = [e.mosaico ? "Mosaico" : e.origem, e.banca, e.ano, qtdQ(e.n), blocos.length > 1 ? blocos.length + " temas" : ""].filter(Boolean).join(" · ");
+    $("#inM").textContent = [e.mosaico ? T("Mosaico") : e.origem, e.banca, e.ano, qtdQ(e.n), blocos.length > 1 ? T.n(blocos.length, "tema", "temas") : ""].filter(Boolean).join(" · ");
     let d = e.descricao || "";
-    if (e.mosaico){ const k = new Set(e.refs.map(r => r[0])).size; d = `Questões reunidas de ${k} ${k === 1 ? "lista" : "listas"}.`; }
+    if (e.mosaico){ const k = new Set(e.refs.map(r => r[0])).size; d = k === 1 ? T("Questões reunidas de 1 lista.") : T("Questões reunidas de {n} listas.", {n: k}); }
     $("#inD").textContent = d; $("#inD").hidden = !d;
     const pr = e.mosaico ? progressoMos(e) : QI.progresso(e.id, e.itens);
-    $("#inP").innerHTML = pr.feitos ? `<span class="barra"><i style="width:${Math.round(100 * pr.feitos / pr.total)}%"></i></span><span>${pr.feitos}/${pr.total} · ${Math.round(100 * pr.acerto)}% de acerto</span>` : "";
+    $("#inP").innerHTML = pr.feitos ? `<span class="barra"><i style="width:${Math.round(100 * pr.feitos / pr.total)}%"></i></span><span>${txtAcerto(pr)}</span>` : "";
     $("#inP").hidden = !pr.feitos;
     $("#inTemas").innerHTML = blocos.length > 1 ? blocos.map(([b, n]) => `<li>${esc(b)}<span>${n}</span></li>`).join("") : "";
     $("#inTemas").hidden = blocos.length < 2;
-    $("#inIr").textContent = pr.feitos ? "Continuar" : "Começar";
+    $("#inIr").textContent = pr.feitos ? T("Continuar") : T("Começar");
+    /* lista do Explorar que ainda não está na Minha lista: "+ Minha lista" (começar também adiciona) */
+    const add = $("#inAdd"); add.hidden = naMinha(e); add.textContent = T("+ Minha lista");
     $("#dlgIntro").showModal(); $("#inIr").focus();
   }
-  $("#inIr").onclick = () => { $("#dlgIntro").close(); location.href = "prova.html?p=" + encodeURIComponent(introId); };
+  $("#inIr").onclick = () => { const e = acha(introId); if (e && !naMinha(e)) QI.minhas.por(e.id); $("#dlgIntro").close(); location.href = "prova.html?p=" + encodeURIComponent(introId); };
+  $("#inAdd").onclick = () => { QI.minhas.por(introId); $("#inAdd").hidden = true; aviso(T("Na Minha lista")); desenhar(); };
   $("#dlgIntro").addEventListener("click", ev => { const d = ev.currentTarget; if (ev.target === d || ev.target.closest("[data-fechar]")) d.close(); });
 
-  function abrirBanca(){
-    const pc = o => o.feitos ? Math.round(100 * o.certas / o.feitos) + "%" : "—";
-    $("#bancaT").innerHTML = `<thead><tr><th>Banca</th><th class="num">Itens</th><th class="num">Feitos</th><th class="num">Certas</th><th class="num">Erradas</th><th class="num">%</th></tr></thead><tbody>` +
-      porBanca().map(o => `<tr><td>${esc(o.b)}</td><td class="num">${o.n}</td><td class="num">${o.feitos}</td><td class="num">${o.certas}</td><td class="num">${o.erradas}</td><td class="num">${pc(o)}</td></tr>`).join("") + `</tbody>`;
-    $("#dlgBanca").showModal();
-  }
-  $("#dlgBanca").addEventListener("click", ev => { const d = ev.currentTarget; if (ev.target === d || ev.target.closest("[data-fechar]")) d.close(); });
-  const origemDe = e => String(e.origem || "Outras").split(" · ")[0].replace(/\s+\d+$/, "").trim() || "Outras";
+  const origemDe = e => String(e.origem || "").split(" · ")[0].replace(/\s+\d+$/, "").trim() || T("Outras");
   function pintaGeral(){
     const f = QI.geral.ler(), L = listaGeral(), todosIds = L.map(e => e.id);
     const sel = new Set(f.provas || todosIds);
     $$("#gTipos [data-tipo]").forEach(b => b.setAttribute("aria-pressed", String(!!f[b.dataset.tipo])));
-    const grupos = [["Todas", todosIds, BI.camadas]];
-    [...new Set(L.map(origemDe))].sort((a, b) => a.localeCompare(b, "pt-BR")).forEach(o => grupos.push([o, L.filter(e => origemDe(e) === o).map(e => e.id)]));
-    QI.org.pastas().map(p => [caminhoTxt(p.id), p.id]).sort((a, b) => a[0].localeCompare(b[0], "pt-BR")).forEach(([nome, id]) => {
-      const d = descendentes(id), ids = L.filter(e => d.has(QI.org.pastaDe(e.id))).map(e => e.id);
-      if (ids.length) grupos.push([nome, ids, I.pasta]);
-    });
-    const igual = ids => ids.length === sel.size && ids.every(i => sel.has(i));
-    pintaGeral.grupos = grupos;
-    $("#gGrupos").innerHTML = grupos.map(([n, ids, ico], i) => `<button class="chip" type="button" data-grupo="${i}" aria-pressed="${igual(ids)}">${ico ? svgI(ico) : ""}${esc(n)}</button>`).join("");
-    const sem = Object.assign({}, f, {provas: null});
-    $("#gProvas").innerHTML = L.slice().sort((a, b) => nomeDe(a).localeCompare(nomeDe(b), "pt-BR")).map(e =>
-      `<label><input type="checkbox" data-gp="${esc(e.id)}"${sel.has(e.id) ? " checked" : ""}> <span>${esc(nomeDe(e))}</span><span class="q-n">${QI.geral.questoes([e], sem).reduce((a, x) => a + x.qids.length, 0) || ""}</span></label>`).join("");
+    $("#gListasV").textContent = resumoListas(f.provas ? L.filter(e => sel.has(e.id)) : null);
     const n = contaGeral(f);
-    $("#gIr").textContent = n ? `Revisar (${n})` : "Revisar"; $("#gIr").disabled = !n;
+    $("#gIr").textContent = n ? T("Revisar ({n})", {n}) : T("Revisar"); $("#gIr").disabled = !n;
   }
   function abrirGeral(){ pintaGeral(); $("#dlgGeral").showModal(); }
   $("#dlgGeral").addEventListener("click", ev => {
     const d = ev.currentTarget, f = QI.geral.ler(), L = listaGeral();
     if (ev.target === d || ev.target.closest("[data-fechar]")){ d.close(); desenhar(); return; }
     if (ev.target.closest("#gIr")){ d.close(); location.href = "prova.html?p=_geral"; return; }
+    if (ev.target.closest("#gListas")){
+      const sem_ = Object.assign({}, f, {provas: null});
+      escolherListas(f.provas, L, e => QI.geral.questoes([e], sem_).reduce((a, x) => a + x.qids.length, 0)).then(ids => {
+        if (ids === undefined) return; const g = QI.geral.ler(); g.provas = ids; QI.geral.gravar(g); pintaGeral(); });
+      return;
+    }
     const t = ev.target.closest("[data-tipo]");
     if (t){ f[t.dataset.tipo] = f[t.dataset.tipo] ? 0 : 1; QI.geral.gravar(f); pintaGeral(); return; }
     const g = ev.target.closest("[data-grupo]");
@@ -681,20 +1296,20 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   const combina = (texto, termo) => { const x = sem(texto); return termo.split(/\s+/).every(p => x.includes(p)); };
   const caminhoTxt = id => caminho(id).map(p => p.nome).join(" › ");
   function resultados(termo, visiveis){
-    $("#trilha").hidden = true; $("#secCont").hidden = true; $("#secGeral").hidden = true; $("#secOcultas").hidden = true; $("#btOcultas").hidden = true;
-    const pastas = QI.org.pastas().filter(p => combina(p.nome, termo)).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    $("#trilha").hidden = true; $("#secCont").hidden = true;
+    const pastas = QI.org.pastas().filter(p => combina(p.nome, termo)).sort((a, b) => cmp(a.nome, b.nome));
     const provas = visiveis.filter(e => combina(nomeDe(e) + " " + (e.titulo || "") + " " + (e.origem || ""), termo))
-      .sort((a, b) => nomeDe(a).localeCompare(nomeDe(b), "pt-BR"));
+      .sort((a, b) => cmp(nomeDe(a), nomeDe(b)));
     $("#secPastas").hidden = !pastas.length;
     $("#gPastas").innerHTML = pastas.map(p => cartaoPasta(p, visiveis)).join("");
     $("#secTodas").hidden = !provas.length;
-    $("#tTodas").textContent = "Provas";
+    $("#tTodas").textContent = T("Minha lista");
     $("#gTodas").innerHTML = provas.map(e => cartao(e, false, QI.org.pastaDe(e.id) ? caminhoTxt(QI.org.pastaDe(e.id)) : "")).join("");
     const nq = buscaQuestoes(termo);
     const vazio = !pastas.length && !provas.length && !nq;
     $("#vazio").hidden = !vazio;
-    if (vazio){ $("#vazioTxt").textContent = "Nada encontrado"; $("#vazioBts").innerHTML = ""; }
-    $("#principal").hidden = false; $("#acoes").hidden = false; $("#busca").hidden = false;
+    if (vazio){ $("#vazioTxt").textContent = T("Nada encontrado"); $("#vazioBts").innerHTML = ""; }
+    $("#principal").hidden = false; $("#busca").hidden = false;
     desenhar.antes = undefined;   /* ao limpar a busca, a lista entra de novo com animação */
   }
   /* questões: índice com o texto de todas as provas, montado na primeira busca e guardado no aparelho */
@@ -714,14 +1329,14 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function buscaQuestoes(termo){
     const sec = $("#secQuest"), g = $("#gQuest");
     if (termo.length < 3){ sec.hidden = true; return 0; }
-    if (!indice){ garanteIndice(); sec.hidden = false; $("#tQuest").textContent = "Questões"; g.innerHTML = '<p class="m">…</p>'; return 1; }
-    const pal = termo.split(/\s+/).filter(Boolean), ocultas = QI.ocultas.lista(), achadas = [];
+    if (!indice){ garanteIndice(); sec.hidden = false; $("#tQuest").textContent = T("Questões"); g.innerHTML = '<p class="m">…</p>'; return 1; }
+    const pal = termo.split(/\s+/).filter(Boolean), achadas = [];
     for (const reg of indice){
-      const e = acha(reg.id); if (!e || ocultas.includes(e.id)) continue;
+      const e = acha(reg.id); if (!e || !naMinha(e)) continue;
       for (const q of reg.qs) if (pal.every(w => q.txt.includes(w))) achadas.push({e, q});
     }
     sec.hidden = !achadas.length;
-    $("#tQuest").textContent = achadas.length > 40 ? "Questões (40 de " + achadas.length + ")" : "Questões";
+    $("#tQuest").textContent = achadas.length > 40 ? T("Questões (40 de {n})", {n: achadas.length}) : T("Questões");
     g.innerHTML = achadas.slice(0, 40).map(({e, q}) => {
       const n = QI.semAcento(q.prev), i = Math.max(0, ...pal.map(w => n.indexOf(w)).filter(x => x >= 0).slice(0, 1).map(x => x - 50));
       const trecho = (i ? "…" : "") + q.prev.slice(i, i + 220);
@@ -742,66 +1357,137 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     });
   }
 
+  /* ---------- Explorar: a vitrine das listas publicadas, por origem, com "+ Minha lista" ---------- */
+  let expGrupo = "";
+  function desenharExplorar(termo){
+    const L = publicadas.slice().sort((a, b) => cmp(nomeDe(a), nomeDe(b)));
+    const grupos = [...new Set(L.map(origemDe))].sort(cmp);
+    if (!grupos.includes(expGrupo)) expGrupo = "";
+    $("#expChips").innerHTML = grupos.length > 1 ? [["", T("Todas")], ...grupos.map(g => [g, g])].map(([g, n]) =>
+      `<button class="chip" type="button" data-expg="${esc(g)}" aria-pressed="${g === expGrupo}">${esc(n)}</button>`).join("") : "";
+    const vis = L.filter(e => (!expGrupo || origemDe(e) === expGrupo) && (!termo || combina(nomeDe(e) + " " + (e.titulo || "") + " " + (e.origem || "") + " " + ((e.disciplina || {}).nome || "") + " " + (e.banca || ""), termo)));
+    let html = "";
+    for (const g of grupos){
+      const es = vis.filter(e => origemDe(e) === g); if (!es.length) continue;
+      html += `<section class="secao"><h2>${esc(g)}</h2><div class="grade">${es.map(cartaoExp).join("")}</div></section>`;
+    }
+    $("#expL").innerHTML = html || `<div class="vazio"><p>${L.length ? T("Nada encontrado") : T("Nenhuma lista publicada")}</p></div>`;
+  }
+
+  /* ---------- Perfil: quem é, números, e as abas Desempenho · Revisões · Criadas (cada uma pública ou privada) ---------- */
+  let pfAba = "des";
+  const PRIV = {des: 0, rev: 0, cri: 1};   /* padrão: números privados, listas criadas públicas */
+  const lerPriv = () => Object.assign({}, PRIV, lsJ("qi:_perfil"));
+  function desenharPerfil(){
+    const u = NUVEM.usuario && NUVEM.usuario();
+    $("#pfFoto").innerHTML = u && u.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : svgI(I.pessoa);
+    $("#pfNome").textContent = (u && u.displayName) || T("Você");
+    $("#pfSub").textContent = u ? (u.email || "") : T("Sem conta");
+    const L = listaGeral(), D = dadosDes(), tot = soma(D, () => "tudo")[0] || {f: 0, ac: null};
+    $("#pfNums").innerHTML = [[L.length, T("listas")], [tot.f, T("feitas")], [pc(tot.ac), T("acerto")]]
+      .map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join("");
+    $$("#pfAbas [data-pfaba]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.pfaba === pfAba)));
+    const pub = !!+lerPriv()[pfAba];
+    $("#pfPriv").innerHTML = `<button class="priv" type="button" data-priv="${pfAba}" data-pub="${pub ? 1 : 0}" aria-label="${esc(pub ? T("Público: tornar privado") : T("Privado: tornar público"))}">${svgI(pub ? I.globo : I.cadeado)}${pub ? T("Público") : T("Privado")}</button>`;
+    if (pfAba === "des") desenharDesempenho();
+    else if (pfAba === "rev") desenharRevisoes();
+    else desenharCriadas();
+  }
+  function desenharRevisoes(){
+    const L = listaGeral();
+    if (!QI.srs.ligada()){ $("#vDes").innerHTML = `<div class="vazio"><p>${T("Revisão do dia desligada")}</p><div class="linha"><button class="btn primary" type="button" data-revon>${T("Ativar")}</button></div></div>`; return; }
+    const V = QI.srs.vencidas(L), ag = QI.srs.agenda(L, 30), mx = Math.max(1, ...ag), C = QI.srs.filtrar(QI.srs.ler(), L);
+    const ok = C.filter(([, c]) => c.r === "c").length;
+    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    const dataDe = i => new Date(hoje.getTime() + i * 864e5).toLocaleDateString(T.locale(), {day: "numeric", month: "short"}).replace(".", "");
+    $("#vDes").innerHTML = `<div class="des-tiles">
+        <div class="tile"><b>${V.total}</b><span>${T("para hoje")}</span></div>
+        <div class="tile"><b>${ag.slice(1, 8).reduce((a, b) => a + b, 0)}</b><span>${T("próximos 7 dias")}</span></div>
+        <div class="tile"><b>${C.length}</b><span>${T("em revisão")}</span></div>
+        <div class="tile"><b>${C.length ? pc(ok / C.length) : "–"}</b><span>${T("certas na última vez")}</span></div>
+      </div>
+      <section class="painel"><div class="painel-h"><h2>${T("Próximos 30 dias")}</h2></div>
+        <div class="ativ" id="ativ">${ag.map((n, i) => `<i style="height:${n ? Math.max(4, Math.round(100 * n / mx)) : 2}%" data-ativ="${i}" title="${dataDe(i)}: ${n}"></i>`).join("")}</div>
+        <div class="ativ-info" id="ativInfo">${qtdQ(ag.reduce((a, b) => a + b, 0))}</div></section>`;
+    const ai = $("#ativ"), info = $("#ativInfo"), resumo = info.textContent;
+    const mostra = el => { ai.querySelectorAll(".sel").forEach(x => x.classList.remove("sel")); if (!el){ info.textContent = resumo; return; }
+      el.classList.add("sel"); const i = +el.dataset.ativ; info.textContent = `${dataDe(i)} · ${qtdQ(ag[i])}`; };
+    ai.addEventListener("pointerover", ev => mostra(ev.target.closest("[data-ativ]")));
+    ai.addEventListener("pointerleave", () => mostra(null));
+    ai.addEventListener("click", ev => mostra(ev.target.closest("[data-ativ]")));
+  }
+  function desenharCriadas(){
+    const L = todas().filter(e => e.importada || e.mosaico).sort((a, b) => cmp(nomeDe(a), nomeDe(b)));
+    $("#vDes").innerHTML = L.length ? `<div class="grade">${L.map(e => cartao(e)).join("")}</div>`
+      : `<div class="vazio"><p>${T("Nenhuma lista criada")}</p><div class="linha"><button class="btn primary" type="button" data-criar>${T("Criar")}</button></div></div>`;
+  }
+
   function desenhar(){
     if (!chave && !doAparelho.length) return;
     const aqui = atual();
     try { sessionStorage.setItem("qi-site:onde", location.hash); } catch(e){}
-    const ocultas = QI.ocultas.lista(), rec = QI.recentes.lista();
-    const tudo = todas(), visiveis = tudo.filter(e => !ocultas.includes(e.id));
+    const rec = QI.recentes.lista();
+    const tudo = todas(), visiveis = tudo.filter(naMinha);
     const pos = id => { const i = rec.indexOf(id); return i < 0 ? 1e9 : i; };
-    const ordenar = l => l.sort((a, b) => pos(a.id) - pos(b.id) || nomeDe(a).localeCompare(nomeDe(b), "pt-BR"));
+    const ordenar = l => l.sort((a, b) => pos(a.id) - pos(b.id) || cmp(nomeDe(a), nomeDe(b)));
 
-    const termo = sem($("#buscaTxt").value);
+    const ab = aba(), termo = (ab === "inicio" || ab === "explorar") ? sem($("#buscaTxt").value) : "";
+    document.body.classList.add("com-nav");
+    $("#nav").hidden = false;
+    $("#nav").querySelectorAll("[data-aba]").forEach(b => b.dataset.aba === ab && !b.classList.contains("nav-marca") ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+    $("#vListas").hidden = ab !== "inicio"; $("#vExp").hidden = ab !== "explorar"; $("#vRev").hidden = ab !== "revisao"; $("#vPerfil").hidden = ab !== "perfil";
+    $("#busca").hidden = ab !== "inicio" && ab !== "explorar";
+    const ph = ab === "explorar" ? "Buscar no Explorar" : "Buscar questão ou lista";
+    $("#buscaTxt").placeholder = T(ph); $("#buscaTxt").setAttribute("aria-label", T(ph));
     $("#buscaLimpa").hidden = !termo;
+    $("#principal").hidden = false;
+    const entra = k => {   /* mudou de aba ou de pasta: cartões entram em sequência */
+      if (k === desenhar.antes) return;
+      desenhar.antes = k;
+      const pr = $("#principal"); pr.classList.remove("entra");
+      pr.querySelectorAll(".card, .tile, .painel").forEach((c, i) => c.style.setProperty("--i", Math.min(i, 14)));
+      void pr.offsetWidth; pr.classList.add("entra");
+      clearTimeout(desenhar.t); desenhar.t = setTimeout(() => pr.classList.remove("entra"), 1100);
+    };
+    if (ab !== "inicio"){
+      $("#trilha").hidden = true;
+      if (ab === "explorar") desenharExplorar(termo); else if (ab === "revisao") desenharRevisao(); else desenharPerfil();
+      entra(ab); return;
+    }
     if (termo){ resultados(termo, visiveis); return; }
 
     /* trilha */
     const tr = $("#trilha");
     if (aqui){
       const cam = caminho(aqui);
-      tr.innerHTML = `<button type="button" data-ir="">Início</button>` + cam.map((p, i) => '<span class="sep" aria-hidden="true">›</span>' +
+      tr.innerHTML = `<button type="button" data-ir="">${T("Início")}</button>` + cam.map((p, i) => '<span class="sep" aria-hidden="true">›</span>' +
         (i === cam.length - 1 ? `<span class="aqui" aria-current="page">${esc(p.nome)}</span>` : `<button type="button" data-ir="${esc(p.id)}">${esc(p.nome)}</button>`)).join("");
       tr.hidden = false;
     } else tr.hidden = true;
 
     /* recentes: só no início, as 5 abertas por último (de qualquer pasta); a primeira em destaque */
     $("#secQuest").hidden = true;
-    $("#secGeral").hidden = !!aqui || !provasSo().length;
-    if (!aqui){ const B = porBanca(); $("#gGeral").innerHTML = cartaoGeral(contaGeral()) + (B.length ? cartaoBanca(B) : ""); }
     const recentes = !aqui ? ordenar(visiveis.filter(e => rec.includes(e.id))).slice(0, 5) : [];
     const cont = recentes[0] || null, ehRecente = new Set(recentes);
     $("#secCont").hidden = !recentes.length;
     $("#gCont").innerHTML = recentes.map((e, i) => cartao(e, i === 0)).join("");
 
-    const pastas = QI.org.pastas().filter(p => p.pai === aqui).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    const pastas = QI.org.pastas().filter(p => p.pai === aqui).sort((a, b) => cmp(a.nome, b.nome));
     $("#secPastas").hidden = !pastas.length;
     $("#gPastas").innerHTML = pastas.map(p => cartaoPasta(p, visiveis)).join("");
 
     const daqui = ordenar(visiveis.filter(e => QI.org.pastaDe(e.id) === aqui && !ehRecente.has(e)));
     $("#secTodas").hidden = !daqui.length;
-    $("#tTodas").textContent = "Provas";
+    $("#tTodas").textContent = aqui ? T("Listas") : T("Minha lista");
     $("#gTodas").innerHTML = daqui.map(e => cartao(e)).join("");
 
     const vazio = !cont && !pastas.length && !daqui.length;
     $("#vazio").hidden = !vazio;
     if (vazio){
-      $("#vazioTxt").textContent = aqui ? "Pasta vazia" : "Nenhuma prova";
-      $("#vazioBts").innerHTML = aqui ? "" : '<button class="btn primary" type="button" data-importar>Importar</button>';
+      $("#vazioTxt").textContent = aqui ? T("Pasta vazia") : T("Minha lista está vazia");
+      $("#vazioBts").innerHTML = aqui ? "" : `<button class="btn primary" type="button" data-aba="explorar">${T("Explorar")}</button><button class="btn" type="button" data-importar>${T("Importar")}</button>`;
     }
-
-    const esc_ = !aqui ? tudo.filter(e => ocultas.includes(e.id)) : [];
-    $("#btOcultas").hidden = !esc_.length;
-    $("#btOcultas").textContent = verOcultas ? "Esconder ocultas" : `Ocultas (${esc_.length})`;
-    $("#secOcultas").hidden = !verOcultas || !esc_.length;
-    $("#gOcultas").innerHTML = esc_.map(e => cartao(e)).join("");
-    $("#principal").hidden = false; $("#acoes").hidden = false; $("#busca").hidden = false;
-    if (aqui !== desenhar.antes){   /* mudou de pasta (ou abriu agora): cartões entram em sequência */
-      desenhar.antes = aqui;
-      const pr = $("#principal"); pr.classList.remove("entra");
-      pr.querySelectorAll(".card").forEach((c, i) => c.style.setProperty("--i", Math.min(i, 14)));
-      void pr.offsetWidth; pr.classList.add("entra");
-      clearTimeout(desenhar.t); desenhar.t = setTimeout(() => pr.classList.remove("entra"), 1100);
-    }
+    entra("inicio:" + aqui);
   }
 
   async function carregarImportadas(){
@@ -817,20 +1503,21 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   async function iniciar(){
     await carregarImportadas();
     try { chave = await QI.chaveValida(); }
-    catch(e){ chave = null; if (doAparelho.length) desenhar(); aviso(e.message); return; }
+    catch(e){ chave = null; if (doAparelho.length) desenhar(); aviso(T(e.message)); return; }
     if (!chave && NUVEM.usuario()){ try { if (await NUVEM.trocarChave()) chave = await QI.chaveValida(); } catch(e){} }
     if (!chave){ mostrarEntrada(); return; }
     $("#entrada").hidden = true;
-    try { publicadas = await QI.catalogo(chave); } catch(e){ publicadas = []; aviso(e.message); }
+    try { publicadas = await QI.catalogo(chave); } catch(e){ publicadas = []; aviso(T(e.message)); }
+    QI.minhas.iniciar(publicadas);
     desenhar();
   }
 
   /* ---------- entrada: Google ou senha ---------- */
   function mostrarEntrada(){
-    $("#principal").hidden = true; $("#acoes").hidden = true; $("#busca").hidden = true; $("#trilha").hidden = true;
+    $("#principal").hidden = true; $("#nav").hidden = true; document.body.classList.remove("com-nav"); $("#busca").hidden = true; $("#trilha").hidden = true;
     const nuvem = NUVEM.configurada, logado = !!NUVEM.usuario();
     $("#btGoogle").hidden = !nuvem || logado; $("#ou").hidden = !nuvem || logado;
-    $("#entradaTxt").textContent = "Digite a senha uma vez";   /* conta Google ainda sem a chave das provas */
+    $("#entradaTxt").textContent = T("Digite a senha uma vez");   /* conta Google ainda sem a chave das provas */
     $("#entradaTxt").hidden = !logado;
     $("#entrada").hidden = false;
     if (!nuvem || logado) $("#senhaTxt").focus();
@@ -838,27 +1525,27 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function tremer(el){ el.classList.remove("tremer"); void el.offsetWidth; el.classList.add("tremer"); }
   $("#senha").addEventListener("submit", async ev => {
     ev.preventDefault();
-    const b = $("#senhaOk"); b.disabled = true; b.textContent = "Conferindo…";
+    const b = $("#senhaOk"); b.disabled = true; b.textContent = T("Conferindo…");
     let ok = false;
-    try { ok = await QI.entrar($("#senhaTxt").value); } catch(e){ $("#senhaErro").textContent = e.message; $("#senhaErro").hidden = false; }
-    b.disabled = false; b.textContent = "Entrar";
+    try { ok = await QI.entrar($("#senhaTxt").value); } catch(e){ $("#senhaErro").textContent = T(e.message); $("#senhaErro").hidden = false; }
+    b.disabled = false; b.textContent = T("Entrar");
     if (ok){
       $("#senhaTxt").value = ""; $("#senhaErro").hidden = true;
       if (NUVEM.usuario()) NUVEM.trocarChave().then(() => NUVEM.sincronizar()).then(desenhar).catch(() => {});
       iniciar(); return;
     }
-    if ($("#senhaErro").hidden){ $("#senhaErro").textContent = "Senha errada"; $("#senhaErro").hidden = false; }
+    if ($("#senhaErro").hidden){ $("#senhaErro").textContent = T("Senha errada"); $("#senhaErro").hidden = false; }
     tremer($("#entrada")); $("#senhaTxt").select();
   });
   async function entrarGoogle(){
     fecharMenu();
     try {
       const u = await NUVEM.entrar(); if (!u) return;
-      aviso("Conectado");
+      aviso(T("Conectado"));
       await NUVEM.trocarChave();
       await sincronizarAgora(true);
       if (!chave) iniciar();
-    } catch(e){ aviso(e && e.code === "auth/unauthorized-domain" ? "Domínio não autorizado no Firebase" : "Sem conexão"); }
+    } catch(e){ aviso(e && e.code === "auth/unauthorized-domain" ? T("Domínio não autorizado no Firebase") : T("Sem conexão")); }
   }
   $("#btGoogle").onclick = entrarGoogle;
   $("#btEntrarG").onclick = entrarGoogle;
@@ -871,23 +1558,22 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       const n = await NUVEM.sincronizar();
       sincT = Date.now(); contaNoMenu();
       if (n) desenhar();
-      if (!calado) aviso("Sincronizado");
-    } catch(e){ if (!calado) aviso("Sem conexão"); }
+      if (!calado) aviso(T("Sincronizado"));
+    } catch(e){ if (!calado) aviso(T("Sem conexão")); }
   }
   $("#btSinc").onclick = () => { fecharMenu(); sincronizarAgora(false); };
   $("#btSair").onclick = async () => {
     fecharMenu();
-    if (!confirm("Sair da conta?")) return;
+    if (!confirm(T("Sair da conta?"))) return;
     await NUVEM.sair();
   };
   function contaNoMenu(){
     const u = NUVEM.usuario(), nuvem = NUVEM.configurada;
     $("#mConta").hidden = !u;
-    if (u) $("#mConta").textContent = (u.email || u.displayName) + (sincT ? ` · ${new Date(sincT).toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}` : "");
+    if (u) $("#mConta").textContent = sincT ? T("Sincronizado às {h}", {h: new Date(sincT).toLocaleTimeString(T.locale(), {hour: "2-digit", minute: "2-digit"})}) : (u.email || u.displayName);
     $("#btEntrarG").hidden = !nuvem || !!u; $("#btSinc").hidden = !u; $("#btSair").hidden = !u;
-    const ico = $("#btMenu");
-    ico.innerHTML = u && u.photoURL ? `<img class="foto" src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">`
-      : '<svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>';
+    $("#navFoto").innerHTML = u && u.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : svgI(I.pessoa);
+    if (aba() === "perfil" && !$("#principal").hidden) desenharPerfil();
   }
   if (NUVEM.configurada){
     NUVEM.aoMudarUsuario(() => contaNoMenu());
@@ -914,7 +1600,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function pedirTexto(titulo, valor, rotuloOk){
     return new Promise(ok => {
       const d = $("#dlgTexto"), i = $("#txI");
-      $("#txT").textContent = titulo; $("#txOk").textContent = rotuloOk || "Salvar";
+      $("#txT").textContent = titulo; $("#txOk").textContent = rotuloOk || T("Salvar");
       i.value = valor || "";
       d.onclose = () => ok(d.returnValue === "sim" ? i.value.trim() : null);
       d.returnValue = ""; d.showModal(); i.select();
@@ -926,14 +1612,14 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 
   /* escolher pasta de destino (árvore), com opção de criar uma nova ali */
   function escolherPasta(titulo, atualId, proibidas, fazer){
-    const ps = QI.org.pastas(), itens = [{txt: "Início", ico: I.inicio, atual: !atualId, fazer: () => fazer(null)}];
-    const filhos = pai => ps.filter(p => p.pai === pai).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    const ps = QI.org.pastas(), itens = [{txt: T("Início"), ico: I.inicio, atual: !atualId, fazer: () => fazer(null)}];
+    const filhos = pai => ps.filter(p => p.pai === pai).sort((a, b) => cmp(a.nome, b.nome));
     (function ramo(pai, nivel){ for (const p of filhos(pai)){
       itens.push({txt: p.nome, ico: I.pasta, nivel, atual: p.id === atualId, desligado: proibidas.has(p.id), fazer: () => fazer(p.id)});
       ramo(p.id, nivel + 1);
     } })(null, 1);
-    itens.push({txt: "Nova pasta", ico: I.novaPasta, fazer: async () => {
-      const nome = await pedirTexto("Nova pasta", "", "Criar"); if (!nome) return;
+    itens.push({txt: T("Nova pasta"), ico: I.novaPasta, fazer: async () => {
+      const nome = await pedirTexto(T("Nova pasta"), "", T("Criar")); if (!nome) return;
       fazer(QI.org.criarPasta(nome, atual()));
     }});
     acoes(titulo, itens);
@@ -945,33 +1631,33 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     if (e.mosaico) return opcoesMosaico(e);
     const nome = nomeDe(e), renomeada = nome !== e.titulo;
     const itens = [
-      {txt: "Renomear", ico: I.lapis, fazer: async () => {
-        const n = await pedirTexto("Renomear", nome);
+      {txt: T("Renomear"), ico: I.lapis, fazer: async () => {
+        const n = await pedirTexto(T("Renomear"), nome);
         if (n === null) return;
         QI.org.renomear(id, n && n !== e.titulo ? n : ""); desenhar();
       }},
-      {txt: "Mover", ico: I.mover, fazer: () => escolherPasta("Mover para", QI.org.pastaDe(id), new Set(), destino => {
+      {txt: T("Mover"), ico: I.mover, fazer: () => escolherPasta(T("Mover para"), QI.org.pastaDe(id), new Set(), destino => {
         QI.org.mover(id, destino); desenhar();
-        aviso("Movida");
+        aviso(T("Movida"));
       })},
-      {txt: e.importada ? "Excluir" : "Ocultar", ico: e.importada ? I.lixo : I.esconder, perigo: true, fazer: () => excluir(e)}
+      {txt: e.importada ? T("Excluir") : T("Tirar da Minha lista"), ico: e.importada ? I.lixo : I.tirar, perigo: true, fazer: () => excluir(e)}
     ];
-    if (renomeada) itens.splice(1, 0, {txt: "Nome original", ico: I.volta, fazer: () => { QI.org.renomear(id, ""); desenhar(); }});
+    if (renomeada) itens.splice(1, 0, {txt: T("Nome original"), ico: I.volta, fazer: () => { QI.org.renomear(id, ""); desenhar(); }});
     acoes(nome, itens);
   }
   function excluir(e){
     const nome = nomeDe(e);
-    $("#dlgT").textContent = e.importada ? `Excluir “${nome}”?` : `Ocultar “${nome}”?`;
-    $("#dlgOk").textContent = e.importada ? "Excluir" : "Ocultar";
+    $("#dlgT").textContent = e.importada ? T("Excluir “{x}”?", {x: nome}) : T("Tirar “{x}” da Minha lista?", {x: nome});
+    $("#dlgOk").textContent = e.importada ? T("Excluir") : T("Tirar");
     $("#dlgRes").checked = false;
     const d = $("#dlg");
     d.onclose = async () => {
       if (d.returnValue !== "sim") return;
-      if (e.importada) await QI.importadas.apagar(e.id); else QI.ocultas.ocultar(e.id);
+      if (e.importada) await QI.importadas.apagar(e.id); else QI.minhas.tirar(e.id);
       if ($("#dlgRes").checked){ QI.apagarResultados(e.id); QI.recentes.tirar(e.id); }
       if (e.importada) QI.org.esquecerProva(e.id);
       await carregarImportadas(); desenhar();
-      aviso(e.importada ? "Excluída" : "Oculta");
+      aviso(e.importada ? T("Excluída") : T("Fora da Minha lista"));
     };
     d.returnValue = ""; d.showModal();
   }
@@ -980,12 +1666,12 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function opcoesMosaico(e){
     const m = QI.mosaicos.ler(e.id); if (!m) return;
     acoes(m.nome, [
-      {txt: "Renomear", ico: I.lapis, fazer: async () => { const n = await pedirTexto("Renomear", m.nome); if (n){ QI.mosaicos.gravar(m.id, n, m.refs); desenhar(); } }},
-      {txt: "Editar", ico: BI.camadas, fazer: () => abrirMosaico(m.id)},
-      {txt: "Mover", ico: I.mover, fazer: () => escolherPasta("Mover para", QI.org.pastaDe(m.id), new Set(), destino => { QI.org.mover(m.id, destino); desenhar(); aviso("Movido"); })},
-      {txt: "Excluir", ico: I.lixo, perigo: true, fazer: () => {
-        if (!confirm(`Excluir o mosaico “${m.nome}”?`)) return;   /* as respostas ficam nas provas de origem */
-        QI.mosaicos.apagar(m.id); QI.apagarResultados(m.id); QI.recentes.tirar(m.id); desenhar(); aviso("Excluído");
+      {txt: T("Renomear"), ico: I.lapis, fazer: async () => { const n = await pedirTexto(T("Renomear"), m.nome); if (n){ QI.mosaicos.gravar(m.id, n, m.refs); desenhar(); } }},
+      {txt: T("Editar"), ico: BI.camadas, fazer: () => abrirMosaico(m.id)},
+      {txt: T("Mover"), ico: I.mover, fazer: () => escolherPasta(T("Mover para"), QI.org.pastaDe(m.id), new Set(), destino => { QI.org.mover(m.id, destino); desenhar(); aviso(T("Movido")); })},
+      {txt: T("Excluir"), ico: I.lixo, perigo: true, fazer: () => {
+        if (!confirm(T("Excluir o mosaico “{x}”?", {x: m.nome}))) return;   /* as respostas ficam nas provas de origem */
+        QI.mosaicos.apagar(m.id); QI.apagarResultados(m.id); QI.recentes.tirar(m.id); desenhar(); aviso(T("Excluído"));
       }}
     ]);
   }
@@ -998,8 +1684,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   const refK = (pid, qid) => pid + "|" + qid;
   async function abrirMosaico(id){
     const m = id ? QI.mosaicos.ler(id) : null;
+    if (!m && !minhasProvas().length){ aviso(T("Minha lista está vazia")); return; }
     mos = {id: m ? m.id : null, sel: new Set((m ? m.refs : []).map(r => refK(r[0], r[1]))), provas: m ? [...new Set(m.refs.map(r => r[0]))] : [], P: new Map(), abertos: new Set()};
-    $("#mosT").textContent = m ? "Editar mosaico" : "Novo mosaico";
+    $("#mosT").textContent = m ? T("Editar mosaico") : T("Novo mosaico");
     $("#mosNome").value = m ? m.nome : ""; $("#mosFiltro").value = "";
     pintaMos(); $("#dlgMos").showModal();
     if (!m) $("#mosNome").focus();
@@ -1008,13 +1695,16 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   async function carregaMos(pid){
     if (mos.P.has(pid)) return;
     mos.P.set(pid, null); pintaMos();
-    try { mos.P.set(pid, await QI.provaInteira(pid, chave)); } catch(e){ mos.P.delete(pid); aviso("Sem conexão"); }
+    try { mos.P.set(pid, await QI.provaInteira(pid, chave)); } catch(e){ mos.P.delete(pid); aviso(T("Sem conexão")); }
     pintaMos();
   }
   function pintaMos(){
     if (!mos) return;
-    const L = provasSo().filter(e => !QI.ocultas.lista().includes(e.id) || mos.provas.includes(e.id)).sort((a, b) => nomeDe(a).localeCompare(nomeDe(b), "pt-BR"));
-    $("#mosProvas").innerHTML = L.map(e => `<button class="chip" type="button" data-mp="${esc(e.id)}" aria-pressed="${mos.provas.includes(e.id)}">${esc(nomeDe(e))}</button>`).join("");
+    /* só listas da Minha lista (estimula adicionar listas no Explorar); ao editar, as que já estão no mosaico continuam */
+    const L = provasSo().filter(e => naMinha(e) || mos.provas.includes(e.id)).sort((a, b) => cmp(nomeDe(a), nomeDe(b)));
+    $("#mosListasV").textContent = mos.provas.length ? resumoListas(L.filter(e => mos.provas.includes(e.id))) : T("Escolher");
+    $("#mosFiltroW").hidden = !mos.provas.length;
+    pintaMos.L = L;
     const f = sem($("#mosFiltro").value), varias = mos.provas.length > 1;
     let html = "";
     for (const pid of mos.provas){
@@ -1031,7 +1721,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
         html += `<div class="mb${mos.abertos.has(k) ? " aberto" : ""}"><div class="mb-h">
           <label><input type="checkbox" data-bx="${esc(k)}"${n === qs.length ? " checked" : ""} data-parcial="${n && n < qs.length ? 1 : ""}"> <span>${esc(b)}</span></label>
           <span class="q-n">${n ? n + "/" : ""}${qs.length}</span>
-          <button type="button" data-bt="${esc(k)}" aria-label="Questões de ${esc(b)}" aria-expanded="${mos.abertos.has(k)}">${svgI(I.seta)}</button></div>
+          <button type="button" data-bt="${esc(k)}" aria-label="${esc(T("Questões de {x}", {x: b}))}" aria-expanded="${mos.abertos.has(k)}">${svgI(I.seta)}</button></div>
           <div class="mb-l">${mos.abertos.has(k) ? qs.map(q => `<label><input type="checkbox" data-qx="${esc(refK(pid, q.id))}"${mos.sel.has(refK(pid, q.id)) ? " checked" : ""}> <span>Q${esc(q.numero)}${subQ(q) ? " · " + esc(subQ(q)) : ""} <span class="pv">· ${esc(txtQ(q.enunciado).slice(0, 90))}</span></span></label>`).join("") : ""}</div></div>`;
       }
       if (!blocos.size && f) html += '<p class="m">—</p>';
@@ -1052,6 +1742,15 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       else { mos.provas.push(pid); await carregaMos(pid); }
       return;
     }
+    if (ev.target.closest("#mosListas")){
+      const ids = await escolherListas(mos.provas.length ? mos.provas : [], pintaMos.L || provasSo(), e => e.n, true);
+      if (ids === undefined || !mos) return;
+      const novos = ids || (pintaMos.L || provasSo()).map(e => e.id);
+      for (const pid of mos.provas) if (!novos.includes(pid)) for (const k of [...mos.sel]) if (k.startsWith(pid + "|")) mos.sel.delete(k);
+      mos.provas = novos.slice(); pintaMos();
+      for (const pid of novos) await carregaMos(pid);
+      return;
+    }
     const bt = ev.target.closest("[data-bt]");
     if (bt){ const k = bt.dataset.bt; if (mos.abertos.has(k)) mos.abertos.delete(k); else mos.abertos.add(k); pintaMos(); return; }
     if (ev.target.closest("#mosOk")){
@@ -1060,8 +1759,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       const refs = [];
       for (const pid of mos.provas){ const P = mos.P.get(pid); if (P) for (const q of P.questoes) if (mos.sel.has(refK(pid, q.id))) refs.push([pid, q.id]); }
       const novo = !mos.id, id = QI.mosaicos.gravar(mos.id, nome, refs);
-      if (novo && atual()) QI.org.mover(id, atual());
-      d.close(); mos = null; desenhar(); aviso(novo ? "Mosaico criado" : "Mosaico salvo");
+      if (novo && atual() && aba() === "inicio") QI.org.mover(id, atual());
+      d.close(); mos = null; if (novo && aba() !== "inicio") irAba("inicio"); else desenhar(); aviso(novo ? T("Mosaico criado") : T("Mosaico salvo"));
     }
   });
   $("#dlgMos").addEventListener("change", ev => {
@@ -1077,7 +1776,6 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   });
   $("#mosFiltro").addEventListener("input", () => pintaMos());
   $("#dlgMos").addEventListener("cancel", () => { mos = null; });
-  $("#btMosaico").onclick = () => abrirMosaico(null);
 
   /* ---------- opções da pasta ---------- */
   const CORES_PASTA = [["Sem cor", ""], ["Azul", "#1c5fa8"], ["Turquesa", "#0e8a9c"], ["Verde", "#2f7d4f"], ["Oliva", "#6f7f2a"], ["Âmbar", "#b7791f"],
@@ -1085,14 +1783,14 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function opcoesPasta(id){
     const p = QI.org.pastas().find(x => x.id === id); if (!p) return;
     acoes(p.nome, [
-      {txt: "Renomear", ico: I.lapis, fazer: async () => { const n = await pedirTexto("Renomear", p.nome); if (n){ QI.org.renomearPasta(id, n); desenhar(); } }},
-      {txt: "Mover", ico: I.mover, fazer: () => escolherPasta("Mover para", p.pai, descendentes(id), destino => {
-        QI.org.moverPasta(id, destino); desenhar(); aviso("Movida");
+      {txt: T("Renomear"), ico: I.lapis, fazer: async () => { const n = await pedirTexto(T("Renomear"), p.nome); if (n){ QI.org.renomearPasta(id, n); desenhar(); } }},
+      {txt: T("Mover"), ico: I.mover, fazer: () => escolherPasta(T("Mover para"), p.pai, descendentes(id), destino => {
+        QI.org.moverPasta(id, destino); desenhar(); aviso(T("Movida"));
       })},
-      {txt: "Cor", ico: I.cor, fazer: () => acoes("Cor", CORES_PASTA.map(([nome, cor]) => ({txt: nome, cor, atual: (p.cor || "") === cor,
+      {txt: T("Cor"), ico: I.cor, fazer: () => acoes(T("Cor"), CORES_PASTA.map(([nome, cor]) => ({txt: T(nome), cor, atual: (p.cor || "") === cor,
         fazer: () => { QI.org.corPasta(id, cor); desenhar(); }})))},
-      {txt: "Excluir", ico: I.lixo, perigo: true, fazer: () => {
-        if (!confirm(`Excluir a pasta “${p.nome}”?`)) return;   /* o conteúdo sobe um nível; nenhuma prova é apagada */
+      {txt: T("Excluir"), ico: I.lixo, perigo: true, fazer: () => {
+        if (!confirm(T("Excluir a pasta “{x}”?", {x: p.nome}))) return;   /* o conteúdo sobe um nível; nenhuma prova é apagada */
         if (atual() && descendentes(id).has(atual())) irPara(p.pai);
         QI.org.apagarPasta(id); desenhar();
       }}
@@ -1155,8 +1853,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
           desenhar();
           const novo = ficou && document.querySelector('.card.pasta[data-pasta="' + CSS.escape(ficou) + '"]');
           if (novo){ novo.classList.add("caiu"); setTimeout(() => novo.classList.remove("caiu"), 600); }
-          const nome = d.alvo.pasta ? (QI.org.pastas().find(p => p.id === d.alvo.pasta) || {}).nome : "Início";
-          aviso("Movida para " + nome);
+          const nome = d.alvo.pasta ? (QI.org.pastas().find(p => p.id === d.alvo.pasta) || {}).nome : T("Início");
+          aviso(T("Movida para {x}", {x: nome}));
         });
       } else {
         const r = d.c.getBoundingClientRect();
@@ -1167,7 +1865,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     document.addEventListener("pointerdown", ev => {
       if (drag || ev.button > 0) return;
       const c = ev.target.closest("#principal .card[data-abrir], #principal .card[data-pasta]");
-      if (!c || c.classList.contains("oculta")) return;
+      if (!c) return;
       ini = {card: c, x: ev.clientX, y: ev.clientY, toque: ev.pointerType !== "mouse"};
       if (ini.toque) timer = setTimeout(() => { if (ini){ comeca(); } }, SEGURA);
     });
@@ -1189,8 +1887,20 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* ---------- cliques ---------- */
   document.addEventListener("click", ev => {
     const t = ev.target;
+    const ab = t.closest("[data-aba]"); if (ab){ irAba(ab.dataset.aba); return; }
+    if (t.closest("[data-criar]")){ criar(); return; }
+    if (t.closest("[data-revon]")){ const A = QI.srs.ajustes(); A.on = 1; QI.srs.gravarAjustes(A); desenhar(); aviso(T("Revisão do dia ligada")); return; }
+    if (t.closest("[data-revaj]")){ abrirRevAj(); return; }
+    const ad = t.closest("[data-add]"); if (ad){ const id = ad.dataset.add;
+      if (QI.minhas.tem(id)){ QI.minhas.tirar(id); aviso(T("Fora da Minha lista")); } else { QI.minhas.por(id); aviso(T("Na Minha lista")); }
+      desenhar(); const nb = document.querySelector(`[data-add="${CSS.escape(id)}"]`); if (nb) nb.classList.add("pulo"); return; }
+    const eg = t.closest("[data-expg]"); if (eg){ expGrupo = eg.dataset.expg; desenhar(); return; }
+    const pa = t.closest("[data-pfaba]"); if (pa){ pfAba = pa.dataset.pfaba; desenharPerfil(); return; }
+    const pv = t.closest("[data-priv]"); if (pv){ const P = lerPriv(), k = pv.dataset.priv; P[k] = +P[k] ? 0 : 1;
+      try { localStorage.setItem("qi:_perfil", JSON.stringify(P)); } catch(e){} desenharPerfil(); aviso(+P[k] ? T("Público") : T("Privado")); return; }
+    if (t.closest("[data-dia]")){ abrirDia(); return; }
+    if (t.closest("[data-ass]")){ abrirAss(); return; }
     if (t.closest("[data-geralopc]")){ abrirGeral(); return; }
-    if (t.closest("[data-banca]")){ abrirBanca(); return; }
     if (t.closest("[data-geral]")){ if (contaGeral()) location.href = "prova.html?p=_geral"; else abrirGeral(); return; }
     const iq = t.closest("[data-irq]"); if (iq){ location.href = "prova.html?p=" + encodeURIComponent(iq.dataset.irq) + "&q=" + encodeURIComponent(iq.dataset.q); return; }
     const a = t.closest("[data-abrir]"); if (a){ abrirIntro(a.dataset.abrir); return; }
@@ -1198,23 +1908,14 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const ir = t.closest("[data-ir]"); if (ir){ irPara(ir.dataset.ir || null); return; }
     const o = t.closest("[data-opc]"); if (o){ opcoesProva(o.dataset.opc); return; }
     const op = t.closest("[data-opcp]"); if (op){ opcoesPasta(op.dataset.opcp); return; }
-    const v = t.closest("[data-volta]"); if (v){ QI.ocultas.mostrar(v.dataset.volta); desenhar(); return; }
     if (t.closest("[data-importar]")){ escolher(); return; }
     if (!t.closest(".menu")) fecharMenu();
   });
-  $("#btOcultas").onclick = () => { verOcultas = !verOcultas; desenhar(); };
-  $("#btPasta").onclick = async () => {
-    const aqui = atual();
-    const nome = await pedirTexto("Nova pasta", "", "Criar");
-    if (!nome) return;
-    QI.org.criarPasta(nome, aqui); desenhar();
-  };
 
   /* ---------- importar ---------- */
   const escolher = () => $("#arq").click();
-  $("#btImportar").onclick = escolher;
   $("#arq").addEventListener("change", async ev => {
-    const nomes = [], erros = [], aqui = atual();
+    const nomes = [], erros = [], aqui = aba() === "inicio" ? atual() : null;
     for (const f of ev.target.files){
       try {
         const P = JSON.parse((await f.text()).replace(/^﻿/, ""));
@@ -1225,12 +1926,12 @@ body.arrasto .card.pasta.proibida{opacity:.4}
         QI.ocultas.mostrar(P.id);
         if (aqui && !QI.org.pastaDe(P.id)) QI.org.mover(P.id, aqui);   /* importou dentro de uma pasta: fica nela */
         nomes.push(P.titulo);
-      } catch(e){ erros.push(`${f.name}: não é um arquivo de prova (.json) válido`); }
+      } catch(e){ erros.push(f.name + ": " + T("não é um arquivo de lista (.json) válido")); }
     }
     ev.target.value = "";
     await carregarImportadas(); if (chave || doAparelho.length) desenhar();
-    if (erros.length) alert("Não importadas:\n\n" + erros.join("\n"));
-    if (nomes.length) aviso(nomes.length === 1 ? "Importada" : `${nomes.length} importadas`);
+    if (erros.length) alert(T("Não importadas:") + "\n\n" + erros.join("\n"));
+    if (nomes.length){ aviso(nomes.length === 1 ? T("Importada") : T("{n} importadas", {n: nomes.length})); if (aba() !== "inicio") irAba("inicio"); }
   });
 
   /* ---------- ajustes padrão (valem para todas as provas; cada prova pode mudar os seus) ---------- */
@@ -1247,10 +1948,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   const ajLer = (k, padrao) => { try { return localStorage.getItem("qi:" + k) || padrao; } catch(e){ return padrao; } };
   function pintaAjustes(){
     $("#ajL").innerHTML = AJ.map(([k, rot, padrao, ops]) => { const v = ajLer(k, padrao);
-      return `<div class="aj-l"><span>${rot}</span><div class="seg" role="radiogroup" aria-label="${esc(rot)}">${ops.map(([o, n, cs]) =>
-        `<button type="button" role="radio" aria-checked="${o === v}" data-aj="${k}" data-v="${o}">${cs ? `<span class="sws">${cs.map(c => `<span class="sw" style="background:${c}"></span>`).join("")}</span>` : ""}${n}</button>`).join("")}</div></div>`; }).join("");
+      return `<div class="aj-l"><span>${T(rot)}</span><div class="seg" role="radiogroup" aria-label="${esc(T(rot))}">${ops.map(([o, n, cs]) =>
+        `<button type="button" role="radio" aria-checked="${o === v}" data-aj="${k}" data-v="${o}">${cs ? `<span class="sws">${cs.map(c => `<span class="sw" style="background:${c}"></span>`).join("")}</span>` : ""}${T(n)}</button>`).join("")}</div></div>`; }).join("");
   }
-  $("#btAjustes2").onclick = () => $("#btAjustes").onclick();
   $("#btAjustes").onclick = () => { fecharMenu(); pintaAjustes(); $("#dlgAjustes").showModal(); };
   $("#dlgAjustes").addEventListener("click", ev => {
     const d = ev.currentTarget;
@@ -1261,12 +1961,64 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const n = $(`[data-aj="${b.dataset.aj}"][data-v="${b.dataset.v}"]`); if (n) n.focus();
   });
 
+  /* ---------- apresentação (primeira vez, ou pelo menu do Perfil): idioma e o que o app faz ---------- */
+  const LS_BOAS = "qi-site:boasvindas";
+  const SLIDES = [
+    {cor: "#193d5f", logo: true, t: "Boas-vindas ao darcy", d: "Listas de questões feitas por estudantes, para estudantes."},
+    {cor: "#26705b", ico: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>', t: "Explore", d: "Encontre listas e adicione à sua com um toque."},
+    {cor: "#653f24", ico: '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/>', t: "Crie", d: "Importe suas listas e monte mosaicos com as questões que já tem."},
+    {cor: "#2c5a86", ico: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/><path d="M12 8v4l2.5 2"/>', t: "Revise", d: "O que você errou volta na hora certa."},
+    {cor: "#a87a3e", ico: '<path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/>', t: "Acompanhe", d: "Seu desempenho por área, banca e assunto. Você decide o que é público."}
+  ];
+  let boasFim = null;
+  function apresentar(){
+    return new Promise(ok => {
+      boasFim = ok;
+      $("#boasLin").innerHTML = T.idiomas.map(([l, n]) => `<button class="btn${l === T.idioma() ? " primary" : ""}" type="button" data-lingua="${l}" lang="${l}">${n}</button>`).join("");
+      $("#boasIdioma").hidden = false; $("#boasSlides").hidden = true; $("#boas").hidden = false;
+      document.body.style.overflow = "hidden";
+    });
+  }
+  function slides(){
+    $("#boasTrilho").innerHTML = SLIDES.map(s => `<div class="boas-slide"><div class="boas-arte" style="background:${s.cor}">${s.logo ? '<span class="marca">' + LOGO + "</span>" : svgI(s.ico)}</div><h2>${T(s.t)}</h2><p>${T(s.d)}</p></div>`).join("");
+    $("#boasPontos").innerHTML = SLIDES.map((s, i) => `<i${i ? "" : ' class="on"'}></i>`).join("");
+    $("#boasIdioma").hidden = true; $("#boasSlides").hidden = false; $("#boasTrilho").scrollLeft = 0; boasI = 0; pontoBoas();
+    T.pagina($("#boas"));
+  }
+  /* slide atual: anda com o botão na hora (sem esperar a rolagem suave) e acompanha o dedo ao deslizar */
+  let boasI = 0, boasAuto = 0;
+  const slideAtual = () => boasI;
+  const irSlide = i => { boasI = Math.max(0, Math.min(SLIDES.length - 1, i)); boasAuto = Date.now(); const tr = $("#boasTrilho"); tr.scrollTo({left: boasI * tr.clientWidth, behavior: "smooth"}); pontoBoas(); };
+  function pontoBoas(){
+    const i = slideAtual();
+    $$("#boasPontos i").forEach((p, k) => p.classList.toggle("on", k === i));
+    $("#boasIr").textContent = i === SLIDES.length - 1 ? T("Começar") : T("Continuar");
+  }
+  function fecharBoas(){
+    try { localStorage.setItem(LS_BOAS, "1"); } catch(e){}
+    $("#boas").hidden = true; document.body.style.overflow = "";
+    const f = boasFim; boasFim = null; if (f) f();
+  }
+  $("#boasLin").addEventListener("click", ev => { const b = ev.target.closest("[data-lingua]"); if (!b) return; mudarIdioma(b.dataset.lingua); slides(); });
+  $("#boasTrilho").addEventListener("scroll", () => { if (Date.now() - boasAuto < 700) return; clearTimeout(pontoBoas.t); pontoBoas.t = setTimeout(() => { const tr = $("#boasTrilho"); boasI = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); pontoBoas(); }, 60); });
+  $("#boasIr").onclick = () => { if (boasI >= SLIDES.length - 1) return fecharBoas(); irSlide(boasI + 1); };
+  $("#boasPular").onclick = fecharBoas;
+  document.addEventListener("keydown", ev => { if ($("#boas").hidden || $("#boasSlides").hidden) return;
+    if (ev.key === "ArrowRight") irSlide(boasI + 1);
+    if (ev.key === "ArrowLeft") irSlide(boasI - 1);
+    if (ev.key === "Escape") fecharBoas(); });
+
+  /* idioma: muda os textos fixos e desenha de novo */
+  function mudarIdioma(l){ T.mudar(l); T.pagina(); if (!$("#principal").hidden) desenhar(); if (!$("#entrada").hidden) mostrarEntrada(); contaNoMenu(); }
+  $("#btIdioma").onclick = () => { fecharMenu(); acoes(T("Idioma"), T.idiomas.map(([l, n]) => ({txt: n, ico: "", atual: l === T.idioma(), fazer: () => mudarIdioma(l)}))); };
+  $("#btBoas").onclick = () => { fecharMenu(); apresentar(); slides(); };
+
   /* ---------- menu ---------- */
   function fecharMenu(){ $("#menuPop").hidden = true; $("#btMenu").setAttribute("aria-expanded", "false"); }
   $("#btMenu").onclick = () => { const p = $("#menuPop"); p.hidden = !p.hidden; $("#btMenu").setAttribute("aria-expanded", String(!p.hidden)); };
   $("#btEsquecer").onclick = () => {
     fecharMenu();
-    if (!confirm("Esquecer a senha neste aparelho?")) return;
+    if (!confirm(T("Esquecer a senha neste aparelho?"))) return;
     QI.esquecerSenha(); chave = null; publicadas = []; iniciar();
   };
   contaNoMenu();
@@ -1283,7 +2035,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   window.addEventListener("pageshow", ev => { if (ev.persisted && !$("#principal").hidden){ desenhar(); sincronizarAgora(true); } });
   /* a nuvem trouxe algo ao voltar para o app */
   window.addEventListener("qi-nuvem", () => { if (!$("#principal").hidden){ sincT = Date.now(); contaNoMenu(); desenhar(); } });
-  iniciar();
+  /* primeira vez: apresentação (com o idioma) antes de tudo */
+  T.pagina();
+  let jaViu = false; try { jaViu = !!localStorage.getItem(LS_BOAS); } catch(e){}
+  if (jaViu) iniciar(); else apresentar().then(iniciar);
 })();
 </script>
 </body>

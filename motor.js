@@ -146,6 +146,38 @@
   $("#meta").innerHTML = [PROVA.origem || "", qtd(PROVA.questoes.length), GRUPOS.length > 1 ? `${GRUPOS.length} temas` : "",
     ITENS.length !== PROVA.questoes.length ? `${ITENS.length} itens` : ""].filter(Boolean).join('<span class="sep">·</span>');
 
+  /* vídeo da resolução: q.video = link do YouTube (ou lista). Só o id (11 caracteres) e o tempo inicial entram no HTML. */
+  function ytInfo(u){
+    u = String(u || "").trim();
+    const m = u.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/|v\/))([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/);
+    if (!m) return null;
+    const t = (u.match(/[?&#](?:t|start)=([0-9hms]+)/) || [])[1] || "";
+    let s = 0;
+    if (/^\d+$/.test(t)) s = +t;
+    else { const p = t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/); if (p) s = (+p[1]||0)*3600 + (+p[2]||0)*60 + (+p[3]||0); }
+    return {id: m[1], s};
+  }
+  const ytLista = v => (Array.isArray(v) ? v : v ? [v] : []).map(ytInfo).filter(Boolean);
+  const YT_PLAY = `<svg viewBox="0 0 68 48" aria-hidden="true"><path d="M66.5 7.7a8.5 8.5 0 0 0-6-6C55.2.3 34 .3 34 .3s-21.2 0-26.5 1.4a8.5 8.5 0 0 0-6 6C.1 13 .1 24 .1 24s0 11 1.4 16.3a8.5 8.5 0 0 0 6 6C12.8 47.7 34 47.7 34 47.7s21.2 0 26.5-1.4a8.5 8.5 0 0 0 6-6C67.9 35 67.9 24 67.9 24s0-11-1.4-16.3z" fill="#f00"/><path d="M45 24 27 14v20z" fill="#fff"/></svg>`;
+  const ytFachada = v => `<button class="yt-play" type="button" data-yt="${v.id}" data-s="${v.s}" aria-label="Tocar vídeo"><img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy">${YT_PLAY}</button>`;
+  const videoHTML = it => it !== it._q.itens[it._q.itens.length - 1] ? "" : ytLista(it._q.video).map(v =>
+    `<div class="yt"><div class="yt-box">${ytFachada(v)}</div><a href="https://www.youtube.com/watch?v=${v.id}${v.s ? "&t=" + v.s + "s" : ""}" target="_blank" rel="noopener">Abrir no YouTube</a></div>`).join("");
+  /* clique na miniatura: troca pelo player; ocultar o gabarito ou refazer volta à miniatura (para o vídeo) */
+  document.addEventListener("click", e=>{
+    const b = e.target.closest(".yt-play"); if (!b) return;
+    const f = document.createElement("iframe");
+    f.src = `https://www.youtube.com/embed/${b.dataset.yt}?autoplay=1&rel=0${+b.dataset.s ? "&start=" + b.dataset.s : ""}`;
+    f.title = "Vídeo da resolução";
+    f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    f.allowFullscreen = true; f.referrerPolicy = "strict-origin-when-cross-origin";
+    f.dataset.yt = b.dataset.yt; f.dataset.s = b.dataset.s;
+    b.replaceWith(f);
+  });
+  function ytPara(el){
+    el.querySelectorAll(".yt-box iframe").forEach(f => {
+      const t = document.createElement("div"); t.innerHTML = ytFachada({id: f.dataset.yt, s: +f.dataset.s || 0}); f.replaceWith(t.firstChild);
+    });
+  }
   const ansHead = h => `<div class="ans-h"><h4>${h}</h4><button class="btn ghost ans-t" data-act="ocultar" type="button" aria-expanded="false" title="Mostrar ou ocultar o gabarito (G)"><span data-tl>Mostrar</span><span class="car" aria-hidden="true">▴</span></button></div>`;
   function itemHTML(it){
     const label = it._q.itens.length > 1 || it.rotulo !== String(it._q.numero) ? it.rotulo : "Resposta";
@@ -155,7 +187,7 @@
       b += `<ul class="alts" role="radiogroup">` + it.alternativas.map(a =>
         `<li><button class="risca" type="button" data-risca="${a.id}" aria-pressed="false" title="Eliminar alternativa ${a.id}" aria-label="Eliminar alternativa ${a.id}">✕</button><label class="alt" data-alt="${a.id}"><input type="radio" name="r-${it.id}" value="${a.id}" id="r-${it.id}-${a.id}"><span><span class="L">${a.id}</span>${a.texto}</span><span class="cm" hidden>${a.comentario||""}</span></label></li>`).join("") + `</ul>
         <div class="row"><button class="btn primary" data-act="confirmar" type="button" disabled>Confirmar resposta</button><button class="btn ghost" data-act="refazer" type="button" hidden>Refazer</button></div>
-        <div class="ans" hidden>${ansHead("Gabarito")}<div class="ans-b">${it.resposta||""}</div></div>`;
+        <div class="ans" hidden>${ansHead("Gabarito")}<div class="ans-b">${it.resposta||""}${videoHTML(it)}</div></div>`;
     } else {
       b += `<textarea id="t-${it.id}" data-txt placeholder="Escreva sua resposta antes de consultar o gabarito."></textarea>
         <div class="row" data-pre>
@@ -163,7 +195,7 @@
           <button class="btn ghost" data-act="naosei" type="button">Não sei, mostrar resposta</button>
         </div>
         <div data-post hidden>
-          <div class="ans">${ansHead("Resposta sugerida")}<div class="ans-b">${it.resposta}</div></div>
+          <div class="ans">${ansHead("Resposta sugerida")}<div class="ans-b">${it.resposta}${videoHTML(it)}</div></div>
           ${it.pontosChave ? `<div data-keysbox><p class="hint" style="margin-bottom:6px">Confira os pontos-chave na sua resposta:</p><ul class="keys">${it.pontosChave.map((k,i)=>`<li><label><input type="checkbox" id="k-${it.id}-${i}" data-key="${i}"> <span>${k}</span></label></li>`).join("")}</ul></div>` : ""}
           <div class="self" style="margin-top:14px"><span class="lab">Sua resposta ficou:</span>
             <button class="cls" data-v="certa" type="button">Certa</button>
@@ -177,13 +209,16 @@
       <div class="item-h"><span class="lbl">${label}</span><span class="pts">${num(it.pontos,1)} pt</span>${it.dificuldade?`<span class="dif ${it.dificuldade}">${DIF[it.dificuldade]}</span>`:""}<span class="sp"></span><span class="pill" data-pill>Pendente</span></div>
       <div class="item-b">${b}</div></article>`;
   }
-  /* recolhível do fim da questão: siglas (em ordem alfabética) e fontes */
+  /* recolhível do fim da questão: assunto (área › etiquetas), siglas (em ordem alfabética) e fontes */
   function fontesHTML(q){
     const sig = Object.entries(q.siglas || {}).sort((a, b) => a[0].localeCompare(b[0], "pt"));
     const fon = q.fontes || [];
-    if (!sig.length && !fon.length) return "";
-    const tit = sig.length && fon.length ? "Fontes e siglas" : sig.length ? "Siglas" : "Fontes";
-    return `<details class="fontes"><summary>${tit}</summary>`
+    const ass = [q.area, ...(q.etiquetas || [])].filter(Boolean);
+    if (!sig.length && !fon.length && !ass.length) return "";
+    const partes = [ass.length && "assunto", fon.length && "fontes", sig.length && "siglas"].filter(Boolean);
+    const tit = partes.length > 1 ? partes.slice(0, -1).join(", ") + " e " + partes[partes.length - 1] : partes[0];
+    return `<details class="fontes"><summary>${tit[0].toUpperCase() + tit.slice(1)}</summary>`
+      + (ass.length ? `<p class="assunto">${ass.map(esc).join(" <span aria-hidden='true'>›</span> ")}</p>` : "")
       + (sig.length ? `<dl>${sig.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>` : "")
       + (fon.length ? `<ol>${fon.map(f => `<li>${f}</li>`).join("")}</ol>` : "") + `</details>`;
   }
@@ -1081,6 +1116,8 @@
       el.querySelectorAll(".cls").forEach(b=> b.classList.toggle("on", s.status===b.dataset.v));
     }
     pintaGab(el, !gabVis(it));
+    const an = el.querySelector(".ans");
+    if (an && (an.hidden || an.classList.contains("oculto") || an.closest("[hidden]"))) ytPara(el);
   }
   /* gabarito visível? Objetiva: começa oculto depois de confirmar (o verde já mostra a certa); discursiva: começa aberto,
      porque "Ver resposta sugerida" já é o pedido para ver. A escolha fica salva no item (s.gab). */

@@ -131,6 +131,24 @@
     ocultar: id => lsGravar(LS_OCULTAS, [...new Set([...ocultas.lista(), id])]),
     mostrar: id => lsGravar(LS_OCULTAS, ocultas.lista().filter(x => x !== id))
   };
+  /* Minha lista: as listas publicadas que a pessoa adicionou (Explorar → "+ Minha lista"). Sincroniza (grupo "_minhas").
+     {id: hora em que entrou, ou 0 se saiu}: sair grava 0 em vez de apagar, para a sincronização saber que saiu.
+     Primeira vez (sem a chave): entram as publicadas que não estavam ocultas, para ninguém perder o que já tinha. */
+  const LS_MINHAS = "qi:_minhas";
+  const minhas = {
+    existe: () => { try { return localStorage.getItem(LS_MINHAS) !== null; } catch(e){ return false; } },
+    ler: () => { const o = lsLer(LS_MINHAS, {}); return o && typeof o === "object" ? o : {}; },
+    tem: id => !!+minhas.ler()[id],
+    ids: () => Object.entries(minhas.ler()).filter(([, t]) => +t).map(([id]) => id),
+    por: id => { const o = minhas.ler(); o[id] = Date.now(); lsGravar(LS_MINHAS, o); ocultas.mostrar(id); },
+    tirar: id => { const o = minhas.ler(); if (id in o){ o[id] = 0; lsGravar(LS_MINHAS, o); } },
+    iniciar(publicadas){
+      if (minhas.existe() || !publicadas.length) return;
+      const oc = new Set(ocultas.lista()), o = {}, t = Date.now();
+      publicadas.forEach((e, i) => { if (!oc.has(e.id)) o[e.id] = t - i; });
+      lsGravar(LS_MINHAS, o);
+    }
+  };
   /* recentes: {id: hora da última abertura}; valem 3 dias (o foco fica no que está em uso).
      Objeto, e não lista, para a sincronização juntar prova a prova. Formato antigo (lista) vira objeto. */
   const PRAZO_RECENTE = 3 * 24 * 60 * 60 * 1000;
@@ -197,7 +215,7 @@
   }
   /* questões e itens de uma prova: [[idDaQuestão, [ids dos itens]], …] */
   const blocosDe = P => { const r = []; for (const q of P.questoes){ const b = q.bloco || ""; const x = r.find(y => y[0] === b); if (x) x[1]++; else if (b) r.push([b, 1]); } return r; };
-  const qsDe = P => P.questoes.map(q => q.banca ? [q.id, q.itens.map(i => i.id), q.banca] : [q.id, q.itens.map(i => i.id)]);
+  const qsDe = P => P.questoes.map(q => { const r = [q.id, q.itens.map(i => i.id), q.banca || 0, q.area || 0, q.etiquetas && q.etiquetas.length ? q.etiquetas : 0, ({facil: "f", media: "m", dificil: "d"})[(q.itens[0] || {}).dificuldade] || 0]; while (r.length > 2 && !r[r.length - 1]) r.pop(); return r; });
 
   /* ---------- situação de cada questão: vale a resposta mais recente (Questões, Revisão ou última tentativa) ----------
      A hora de cada resposta vem do registro da sincronização (qi-sync:meta). Uma resposta em Questões ou na Revisão
@@ -228,12 +246,90 @@
     }
   };
 
+  /* ---------- revisão automática (espaçada, como no Anki) ----------
+     Um cartão por questão já respondida, em qi:_srs (sincroniza como um grupo próprio): {i: intervalo em dias,
+     d: quando vence, t: hora da resposta que gerou o cartão, r: último resultado (c, p, e)}. A hora vem do registro da sincronização (qi-sync:meta).
+     Ajustes em qi:_revaj (sincroniza): ligada (desligada por padrão), limite por dia (padrão 30, como uma sessão curta; 0 = sem limite, e a Revisão geral é que traz tudo), o que entra
+     (erradas, parciais, certas, marcadas), 1º intervalo por dificuldade, multiplicador ao acertar, máximo e ordem.
+     Primeira vez: o intervalo depende da dificuldade (padrão: fácil 7 dias, média 3, difícil 1); errou, 1 dia.
+     Respondeu de novo (em qualquer lugar): acertou, o intervalo cresce (×2,5); parcial, ×1,2; errou, volta a 1 dia. */
+  const LS_SRS = "qi:_srs", LS_REVAJ = "qi:_revaj", DIA = 864e5;
+  const REVAJ = {on: 0, lim: 30, e: 1, p: 1, c: 1, m: 1, f1: 7, m1: 3, d1: 1, mult: 2.5, max: 365, ordem: "atraso"};
+  const srs = {
+    PADRAO: REVAJ,
+    ajustes: () => Object.assign({}, REVAJ, lsLer(LS_REVAJ, {}) || {}),
+    gravarAjustes(a){ const o = {}; for (const k of Object.keys(REVAJ)) if (a[k] !== undefined) o[k] = a[k]; lsGravar(LS_REVAJ, o); },
+    ligada: () => !!+srs.ajustes().on,
+    ler: () => lsLer(LS_SRS, {}) || {},
+    hora(id, its){
+      const meta = lsLer("qi-sync:meta", {}) || {}, a = (meta["qi:" + id] || {}).sub || {}, b = (meta["qi:" + id + ":revisao"] || {}).sub || {};
+      return Math.max(0, ...its.map(i => Math.max(a[i] || 0, b[i] || 0)));
+    },
+    atualizar(lista){
+      const C = srs.ler(), A = srs.ajustes(), PRIMEIRO = {f: +A.f1 || 7, m: +A.m1 || 3, d: +A.d1 || 1};
+      const mult = Math.max(1.1, +A.mult || 2.5), max = Math.max(1, +A.max || 365);
+      let mudou = false;
+      for (const e of lista){
+        if (!e.qs) continue;
+        situacao(e.id, e.qs).forEach((x, k) => {
+          const st = x.st.filter(Boolean); if (st.length < x.st.length || !st.length) return;   /* só questão respondida inteira */
+          const res = st.includes("errada") ? "errada" : st.every(s => s === "certa") ? "certa" : "parcial";
+          const key = e.id + "|" + x.q, c = C[key], t = srs.hora(e.id, e.qs[k][1]) || (c ? c.t : Date.now());
+          let i;
+          if (!c) i = res === "errada" ? 1 : Math.min(max, PRIMEIRO[e.qs[k][5]] || PRIMEIRO.m);
+          else if (t > c.t) i = res === "errada" ? 1 : res === "certa" ? Math.min(max, Math.max(2, Math.round(c.i * mult))) : Math.min(max, Math.max(1, Math.round(c.i * 1.2)));
+          else return;
+          C[key] = {i, d: t + i * DIA, t, r: res[0]}; mudou = true;
+        });
+      }
+      if (mudou) lsGravar(LS_SRS, C);
+      return C;
+    },
+    /* cartões que entram, conforme "o que entra" dos ajustes (marcadas: a marca da questão na prova de origem) */
+    filtrar(C, lista){
+      const A = srs.ajustes(), ok = new Set(), marcas = {};
+      for (const e of lista) if (e.qs){ for (const x of e.qs) ok.add(e.id + "|" + x[0]); marcas[e.id] = (lsLer("qi:" + e.id, {}) || {}).__m || {}; }
+      return Object.entries(C).filter(([k, c]) => {
+        if (!ok.has(k)) return false;
+        const j = k.indexOf("|"), m = !!marcas[k.slice(0, j)][k.slice(j + 1)];
+        return (+A.m && m) || (+A.e && c.r === "e") || (+A.p && c.r === "p") || (+A.c && c.r === "c");
+      });
+    },
+    /* o que vence até o fim de hoje: [[prova, questão]], mais atrasado primeiro (ou em ordem aleatória); limite dos ajustes (0 = todas) */
+    vencidas(lista){
+      const C = srs.atualizar(lista), A = srs.ajustes(), fim = new Date(); fim.setHours(23, 59, 59, 999);
+      const v = srs.filtrar(C, lista).filter(([, c]) => c.d <= fim.getTime()).sort((a, b) => a[1].d - b[1].d);
+      if (A.ordem === "aleatoria") for (let i = v.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [v[i], v[j]] = [v[j], v[i]]; }
+      const lim = +A.lim > 0 ? +A.lim : v.length;
+      return {total: v.length, refs: v.slice(0, lim).map(([k]) => { const j = k.indexOf("|"); return [k.slice(0, j), k.slice(j + 1)]; })};
+    },
+    /* próximos dias: quantas vencem em cada um (0 = hoje, com as atrasadas) */
+    agenda(lista, dias = 7){
+      const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+      const r = Array(dias).fill(0);
+      for (const [, c] of srs.filtrar(srs.ler(), lista)){ const n = Math.max(0, Math.floor((c.d - hoje) / DIA)); if (n < dias) r[n]++; }
+      return r;
+    }
+  };
+
+  /* ---------- assuntos: árvore área › subárea › assunto com as questões de cada um ---------- */
+  function assuntos(lista){
+    const A = new Map();
+    for (const e of lista) for (const x of (e.qs || [])){
+      const area = x[3] || "", et = Array.isArray(x[4]) ? x[4] : []; if (!area) continue;
+      const sub = et[0] || "Outros", ass = et[1] || sub;
+      const a = A.get(area) || A.set(area, new Map()).get(area), s = a.get(sub) || a.set(sub, new Map()).get(sub);
+      (s.get(ass) || s.set(ass, []).get(ass)).push([e.id, x[0]]);
+    }
+    return A;
+  }
+
   /* ---------- prova montada de várias (Revisão geral, mosaicos) ----------
      As questões são copiadas com ids novos (p<n>_<id>); as respostas e marcas ficam na prova de origem:
      - Revisão geral: o que se responde vai para a Revisão da prova de origem (qi:<id>:revisao); não há aba Revisão aqui.
      - Mosaico: aba Questões ↔ Questões da origem, aba Revisão ↔ Revisão da origem.
      - Marcas: sempre as da prova de origem (S.__m). */
-  function montarVirtual({id, titulo, disciplina, tipo, partes}){
+  function montarVirtual({id, titulo, disciplina, tipo, partes, desde = 0}){
     const Q = [], mapaI = {}, mapaQ = {}, chaves = new Set(), icones = {};
     const SEP = /\s+[—–]\s+/;
     partes.forEach((pt, k) => {
@@ -255,15 +351,17 @@
       else Object.assign(icones, pt.P.icones || {});
       chaves.add("qi:" + pt.P.id); chaves.add("qi:" + pt.P.id + ":revisao");
     });
-    const ehGeral = tipo === "geral";
+    /* "dia" (Revisão do dia) grava como a Revisão geral, mas só mostra respostas dadas depois de abrir (desde) */
+    const ehGeral = tipo === "geral" || tipo === "dia", meta = tipo === "dia" ? (lsLer("qi-sync:meta", {}) || {}) : null;
+    const recente = (k, i) => !meta || (((meta[k] || {}).sub || {})[i] || 0) >= desde;
     const armazem = {
       chaves,
       ler(qual){
         const o = {}, cache = {}, L = k => cache[k] ||= (lsLer(k, {}) || {});
         if (qual === "R" && ehGeral) return o;
         for (const [v, [p, i]] of Object.entries(mapaI)){
-          const src = L("qi:" + p + (qual === "R" || ehGeral ? ":revisao" : ""));
-          if (src[i]) o[v] = src[i];
+          const k = "qi:" + p + (qual === "R" || ehGeral ? ":revisao" : ""), src = L(k);
+          if (src[i] && recente(k, i)) o[v] = src[i];
           if (qual === "R" && src.__fora && src.__fora[i]) (o.__fora ||= {})[v] = 1;
         }
         if (qual === "S") for (const [v, [p, q]] of Object.entries(mapaQ)){ const s = L("qi:" + p); if (s.__m && s.__m[q]) (o.__m ||= {})[v] = 1; }
@@ -332,6 +430,6 @@
     navigator.serviceWorker.register("sw.js").catch(() => {});
 
   window.QI = {chaveValida, entrar, esquecerSenha, catalogo, lerBin, importadas, validar, itensDe,
-    progresso, apagarResultados, ocultas, recentes, chaveTexto, usarChave, org,
-    catalogoCache, provaInteira, qsDe, blocosDe, situacao, geral, montarVirtual, mosaicos, indiceBusca, semAcento};
+    progresso, apagarResultados, ocultas, minhas, recentes, chaveTexto, usarChave, org,
+    catalogoCache, provaInteira, qsDe, blocosDe, situacao, geral, montarVirtual, mosaicos, indiceBusca, semAcento, srs, assuntos};
 })();

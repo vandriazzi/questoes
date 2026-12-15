@@ -1,6 +1,7 @@
 /* Página da prova no site: acha a prova (importada neste aparelho ou publicada, destrancando com a chave),
    põe em window.PROVA e só então carrega o motor (motor.js). Acrescenta o botão de voltar à lista.
-   Também monta as listas feitas de várias provas: "_geral" (Revisão geral) e "mos-…" (mosaicos). */
+   Também monta as listas feitas de várias provas: "_geral" (Revisão geral), "_dia" (Revisão do dia, questões em
+   qi-site:dia), "_ass" (Por assunto, questões em qi-site:assunto) e "mos-…" (mosaicos). */
 (async function(){
   "use strict";
   const pars = new URLSearchParams(location.search), id = pars.get("p");
@@ -13,7 +14,8 @@
     document.getElementById("falhaVolta").onclick = () => location.href = "./" + (sessionStorage.getItem("qi-site:onde") || "");
   }
   if (!id) return falha("Prova não informada");
-  const virtual = id === "_geral" || id.startsWith("mos-");
+  const virtual = id === "_geral" || id === "_dia" || id === "_ass" || id.startsWith("mos-");
+  const lsJ = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch(e){ return null; } };
 
   /* traz da nuvem os resultados antes de abrir (no máximo 4 s; sem internet, abre com os daqui) */
   if (window.QI_NUVEM && QI_NUVEM.configurada){
@@ -41,8 +43,12 @@
         }
         if (!partes.length) return falha("Nada para revisar");
       } else {
-        const m = QI.mosaicos.ler(id); if (!m) return falha("Mosaico não encontrado");
-        tipo = "mosaico"; titulo = m.nome;
+        let m;
+        if (id === "_dia"){ m = lsJ("qi-site:dia"); if (!m || !Array.isArray(m.refs)) return falha("Nada para revisar hoje");
+          tipo = "dia"; titulo = "Revisão do dia"; }
+        else if (id === "_ass"){ m = lsJ("qi-site:assunto"); if (!m || !Array.isArray(m.refs)) return falha("Assunto não encontrado");
+          tipo = m.fresca ? "dia" : "mosaico"; titulo = String(m.nome || "Por assunto"); }
+        else { m = QI.mosaicos.ler(id); if (!m) return falha("Mosaico não encontrado"); tipo = "mosaico"; titulo = m.nome; }
         const provas = new Map();
         for (const [pid] of m.refs) if (!provas.has(pid)) provas.set(pid, await QI.provaInteira(pid, k).catch(() => null));
         /* referências na ordem do mosaico, agrupadas em partes seguidas da mesma prova */
@@ -51,11 +57,14 @@
           const ult = partes[partes.length - 1];
           if (ult && ult.P === Po) ult.qids.push(qid); else partes.push({P: Po, qids: [qid]});
         }
-        if (!partes.length) return falha("Mosaico vazio");
+        if (!partes.length) return falha(tipo === "dia" ? "Nada para revisar hoje" : "Lista vazia");
         const ds = [...new Set(partes.map(x => JSON.stringify(x.P.disciplina || {})))];
-        disciplina = ds.length === 1 && partes[0].P.disciplina ? partes[0].P.disciplina : {nome: "Mosaico", icone: "camadas", cor: "#14325c"};
+        disciplina = id === "_dia" ? {nome: "Revisão do dia", icone: "camadas", cor: "#2f7468"}
+          : ds.length === 1 && partes[0].P.disciplina ? partes[0].P.disciplina : {nome: "Mosaico", icone: "camadas", cor: "#14325c"};
+        if (tipo === "dia") partes.forEach(x => x.bloco = QI.org.nome(x.P.id, x.P.titulo));
+        var desde = tipo === "dia" ? +m.desde || 0 : 0;
       }
-      const v = QI.montarVirtual({id, titulo, disciplina, tipo, partes});
+      const v = QI.montarVirtual({id, titulo, disciplina, tipo, partes, desde});
       P = v.prova; window.QI_ARMAZEM = v.armazem;
     }
   } catch(e){ return falha(e && e.message || String(e)); }
@@ -63,7 +72,7 @@
   window.PROVA = P;
   window.QI_IR = pars.get("q");
   document.title = P.titulo;
-  if (id !== "_geral") QI.recentes.marcar(id);
+  if (!id.startsWith("_")) QI.recentes.marcar(id);
   /* botão de início na barra fixa: aparece em qualquer ponto da prova e volta para a pasta de onde veio */
   const barra = document.getElementById("bar");
   if (barra){

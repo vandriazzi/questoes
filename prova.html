@@ -136,7 +136,14 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    v5.15: no tema claro, fundo, painéis e linhas levam mais da cor da paleta: dá para ver a diferença entre elas.
    A caixa de cada item (enunciado, alternativas, Confirmar) fica um pouco mais clara que o fundo (--caixa), em todos os temas.
    v5.16: campos banca e ano (na questão ou na PROVA inteira) e tabela "Desempenho por banca" no resultado.
-   v5.17: campo descricao da PROVA (só o app mostra, na apresentação da lista antes de começar). */
+   v5.17: campo descricao da PROVA (só o app mostra, na apresentação da lista antes de começar).
+   v5.18: area e etiquetas de cada questão (árvore fixa em ferramentas/areas.json), mostradas no recolhível do fim,
+   que passa a ser "Assunto, fontes e siglas".
+   v5.19: campo video da questão (link do YouTube, ou lista de links): o vídeo da resolução aparece no fim do gabarito
+   (do último item), como miniatura com play; o clique troca pelo player do YouTube (embed, sem guardar vídeo no app).
+   Some com o gabarito oculto e volta à miniatura ao ocultar ou refazer. Link "Abrir no YouTube" embaixo.
+   etiquetas valem para toda questão, de qualquer lista (fora da medicina, sem area: [assunto]); o recolhível do fim mostra
+   o assunto também só com etiquetas. As questões de exemplo trazem area e etiquetas. */
 /* Paleta: --hue = destaque no tema claro, --hue-d = no escuro. Fundos e linhas recebem um toque da cor. */
 /* Paletas: 4 cores cada (uma linha de cartela). --hue = cor principal (botões, destaques) no claro;
    --hue-d = a principal no escuro; --t2..--t4 = cores de apoio: alternam nos ícones dos temas e tingem os painéis.
@@ -268,7 +275,7 @@ nav.idx{display:grid;gap:3px;align-content:start;font-size:14px;padding-right:6p
 .grp.fechando > summary::after{transform:rotate(-45deg)}
 /* listas montadas de várias provas: nada que apague respostas das provas de origem; Revisão geral sem aba Revisão */
 body.virtual #tentZone, body.virtual .tent-hint, body.virtual .res-fim, body.virtual #hist{display:none!important}
-body.v-geral #tabC, body.v-geral #resultado [data-view="cad"]{display:none!important}
+body.v-geral #tabC, body.v-geral #resultado [data-view="cad"], body.v-dia #tabC, body.v-dia #resultado [data-view="cad"]{display:none!important}
 .grp > summary:hover{background:var(--surface)}
 .grp-n{font:600 13.5px/1.35 var(--f-body);color:var(--ink)}
 /* ícone do bloco (tema) */
@@ -389,6 +396,17 @@ textarea[readonly]{background:var(--surface);color:var(--ink)}
 .ans.oculto .ans-t .car{transform:rotate(180deg)}
 .ans-b{display:grid;gap:4px;min-width:0;margin-top:4px}
 .ans.oculto{padding-block:8px}
+/* vídeo da resolução (YouTube): miniatura com play; o clique troca pelo player */
+.yt{display:grid;gap:4px;margin-top:8px;max-width:760px}
+.yt-box{position:relative;aspect-ratio:16/9;width:100%;border-radius:var(--r);overflow:hidden;background:#000}
+.yt-box iframe,.yt-play{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.yt-play{padding:0;margin:0;background:#000;cursor:pointer}
+.yt-play img{width:100%;height:100%;object-fit:cover;display:block}
+.yt-play svg{position:absolute;left:50%;top:50%;width:68px;height:48px;transform:translate(-50%,-50%);transition:transform .15s}
+.yt-play:hover svg,.yt-play:focus-visible svg{transform:translate(-50%,-50%) scale(1.08)}
+.yt-play:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.yt a{justify-self:end;font-size:12.5px;color:var(--muted)}
+.yt a:hover{color:var(--accent)}
 ol.passos{margin:.2em 0;padding-left:1.4em;display:grid;gap:8px}
 ol.passos > li{padding-left:2px}
 ol.passos > li::marker{font-weight:600;color:var(--accent)}
@@ -412,6 +430,7 @@ th{font-weight:600;background:var(--surface-2)}
 .fontes ol{margin:.5em 0 0;padding-left:1.3em}
 .fontes dl{margin:.5em 0 0;display:grid;grid-template-columns:auto 1fr;gap:2px 12px}
 .fontes dt{font-weight:600;color:var(--ink)} .fontes dd{margin:0}
+.fontes .assunto{margin:.5em 0 0;color:var(--ink)}
 
 /* objetivas */
 .alts{display:grid;gap:8px;margin:0;padding:0;list-style:none}
