@@ -590,6 +590,18 @@ dialog .marcar input[type=checkbox], #dlgMos input[type=checkbox]{accent-color:v
 .ed-linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ed-img img{max-width:100%;max-height:260px;border-radius:10px;display:block}
 .ed-mini{font-size:13.5px;padding:6px 10px}
+.ed-alt{grid-template-columns:auto auto minmax(0,1fr) auto auto}
+.ed-ai .ico{width:18px;height:18px}
+.ed-ai.tem{color:var(--accent)}
+.ed-aimg{display:flex;align-items:end;gap:8px;padding-left:46px}
+.ed-aimg img{max-width:min(240px,60%);max-height:160px;border-radius:8px;display:block}
+.ed-mais summary{cursor:pointer;color:var(--muted);font-size:14px;padding:4px 0;width:max-content}
+.ed-maisc{display:grid;gap:8px;padding-top:6px}
+.ed-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.ed-grade label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.ed-grade .ed-larga{grid-column:1/-1}
+.ed-corpo select{font:inherit;font-size:15px;color:var(--ink);background:var(--caixa,var(--bg));border:1px solid var(--line);border-radius:10px;padding:8px 9px;width:100%}
+.ed-corpo input[type=url]{width:100%;box-sizing:border-box;font:inherit;font-size:15px;color:var(--ink);background:var(--caixa,var(--bg));border:1px solid var(--line);border-radius:10px;padding:9px 11px}
 .mos-topo{padding:18px 20px 6px;display:grid;gap:10px}
 .mos-filtro{padding:8px 20px 10px;border-bottom:1px solid var(--line)}
 .mos-filtro input{width:100%;min-height:42px;border:1px solid var(--line);border-radius:var(--r);padding:0 12px;background:var(--surface);color:var(--ink)}
@@ -776,6 +788,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <div class="ed-corpo">
     <input type="text" id="edTit" maxlength="100" placeholder="Título" aria-label="Título" autocomplete="off">
     <textarea id="edDesc" rows="2" maxlength="300" placeholder="Descrição (opcional)" aria-label="Descrição"></textarea>
+    <div class="ed-grade"><input type="text" id="edBanca" maxlength="60" placeholder="Banca (opcional)" aria-label="Banca" autocomplete="off"><input type="text" id="edAno" inputmode="numeric" maxlength="4" placeholder="Ano" aria-label="Ano" autocomplete="off"></div>
     <div id="edQs" style="display:grid;gap:12px"></div>
     <div class="ed-linha"><button class="btn" type="button" id="edMais" data-t>+ Questão</button></div>
     <input type="file" id="edArq" accept="image/*" hidden>
@@ -906,6 +919,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   const cmp = (a, b) => String(a).localeCompare(String(b), T.locale());
   Object.assign(I, {
     add: '<path d="M12 5v14M5 12h14"/>',
+    imagem: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5.5-5.5 4 4 2.5-2.5 4.5 4.5"/>',
     tem: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
     importar: '<path d="M12 15V3M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
     mosaico: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 14v6M14 17h6"/>',
@@ -2233,23 +2247,32 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 
   /* ---------- editor de lista (Criar → Nova lista; Editar nas opções). Grava no formato simples (fonte) e no do motor (prova) ---------- */
   const LS_RASC = "qi-site:rascunho";
-  let ED = null, edReg = null, edImgQ = -1;
+  let ED = null, edReg = null, edImgQ = -1, edImgAlt = -1;
   const novoQId = () => "q" + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 5);
-  const novaQ = () => ({id: novoQId(), tema: "", enunciado: "", alternativas: ["", "", "", ""], correta: "", comentario: "", resposta: "", disc: false, imagem: ""});
+  const novaQ = () => ({id: novoQId(), tema: "", enunciado: "", alternativas: ["", "", "", ""], altImgs: [], comentarios: [], correta: "", comentario: "", resposta: "", disc: false, imagem: "",
+    dificuldade: "", area: "", subarea: "", assunto: "", passos: "", video: "", siglas: "", fontes: "", anulada: ""});
+  const linhas = v => Array.isArray(v) ? v.join("\n") : String(v ?? "");
+  function edDeFonte(q){
+    const L = "ABCDEFGH", alts = Array.isArray(q.alternativas) ? q.alternativas : [];
+    let c = String(q.correta ?? "").toUpperCase(); if (/^\d+$/.test(c)) c = L[+c - 1] || "";
+    const cs = Array.isArray(q.comentarios) ? q.comentarios : q.comentarios && typeof q.comentarios === "object" ? alts.map((_, j) => q.comentarios[L[j]] || "") : [];
+    return {...novaQ(), id: q.id || novoQId(), tema: q.tema || "", enunciado: q.enunciado || "", correta: c, comentario: q.comentario || "", resposta: q.resposta || "",
+      disc: !alts.length, imagem: q.imagem || "", alternativas: alts.length ? alts.map(a => a && typeof a === "object" ? a.texto || "" : String(a ?? "")) : ["", "", "", ""],
+      altImgs: alts.map(a => a && typeof a === "object" ? a.imagem || "" : ""), comentarios: cs.map(x => String(x || "")),
+      dificuldade: q.dificuldade || "", area: q.area || "", subarea: q.subarea || "", assunto: q.assunto || "", passos: linhas(q.passos), fontes: linhas(q.fontes), video: linhas(q.video),
+      siglas: q.siglas && typeof q.siglas === "object" && !Array.isArray(q.siglas) ? Object.entries(q.siglas).map(([k, v]) => k + ": " + v).join("\n") : linhas(q.siglas),
+      anulada: q.anulada === "excluida" ? "excluida" : q.anulada ? "anulada" : ""};
+  }
   function abrirEditor(reg){
     edReg = reg;
     if (reg){
       const f = reg.fonte;
-      ED = {id: reg.id, titulo: f.titulo || "", descricao: f.descricao || "", feitaComIA: !!f.feitaComIA, questoes: (f.questoes || []).map(q => {
-        const alts = Array.isArray(q.alternativas) ? q.alternativas.slice() : [];
-        let c = String(q.correta ?? "").toUpperCase(); if (/^\d+$/.test(c)) c = "ABCDEFGH"[+c - 1] || "";
-        return {id: q.id || novoQId(), tema: q.tema || "", enunciado: q.enunciado || "", alternativas: alts.length ? alts : ["", "", "", ""], correta: c,
-          comentario: q.comentario || "", comentarios: q.comentarios, resposta: q.resposta || "", disc: !alts.length, imagem: q.imagem || ""}; })};
+      ED = {id: reg.id, titulo: f.titulo || "", descricao: f.descricao || "", banca: f.banca || "", ano: f.ano ? String(f.ano) : "", feitaComIA: !!f.feitaComIA, questoes: (f.questoes || []).map(edDeFonte)};
     } else {
       let r = null; try { r = JSON.parse(localStorage.getItem(LS_RASC) || "null"); } catch(e){}
-      ED = r && Array.isArray(r.questoes) ? r : {titulo: "", descricao: "", questoes: [novaQ()]};
+      ED = r && Array.isArray(r.questoes) ? {...r, questoes: r.questoes.map(q => ({...novaQ(), ...q}))} : {titulo: "", descricao: "", banca: "", ano: "", questoes: [novaQ()]};
     }
-    $("#edTit").value = ED.titulo; $("#edDesc").value = ED.descricao;
+    $("#edTit").value = ED.titulo; $("#edDesc").value = ED.descricao; $("#edBanca").value = ED.banca || ""; $("#edAno").value = ED.ano || "";
     edDesenhar();
     T.pagina($("#dlgEd"));
     $("#edT").textContent = reg ? T("Editar lista") : T("Elaborar questões");
@@ -2257,25 +2280,45 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     if (!reg && !ED.titulo) $("#edTit").focus();
   }
   const edGuardar = () => { if (!edReg) try { localStorage.setItem(LS_RASC, JSON.stringify(ED)); } catch(e){} };
+  const opc = (v, lista) => lista.map(([k, r]) => `<option value="${esc(k)}"${v === k ? " selected" : ""}>${esc(r)}</option>`).join("");
   function edDesenhar(){
-    const L = "ABCDEFGH";
+    const L = "ABCDEFGH", A = QI.AREAS || {};
     $("#edQs").innerHTML = ED.questoes.map((q, i) => `<section class="ed-q" data-q="${i}">
       <div class="ed-qt"><b>${T("Questão {n}", {n: i + 1})}</b><label><input type="checkbox" data-disc${q.disc ? " checked" : ""}>${T("Discursiva")}</label>${ED.questoes.length > 1 ? `<button class="ed-x" type="button" data-delq aria-label="${esc(T("Excluir questão"))}">✕</button>` : ""}</div>
-      <input type="text" data-k="tema" value="${esc(q.tema)}" maxlength="60" placeholder="${esc(T("Tema (opcional)"))}" autocomplete="off">
-      <textarea data-k="enunciado" rows="4" placeholder="${esc(T("Enunciado"))}">${esc(q.enunciado)}</textarea>
+      <input type="text" data-k="tema" value="${esc(q.tema)}" maxlength="60" placeholder="${esc(T("Tema (opcional)"))}" aria-label="${esc(T("Tema"))}" autocomplete="off">
+      <textarea data-k="enunciado" rows="4" placeholder="${esc(T("Enunciado"))}" aria-label="${esc(T("Enunciado"))}">${esc(q.enunciado)}</textarea>
       <div class="ed-img">${q.imagem ? `<img src="${esc(q.imagem)}" alt="">` : ""}<div class="ed-linha" style="margin-top:${q.imagem ? 6 : 0}px"><button class="btn ed-mini" type="button" data-img>${q.imagem ? T("Trocar imagem") : T("+ Imagem")}</button>${q.imagem ? `<button class="btn ed-mini" type="button" data-semimg>${T("Tirar imagem")}</button>` : ""}</div></div>
-      ${q.disc ? `<textarea data-k="resposta" rows="3" placeholder="${esc(T("Resposta esperada"))}">${esc(q.resposta)}</textarea>` : `
-        ${q.alternativas.map((a, j) => `<div class="ed-alt${q.correta === L[j] ? " certa" : ""}"><input type="radio" name="edc${i}" data-c="${L[j]}"${q.correta === L[j] ? " checked" : ""} aria-label="${esc(T("Correta"))}"><span class="l">${L[j]}</span><input type="text" data-alt="${j}" value="${esc(a)}" placeholder="${esc(T("Alternativa {x}", {x: L[j]}))}" autocomplete="off">${q.alternativas.length > 2 ? `<button class="ed-x" type="button" data-delalt="${j}" aria-label="${esc(T("Excluir"))}">✕</button>` : "<span></span>"}</div>`).join("")}
+      ${q.disc ? `<textarea data-k="resposta" rows="3" placeholder="${esc(T("Resposta esperada"))}" aria-label="${esc(T("Resposta esperada"))}">${esc(q.resposta)}</textarea>` : `
+        ${q.alternativas.map((a, j) => `<div class="ed-alt${q.correta === L[j] ? " certa" : ""}"><input type="radio" name="edc${i}" data-c="${L[j]}"${q.correta === L[j] ? " checked" : ""} aria-label="${esc(T("Correta"))}: ${L[j]}"><span class="l">${L[j]}</span><input type="text" data-alt="${j}" value="${esc(a)}" placeholder="${esc(T("Alternativa {x}", {x: L[j]}))}" aria-label="${esc(T("Alternativa {x}", {x: L[j]}))}" autocomplete="off"><button class="ed-x ed-ai${q.altImgs[j] ? " tem" : ""}" type="button" data-altimg="${j}" aria-label="${esc(T("Imagem da alternativa {x}", {x: L[j]}))}" title="${esc(T("Imagem da alternativa {x}", {x: L[j]}))}">${svgI(I.imagem)}</button>${q.alternativas.length > 2 ? `<button class="ed-x" type="button" data-delalt="${j}" aria-label="${esc(T("Excluir"))}">✕</button>` : "<span></span>"}</div>
+          ${q.altImgs[j] ? `<div class="ed-aimg"><img src="${esc(q.altImgs[j])}" alt=""><button class="btn ed-mini" type="button" data-semaltimg="${j}">${T("Tirar imagem")}</button></div>` : ""}`).join("")}
         <div class="ed-linha">${q.alternativas.length < 6 ? `<button class="btn ed-mini" type="button" data-maisalt>${T("+ Alternativa")}</button>` : ""}</div>
-        <textarea data-k="comentario" rows="2" placeholder="${esc(T("Comentário (opcional)"))}">${esc(q.comentario)}</textarea>`}
+        <textarea data-k="comentario" rows="2" placeholder="${esc(T("Comentário (opcional)"))}" aria-label="${esc(T("Comentário"))}">${esc(q.comentario)}</textarea>`}
+      <details class="ed-mais"${q._aberto ? " open" : ""}><summary>${T("Mais")}</summary><div class="ed-maisc">
+        <div class="ed-grade">
+          <label>${T("Dificuldade")}<select data-k="dificuldade">${opc(q.dificuldade, [["", "—"], ["facil", T("Fácil")], ["media", T("Média")], ["dificil", T("Difícil")]])}</select></label>
+          <label>${T("Anulada")}<select data-k="anulada">${opc(q.anulada, [["", T("Não")], ["anulada", T("Anulada")], ["excluida", T("Excluída do cálculo")]])}</select></label>
+          <label>${T("Área")}<select data-k="area" data-redesenha>${opc(q.area, [["", "—"], ...Object.keys(A).map(k => [k, T(k)])])}</select></label>
+          <label>${T("Subárea")}${q.area && A[q.area] ? `<select data-k="subarea">${opc(q.subarea, [["", "—"], ...A[q.area].map(k => [k, T(k)])])}</select>` : `<input type="text" data-k="subarea" value="${esc(q.subarea)}" maxlength="60" autocomplete="off">`}</label>
+          <label class="ed-larga">${T("Assunto")}<input type="text" data-k="assunto" value="${esc(q.assunto)}" maxlength="60" autocomplete="off"></label>
+        </div>
+        ${q.disc ? "" : q.alternativas.map((a, j) => `<input type="text" data-calt="${j}" value="${esc(q.comentarios[j] || "")}" placeholder="${esc(T("Comentário da {x}", {x: L[j]}))}" aria-label="${esc(T("Comentário da {x}", {x: L[j]}))}" autocomplete="off">`).join("")}
+        <textarea data-k="passos" rows="3" placeholder="${esc(T("Resolução em passos, um por linha"))}" aria-label="${esc(T("Resolução em passos"))}">${esc(q.passos)}</textarea>
+        <input type="url" data-k="video" value="${esc(q.video)}" placeholder="${esc(T("Vídeo da resolução (YouTube)"))}" aria-label="${esc(T("Vídeo da resolução (YouTube)"))}" autocomplete="off">
+        <textarea data-k="siglas" rows="2" placeholder="${esc(T("Siglas, uma por linha (PA: pressão arterial)"))}" aria-label="${esc(T("Siglas"))}">${esc(q.siglas)}</textarea>
+        <textarea data-k="fontes" rows="2" placeholder="${esc(T("Fontes, uma por linha"))}" aria-label="${esc(T("Fontes"))}">${esc(q.fontes)}</textarea>
+      </div></details>
     </section>`).join("");
   }
   $("#edTit").addEventListener("input", ev => { ED.titulo = ev.target.value; edGuardar(); });
   $("#edDesc").addEventListener("input", ev => { ED.descricao = ev.target.value; edGuardar(); });
+  $("#edBanca").addEventListener("input", ev => { ED.banca = ev.target.value; edGuardar(); });
+  $("#edAno").addEventListener("input", ev => { ED.ano = ev.target.value.replace(/\D/g, "").slice(0, 4); edGuardar(); });
+  $("#edQs").addEventListener("toggle", ev => { const sec = ev.target.closest && ev.target.closest("[data-q]"); if (sec && ev.target.matches(".ed-mais")) ED.questoes[+sec.dataset.q]._aberto = ev.target.open; }, true);
   $("#edQs").addEventListener("input", ev => {
     const sec = ev.target.closest("[data-q]"); if (!sec) return;
     const q = ED.questoes[+sec.dataset.q], t = ev.target;
-    if (t.dataset.k) q[t.dataset.k] = t.value;
+    if (t.dataset.k){ q[t.dataset.k] = t.value; if (t.dataset.k === "area"){ q.subarea = ""; edGuardar(); edDesenhar(); return; } }
+    else if (t.dataset.calt != null) q.comentarios[+t.dataset.calt] = t.value;
     else if (t.dataset.alt != null) q.alternativas[+t.dataset.alt] = t.value;
     else if (t.dataset.c){ q.correta = t.dataset.c; sec.querySelectorAll(".ed-alt").forEach(x => x.classList.toggle("certa", x.querySelector("[data-c]").checked)); }
     else if (t.hasAttribute("data-disc")){ q.disc = t.checked; edDesenhar(); }
@@ -2289,11 +2332,13 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     else if (b.hasAttribute("data-maisalt")) q.alternativas.push("");
     else if (b.dataset.delalt != null){
       const j = +b.dataset.delalt, ci = L.indexOf(q.correta);
-      q.alternativas.splice(j, 1);
+      q.alternativas.splice(j, 1); q.altImgs.splice(j, 1); q.comentarios.splice(j, 1);
       q.correta = ci === j ? "" : ci > j ? L[ci - 1] : q.correta;
     }
-    else if (b.hasAttribute("data-img")){ edImgQ = i; $("#edArq").click(); return; }
+    else if (b.hasAttribute("data-img")){ edImgQ = i; edImgAlt = -1; $("#edArq").click(); return; }
+    else if (b.dataset.altimg != null){ edImgQ = i; edImgAlt = +b.dataset.altimg; $("#edArq").click(); return; }
     else if (b.hasAttribute("data-semimg")) q.imagem = "";
+    else if (b.dataset.semaltimg != null) q.altImgs[+b.dataset.semaltimg] = "";
     else return;
     edGuardar(); edDesenhar();
   });
@@ -2312,20 +2357,28 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
       let d = c.toDataURL("image/webp", .8); if (!d.startsWith("data:image/webp")) d = c.toDataURL("image/jpeg", .8);
       URL.revokeObjectURL(url);
-      ED.questoes[edImgQ].imagem = d; edGuardar(); edDesenhar();
+      const q = ED.questoes[edImgQ]; if (!q) return;
+      if (edImgAlt >= 0) q.altImgs[edImgAlt] = d; else q.imagem = d;
+      edGuardar(); edDesenhar();
     };
     im.onerror = () => { URL.revokeObjectURL(url); aviso(T("Imagem inválida")); };
     im.src = url;
   });
   $("#dlgEd").addEventListener("click", ev => { if (ev.target.closest("[data-fechar]")) ev.currentTarget.close(); });
   $("#edOk").onclick = async () => {
-    const S = {darcy: 1, id: ED.id || (edReg && edReg.id), titulo: ED.titulo, descricao: ED.descricao, feitaComIA: !!ED.feitaComIA,
-      questoes: ED.questoes.map(q => q.disc
-        ? {id: q.id, tema: q.tema, enunciado: q.enunciado, resposta: q.resposta, ...(q.imagem ? {imagem: q.imagem} : {})}
-        : {id: q.id, tema: q.tema, enunciado: q.enunciado, alternativas: q.alternativas, correta: q.correta, comentario: q.comentario,
-           ...(q.comentarios ? {comentarios: q.comentarios} : {}), ...(q.imagem ? {imagem: q.imagem} : {})})};
-    /* alternativas em branco no fim não contam */
-    S.questoes.forEach(q => { if (q.alternativas){ while (q.alternativas.length && !String(q.alternativas[q.alternativas.length - 1]).trim()) q.alternativas.pop(); } });
+    const extra = q => ({...(q.imagem ? {imagem: q.imagem} : {}), ...(q.dificuldade ? {dificuldade: q.dificuldade} : {}), ...(q.anulada ? {anulada: q.anulada} : {}),
+      ...(q.area ? {area: q.area} : {}), ...(q.subarea.trim() ? {subarea: q.subarea.trim()} : {}), ...(q.assunto.trim() ? {assunto: q.assunto.trim()} : {}),
+      ...(q.passos.trim() ? {passos: q.passos.split("\n").map(s => s.trim()).filter(Boolean)} : {}), ...(q.video.trim() ? {video: q.video.trim()} : {}),
+      ...(q.siglas.trim() ? {siglas: q.siglas.trim()} : {}), ...(q.fontes.trim() ? {fontes: q.fontes.split("\n").map(s => s.trim()).filter(Boolean)} : {})});
+    const S = {darcy: 1, id: ED.id || (edReg && edReg.id), titulo: ED.titulo, descricao: ED.descricao, ...(ED.banca && ED.banca.trim() ? {banca: ED.banca.trim()} : {}),
+      ...(/^\d{4}$/.test(ED.ano || "") ? {ano: +ED.ano} : {}), feitaComIA: !!ED.feitaComIA,
+      questoes: ED.questoes.map(q => {
+        if (q.disc) return {id: q.id, tema: q.tema, enunciado: q.enunciado, resposta: q.resposta, ...extra(q)};
+        const alts = q.alternativas.map((a, j) => q.altImgs[j] ? {texto: a, imagem: q.altImgs[j]} : a), cs = q.alternativas.map((_, j) => q.comentarios[j] || "");
+        /* alternativas em branco no fim não contam */
+        while (alts.length && !(typeof alts[alts.length - 1] === "object" || String(alts[alts.length - 1]).trim())){ alts.pop(); cs.pop(); }
+        return {id: q.id, tema: q.tema, enunciado: q.enunciado, alternativas: alts, correta: q.correta, comentario: q.comentario, ...(cs.some(x => x.trim()) ? {comentarios: cs} : {}), ...extra(q)};
+      })};
     let P;
     try { P = QI.deSimples(S); } catch(e){ aviso(T(e.message.charAt(0).toUpperCase() + e.message.slice(1))); return; }
     S.id = P.id;

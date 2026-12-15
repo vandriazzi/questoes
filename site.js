@@ -112,11 +112,16 @@
      {darcy: 1, titulo, descricao?, feitaComIA?, questoes: [{id?, tema?, enunciado, alternativas: [..] , correta: "B",
       comentario?, comentarios?: [..], imagem?} | {id?, tema?, enunciado, resposta, imagem?}]}
      Vira o formato do motor (questões com itens). Os ids das questões ficam fixos, para as respostas continuarem ligadas. */
-  const PROMPT_IA = "Organize as questões que vou enviar no fim desta mensagem num arquivo JSON para importar no app Darcy.\n\nRegras:\n- Não invente nem mude o conteúdo: só organize o que eu enviar, com o mesmo texto e na mesma ordem.\n- \"correta\" é a letra da alternativa certa (A, B, C...). Se faltar o gabarito de uma questão, deixe \"correta\" vazio e me avise no fim.\n- Questão sem alternativas é discursiva: use \"resposta\" com a resposta esperada, em vez de \"alternativas\" e \"correta\".\n- \"tema\", \"comentario\" e \"comentarios\" (um por alternativa, na mesma ordem) são opcionais: preencha só se eu tiver enviado.\n- Separe parágrafos com uma linha em branco (\\n\\n).\n- \"feitaComIA\": true se as questões foram escritas por uma IA; false se foram escritas por pessoas.\n- Responda só com o JSON, num bloco de código, e salve como arquivo .json.\n\nFormato:\n{\n  \"darcy\": 1,\n  \"titulo\": \"Título curto da lista\",\n  \"descricao\": \"Uma frase sobre a lista\",\n  \"feitaComIA\": false,\n  \"questoes\": [\n    {\n      \"tema\": \"Assunto\",\n      \"enunciado\": \"Texto da questão objetiva.\",\n      \"alternativas\": [\"Texto da A\", \"Texto da B\", \"Texto da C\", \"Texto da D\"],\n      \"correta\": \"B\",\n      \"comentario\": \"Explicação da resposta.\"\n    },\n    {\n      \"tema\": \"Assunto\",\n      \"enunciado\": \"Texto da questão discursiva.\",\n      \"resposta\": \"Resposta esperada.\"\n    }\n  ]\n}\n\nMinhas questões:";
+  const PROMPT_IA = "Organize as questões que vou enviar no fim desta mensagem num arquivo JSON para importar no app Darcy.\n\nRegras:\n- Não invente nem mude o conteúdo: só organize o que eu enviar, com o mesmo texto e na mesma ordem.\n- \"correta\" é a letra da alternativa certa (A, B, C...). Se faltar o gabarito de uma questão, deixe \"correta\" vazio e me avise no fim.\n- Questão sem alternativas é discursiva: use \"resposta\" com a resposta esperada, em vez de \"alternativas\" e \"correta\".\n- \"tema\", \"comentario\" e \"comentarios\" (um por alternativa, na mesma ordem) são opcionais: preencha só se eu tiver enviado.\n- Também opcionais, só se eu tiver enviado: \"banca\" e \"ano\" da lista; em cada questão, \"dificuldade\" (\"facil\", \"media\" ou \"dificil\"), \"area\", \"subarea\", \"assunto\", \"passos\" (lista com a resolução passo a passo), \"video\" (link do YouTube), \"siglas\" ({\"PA\": \"pressão arterial\"}), \"fontes\" (lista) e \"anulada\": true.\n- Separe parágrafos com uma linha em branco (\\n\\n).\n- \"feitaComIA\": true se as questões foram escritas por uma IA; false se foram escritas por pessoas.\n- Responda só com o JSON, num bloco de código, e salve como arquivo .json.\n\nFormato:\n{\n  \"darcy\": 1,\n  \"titulo\": \"Título curto da lista\",\n  \"descricao\": \"Uma frase sobre a lista\",\n  \"feitaComIA\": false,\n  \"questoes\": [\n    {\n      \"tema\": \"Assunto\",\n      \"enunciado\": \"Texto da questão objetiva.\",\n      \"alternativas\": [\"Texto da A\", \"Texto da B\", \"Texto da C\", \"Texto da D\"],\n      \"correta\": \"B\",\n      \"comentario\": \"Explicação da resposta.\"\n    },\n    {\n      \"tema\": \"Assunto\",\n      \"enunciado\": \"Texto da questão discursiva.\",\n      \"resposta\": \"Resposta esperada.\"\n    }\n  ]\n}\n\nMinhas questões:";
   const ehSimples = o => !!o && typeof o === "object" && (o.darcy === 1 || (Array.isArray(o.questoes) && o.questoes.length > 0 && o.questoes.every(q => q && !q.itens)));
+  /* árvore das grandes áreas e subáreas: cópia de ferramentas/areas.json (montar.js avisa se divergir) */
+  const AREAS = {"Clínica Médica":["Cardiologia","Pneumologia","Gastroenterologia","Hepatologia","Nefrologia","Endocrinologia","Reumatologia","Hematologia","Oncologia","Infectologia","Neurologia","Psiquiatria","Dermatologia","Geriatria","Emergência","Terapia intensiva","Alergia e imunologia","Distúrbios hidroeletrolíticos e acidobásicos","Clínica geral"],"Cirurgia":["Trauma","Cirurgia geral","Aparelho digestivo","Coloproctologia","Vascular","Urologia","Cirurgia pediátrica","Torácica","Plástica e queimados","Ortopedia","Otorrinolaringologia","Oftalmologia","Neurocirurgia","Cabeça e pescoço","Anestesiologia","Perioperatório"],"Ginecologia e Obstetrícia":["Obstetrícia","Ginecologia","Mastologia","Reprodução humana"],"Pediatria":["Neonatologia","Puericultura","Desenvolvimento","Imunizações","Infectologia pediátrica","Emergência pediátrica","Pneumologia pediátrica","Gastroenterologia pediátrica","Nefrologia pediátrica","Cardiologia pediátrica","Endocrinologia pediátrica","Neurologia pediátrica","Hematologia e oncologia pediátrica","Psiquiatria da infância","Adolescência","Proteção da criança"],"Medicina Preventiva":["Epidemiologia","Bioestatística","Medicina baseada em evidências","Vigilância em saúde","SUS e políticas de saúde","Atenção primária","Saúde do trabalhador","Ética médica","Medicina legal","Rastreamento"]};
   function deSimples(S){
     const L = "ABCDEFGH", h = t => String(t ?? "").replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]));
     const par = t => String(t ?? "").trim() ? String(t).trim().split(/\n\s*\n/).map(p => "<p>" + h(p.trim()).replace(/\n/g, "<br>") + "</p>").join("") : "";
+    const okImg = s => /^data:image\/(png|jpe?g|webp|gif);base64,/.test(s) || /^https:\/\//.test(s);
+    const imgTag = s => `<img src="${h(s)}" alt="Imagem da alternativa" style="max-width:100%;height:auto;border-radius:6px">`;
+    const lista = v => (Array.isArray(v) ? v : String(v ?? "").split("\n")).map(x => String(x ?? "").trim()).filter(Boolean);
     const titulo = String(S.titulo || "").trim();
     if (!titulo) throw new Error("falta o título");
     if (!Array.isArray(S.questoes) || !S.questoes.length) throw new Error("não há questões");
@@ -129,7 +134,11 @@
       usados.add(id);
       const bloco = String(q.tema || "").trim().slice(0, 60) || "Geral";
       let alts = Array.isArray(q.alternativas) ? q.alternativas : q.alternativas && typeof q.alternativas === "object" ? Object.keys(q.alternativas).sort().map(k => q.alternativas[k]) : [];
-      alts = alts.map(a => String(a ?? "").trim()).filter(Boolean);
+      alts = alts.map(a => a && typeof a === "object" ? {texto: String(a.texto ?? "").trim(), imagem: okImg(String(a.imagem || "")) ? String(a.imagem) : ""} : {texto: String(a ?? "").trim(), imagem: ""})
+        .filter(a => a.texto || a.imagem);
+      const dif = ["facil", "media", "dificil"].includes(q.dificuldade) ? q.dificuldade : "media";
+      const passos = lista(q.passos).slice(0, 12);
+      const resolucao = (passos.length ? "<ol class='passos'>" + passos.map(p => { const m = p.match(/^([^:]{1,40}):\s+(.+)$/); return "<li>" + (m ? "<b>" + h(m[1]) + ":</b> " + h(m[2]) : h(p)) + "</li>"; }).join("") + "</ol>" : "");
       let item;
       if (alts.length){
         if (alts.length < 2) throw new Error(`questão ${n} com uma alternativa só`);
@@ -138,22 +147,32 @@
         if (/^\d+$/.test(c)) c = L[+c - 1] || "";
         if (!c || L.indexOf(c) < 0 || L.indexOf(c) >= alts.length) throw new Error(`questão ${n} sem gabarito`);
         const cs = Array.isArray(q.comentarios) ? q.comentarios : q.comentarios && typeof q.comentarios === "object" ? alts.map((_, j) => q.comentarios[L[j]]) : [];
-        item = {id: id + "-a", rotulo: "", pontos: 1, tipo: "objetiva", dificuldade: ["facil", "media", "dificil"].includes(q.dificuldade) ? q.dificuldade : "media",
-          tema: bloco, ideia: "", enunciado: "", alternativas: alts.map((t, j) => ({id: L[j], texto: h(t), comentario: h(cs[j] || "")})), correta: c, resposta: par(q.comentario)};
+        item = {id: id + "-a", rotulo: "", pontos: 1, tipo: "objetiva", dificuldade: dif,
+          tema: bloco, ideia: "", enunciado: "", alternativas: alts.map((a, j) => ({id: L[j], texto: h(a.texto) + (a.imagem ? (a.texto ? "<br>" : "") + imgTag(a.imagem) : ""), comentario: h(cs[j] || "")})), correta: c, resposta: resolucao + par(q.comentario)};
       } else {
         if (!String(q.resposta || "").trim()) throw new Error(`questão ${n} sem alternativas nem resposta`);
-        item = {id: id + "-a", rotulo: "", pontos: 1, tipo: "discursiva", dificuldade: ["facil", "media", "dificil"].includes(q.dificuldade) ? q.dificuldade : "media",
-          tema: bloco, ideia: "", enunciado: "", resposta: par(q.resposta), pontosChave: []};
+        item = {id: id + "-a", rotulo: "", pontos: 1, tipo: "discursiva", dificuldade: dif,
+          tema: bloco, ideia: "", enunciado: "", resposta: resolucao + par(q.resposta), pontosChave: []};
       }
-      const Q = {id, numero: n, pontos: 1, bloco, tema: bloco, etiquetas: [bloco], enunciado: par(q.enunciado), fontes: [], itens: [item]};
+      const area = AREAS[q.area] ? q.area : "", sub = String(q.subarea || "").trim().slice(0, 60), ass = String(q.assunto || "").trim().slice(0, 60);
+      const etiq = [area && AREAS[area].includes(sub) ? sub : (area ? "" : sub), ass].filter(Boolean);
+      const Q = {id, numero: n, pontos: 1, bloco, tema: bloco, ...(area ? {area} : {}), etiquetas: etiq.length ? etiq : [bloco], enunciado: par(q.enunciado),
+        fontes: lista(q.fontes).slice(0, 10).map(h), itens: [item]};
+      if (q.anulada) Q.anulada = q.anulada === "excluida" ? "excluida" : "anulada";
+      const sg = {}; (q.siglas && typeof q.siglas === "object" && !Array.isArray(q.siglas) ? Object.entries(q.siglas) : lista(q.siglas).map(l => { const m = l.match(/^(.+?)\s*[:=]\s*(.+)$/) || l.match(/^(\S+)\s+[–-]\s+(.+)$/); return m ? [m[1], m[2]] : []; }))
+        .forEach(([k, v]) => { k = String(k || "").trim(); v = String(v || "").trim(); if (k && v && k.length <= 20) sg[h(k)] = h(v); });
+      if (Object.keys(sg).length) Q.siglas = sg;
+      const vid = lista(q.video).filter(u => /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//.test(u)).slice(0, 3);
+      if (vid.length) Q.video = vid.length > 1 ? vid : vid[0];
       const img = String(q.imagem || "");
-      if (/^data:image\/(png|jpe?g|webp|gif);base64,/.test(img) || /^https:\/\//.test(img)) Q.figura = {legenda: "", nota: "", img, alt: "Imagem da questão"};
+      if (okImg(img)) Q.figura = {legenda: "", nota: "", img, alt: "Imagem da questão"};
       return Q;
     });
     const ids = questoes.map(q => q.id), sorteio = ids.slice();
     for (let i = sorteio.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [sorteio[i], sorteio[j]] = [sorteio[j], sorteio[i]]; }
     const id = typeof S.id === "string" && /^aut-[\w-]{3,40}$/.test(S.id) ? S.id : "aut-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     return {id, titulo: titulo.slice(0, 100), descricao: String(S.descricao || "").trim().slice(0, 300), origem: S.feitaComIA ? "Feita com IA" : "Autorais",
+      ...(String(S.banca || "").trim() ? {banca: String(S.banca).trim().slice(0, 60)} : {}), ...(/^\d{4}$/.test(String(S.ano || "").trim()) ? {ano: +S.ano} : {}),
       disciplina: {nome: "Autoral", icone: "caneta", cor: "#26705b"}, ordem: "original", sorteio, icones: {}, questoes};
   }
 
@@ -479,7 +498,7 @@
   if ("serviceWorker" in navigator && location.protocol !== "file:")
     navigator.serviceWorker.register("sw.js").catch(() => {});
 
-  window.QI = {chaveValida, entrar, esquecerSenha, catalogo, lerBin, importadas, validar, ehSimples, deSimples, PROMPT_IA, itensDe,
+  window.QI = {chaveValida, entrar, esquecerSenha, catalogo, lerBin, importadas, validar, ehSimples, deSimples, PROMPT_IA, AREAS, itensDe,
     progresso, apagarResultados, ocultas, minhas, recentes, chaveTexto, usarChave, org,
     catalogoCache, provaInteira, qsDe, blocosDe, situacao, geral, montarVirtual, mosaicos, indiceBusca, semAcento, srs, assuntos};
 })();
