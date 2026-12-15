@@ -1,11 +1,24 @@
 (function(){
   "use strict";
+  /* v5.20: textos da interface por T() (site-fonte/idioma.js, só no site); na página solta, este T de reserva devolve o português.
+     "Tema|bloco": o que vem depois da barra só separa sentidos da mesma palavra (o português mostra só "Tema"). */
+  const T = window.T || (() => {
+    const f = (pt, v) => { const s = String(pt).split("|")[0]; return v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m) : s; };
+    f.n = (n, um, varios) => f(n === 1 ? "{n} " + um : "{n} " + varios, {n});
+    f.locale = () => "pt-BR";
+    return f;
+  })();
+  if (window.T && window.T.pagina) window.T.pagina();   /* textos fixos da página (data-t, aria-label, title, placeholder) */
   window.QI_PROVA_ID = PROVA.id;
   window.qiLayout(); window.qiTema(); window.qiPaleta();   /* ajustes que você mudou só nesta prova */
   const KEY = "qi:" + PROVA.id;
-  const FATOR = {certa:1, parcial:0.5, errada:0};
-  const ROT = {certa:"Certa", parcial:"Parcial", errada:"Errada"};
-  const DIF = {facil:"Fácil", media:"Média", dificil:"Difícil"};
+  const FATOR = {certa:1, parcial:0.5, errada:0, anulada:0};
+  /* v5.21: questão anulada (ou excluída do cálculo) pela banca (q.anulada). Antes de responder, nada indica;
+     ao responder, o item fica "anulada": cor neutra, gabarito marcado, fora do acerto, das Erradas e da revisão espaçada. */
+  const anul = it => !!(it && it._q && it._q.anulada);
+  const conta = x => !!x && x !== "anulada";   /* status que entra no acerto */
+  const ROT = {certa:T("Certa"), parcial:T("Parcial"), errada:T("Errada"), anulada:T("Anulada")};
+  const DIF = {facil:T("Fácil"), media:T("Média"), dificil:T("Difícil")};
   /* S = respostas da aba Questões (1ª tentativa, nunca apagadas pela revisão);
      R = respostas da aba Revisão (refazer), salvas à parte em KEY + ":revisao" */
   const KEY_R = KEY + ":revisao";
@@ -27,7 +40,7 @@
   const $ = (s,r=document)=>r.querySelector(s);
   const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
   const esc = t => String(t).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  const num = (n,d=1)=> n.toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:2});
+  const num = (n,d=1)=> n.toLocaleString(T.locale(),{minimumFractionDigits:d,maximumFractionDigits:2});
   const strip = h => { const d=document.createElement("div"); d.innerHTML=h; return d.textContent.replace(/\s+/g," ").trim(); };
   const isMobile = () => document.documentElement.getAttribute("data-layout") === "m";
   const body = document.body;
@@ -141,10 +154,10 @@
   }
 
   /* ---------- render ---------- */
-  const qtd = n => `${n} ${n===1?"questão":"questões"}`;
+  const qtd = n => T.n(n, "questão", "questões");
   $("#titulo").textContent = PROVA.titulo;
-  $("#meta").innerHTML = [PROVA.origem || "", qtd(PROVA.questoes.length), GRUPOS.length > 1 ? `${GRUPOS.length} temas` : "",
-    ITENS.length !== PROVA.questoes.length ? `${ITENS.length} itens` : ""].filter(Boolean).join('<span class="sep">·</span>');
+  $("#meta").innerHTML = [PROVA.origem || "", qtd(PROVA.questoes.length), GRUPOS.length > 1 ? T.n(GRUPOS.length, "tema", "temas") : "",
+    ITENS.length !== PROVA.questoes.length ? T.n(ITENS.length, "item", "itens") : ""].filter(Boolean).join('<span class="sep">·</span>');
 
   /* vídeo da resolução: q.video = link do YouTube (ou lista). Só o id (11 caracteres) e o tempo inicial entram no HTML. */
   function ytInfo(u){
@@ -159,15 +172,15 @@
   }
   const ytLista = v => (Array.isArray(v) ? v : v ? [v] : []).map(ytInfo).filter(Boolean);
   const YT_PLAY = `<svg viewBox="0 0 68 48" aria-hidden="true"><path d="M66.5 7.7a8.5 8.5 0 0 0-6-6C55.2.3 34 .3 34 .3s-21.2 0-26.5 1.4a8.5 8.5 0 0 0-6 6C.1 13 .1 24 .1 24s0 11 1.4 16.3a8.5 8.5 0 0 0 6 6C12.8 47.7 34 47.7 34 47.7s21.2 0 26.5-1.4a8.5 8.5 0 0 0 6-6C67.9 35 67.9 24 67.9 24s0-11-1.4-16.3z" fill="#f00"/><path d="M45 24 27 14v20z" fill="#fff"/></svg>`;
-  const ytFachada = v => `<button class="yt-play" type="button" data-yt="${v.id}" data-s="${v.s}" aria-label="Tocar vídeo"><img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy">${YT_PLAY}</button>`;
+  const ytFachada = v => `<button class="yt-play" type="button" data-yt="${v.id}" data-s="${v.s}" aria-label="${T("Tocar vídeo")}"><img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy">${YT_PLAY}</button>`;
   const videoHTML = it => it !== it._q.itens[it._q.itens.length - 1] ? "" : ytLista(it._q.video).map(v =>
-    `<div class="yt"><div class="yt-box">${ytFachada(v)}</div><a href="https://www.youtube.com/watch?v=${v.id}${v.s ? "&t=" + v.s + "s" : ""}" target="_blank" rel="noopener">Abrir no YouTube</a></div>`).join("");
+    `<div class="yt"><div class="yt-box">${ytFachada(v)}</div><a href="https://www.youtube.com/watch?v=${v.id}${v.s ? "&t=" + v.s + "s" : ""}" target="_blank" rel="noopener">${T("Abrir no YouTube")}</a></div>`).join("");
   /* clique na miniatura: troca pelo player; ocultar o gabarito ou refazer volta à miniatura (para o vídeo) */
   document.addEventListener("click", e=>{
     const b = e.target.closest(".yt-play"); if (!b) return;
     const f = document.createElement("iframe");
     f.src = `https://www.youtube.com/embed/${b.dataset.yt}?autoplay=1&rel=0${+b.dataset.s ? "&start=" + b.dataset.s : ""}`;
-    f.title = "Vídeo da resolução";
+    f.title = T("Vídeo da resolução");
     f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
     f.allowFullscreen = true; f.referrerPolicy = "strict-origin-when-cross-origin";
     f.dataset.yt = b.dataset.yt; f.dataset.s = b.dataset.s;
@@ -178,35 +191,35 @@
       const t = document.createElement("div"); t.innerHTML = ytFachada({id: f.dataset.yt, s: +f.dataset.s || 0}); f.replaceWith(t.firstChild);
     });
   }
-  const ansHead = h => `<div class="ans-h"><h4>${h}</h4><button class="btn ghost ans-t" data-act="ocultar" type="button" aria-expanded="false" title="Mostrar ou ocultar o gabarito (G)"><span data-tl>Mostrar</span><span class="car" aria-hidden="true">▴</span></button></div>`;
+  const ansHead = h => `<div class="ans-h"><h4>${h}</h4><button class="btn ghost ans-t" data-act="ocultar" type="button" aria-expanded="false" title="${T("Mostrar ou ocultar o gabarito (G)")}"><span data-tl>${T("Mostrar")}</span><span class="car" aria-hidden="true">▴</span></button></div>`;
   function itemHTML(it){
-    const label = it._q.itens.length > 1 || it.rotulo !== String(it._q.numero) ? it.rotulo : "Resposta";
-    let b = it.ideia ? `<details class="ideia cad-only"><summary>Conceito cobrado</summary><p>${it.ideia}</p></details>` : "";
+    const label = it._q.itens.length > 1 || it.rotulo !== String(it._q.numero) ? it.rotulo : T("Resposta");
+    let b = it.ideia ? `<details class="ideia cad-only"><summary>${T("Conceito cobrado")}</summary><p>${it.ideia}</p></details>` : "";
     b += `<div class="ask">${it.enunciado}</div>`;
     if (it.tipo === "objetiva"){
       b += `<ul class="alts" role="radiogroup">` + it.alternativas.map(a =>
-        `<li><button class="risca" type="button" data-risca="${a.id}" aria-pressed="false" title="Eliminar alternativa ${a.id}" aria-label="Eliminar alternativa ${a.id}">✕</button><label class="alt" data-alt="${a.id}"><input type="radio" name="r-${it.id}" value="${a.id}" id="r-${it.id}-${a.id}"><span><span class="L">${a.id}</span>${a.texto}</span><span class="cm" hidden>${a.comentario||""}</span></label></li>`).join("") + `</ul>
-        <div class="row"><button class="btn primary" data-act="confirmar" type="button" disabled>Confirmar resposta</button><button class="btn ghost" data-act="refazer" type="button" hidden>Refazer</button></div>
-        <div class="ans" hidden>${ansHead("Gabarito")}<div class="ans-b">${it.resposta||""}${videoHTML(it)}</div></div>`;
+        `<li><button class="risca" type="button" data-risca="${a.id}" aria-pressed="false" title="${T("Eliminar alternativa {x}", {x: a.id})}" aria-label="${T("Eliminar alternativa {x}", {x: a.id})}">✕</button><label class="alt" data-alt="${a.id}"><input type="radio" name="r-${it.id}" value="${a.id}" id="r-${it.id}-${a.id}"><span><span class="L">${a.id}</span>${a.texto}</span><span class="cm" hidden>${a.comentario||""}</span></label></li>`).join("") + `</ul>
+        <div class="row"><button class="btn primary" data-act="confirmar" type="button" disabled>${T("Confirmar resposta")}</button><button class="btn ghost" data-act="refazer" type="button" hidden>${T("Refazer")}</button></div>
+        <div class="ans" hidden>${ansHead(T("Gabarito"))}<div class="ans-b">${it.resposta||""}${videoHTML(it)}</div></div>`;
     } else {
-      b += `<textarea id="t-${it.id}" data-txt placeholder="Escreva sua resposta antes de consultar o gabarito."></textarea>
+      b += `<textarea id="t-${it.id}" data-txt placeholder="${T("Escreva sua resposta antes de consultar o gabarito.")}"></textarea>
         <div class="row" data-pre>
-          <button class="btn primary" data-act="revelar" type="button" disabled>Ver resposta sugerida</button>
-          <button class="btn ghost" data-act="naosei" type="button">Não sei, mostrar resposta</button>
+          <button class="btn primary" data-act="revelar" type="button" disabled>${T("Ver resposta sugerida")}</button>
+          <button class="btn ghost" data-act="naosei" type="button">${T("Não sei, mostrar resposta")}</button>
         </div>
         <div data-post hidden>
-          <div class="ans">${ansHead("Resposta sugerida")}<div class="ans-b">${it.resposta}${videoHTML(it)}</div></div>
-          ${it.pontosChave ? `<div data-keysbox><p class="hint" style="margin-bottom:6px">Confira os pontos-chave na sua resposta:</p><ul class="keys">${it.pontosChave.map((k,i)=>`<li><label><input type="checkbox" id="k-${it.id}-${i}" data-key="${i}"> <span>${k}</span></label></li>`).join("")}</ul></div>` : ""}
-          <div class="self" style="margin-top:14px"><span class="lab">Sua resposta ficou:</span>
-            <button class="cls" data-v="certa" type="button">Certa</button>
-            <button class="cls" data-v="parcial" type="button">Parcial</button>
-            <button class="cls" data-v="errada" type="button">Errada</button>
-            <button class="btn ghost" data-act="refazer" type="button">Refazer</button>
+          <div class="ans">${ansHead(T("Resposta sugerida"))}<div class="ans-b">${it.resposta}${videoHTML(it)}</div></div>
+          ${it.pontosChave ? `<div data-keysbox><p class="hint" style="margin-bottom:6px">${T("Confira os pontos-chave na sua resposta:")}</p><ul class="keys">${it.pontosChave.map((k,i)=>`<li><label><input type="checkbox" id="k-${it.id}-${i}" data-key="${i}"> <span>${k}</span></label></li>`).join("")}</ul></div>` : ""}
+          <div class="self" style="margin-top:14px"><span class="lab">${T("Sua resposta ficou:")}</span>
+            <button class="cls" data-v="certa" type="button">${ROT.certa}</button>
+            <button class="cls" data-v="parcial" type="button">${ROT.parcial}</button>
+            <button class="cls" data-v="errada" type="button">${ROT.errada}</button>
+            <button class="btn ghost" data-act="refazer" type="button">${T("Refazer")}</button>
           </div>
         </div>`;
     }
     return `<article class="item" id="${it.id}" data-id="${it.id}">
-      <div class="item-h"><span class="lbl">${label}</span><span class="pts">${num(it.pontos,1)} pt</span>${it.dificuldade?`<span class="dif ${it.dificuldade}">${DIF[it.dificuldade]}</span>`:""}<span class="sp"></span><span class="pill" data-pill>Pendente</span></div>
+      <div class="item-h"><span class="lbl">${label}</span><span class="pts">${num(it.pontos,1)} pt</span>${it.dificuldade?`<span class="dif ${it.dificuldade}">${DIF[it.dificuldade]}</span>`:""}<span class="sp"></span><span class="pill" data-pill>${T("Pendente")}</span></div>
       <div class="item-b">${b}</div></article>`;
   }
   /* recolhível do fim da questão: assunto (área › etiquetas), siglas (em ordem alfabética) e fontes */
@@ -215,16 +228,16 @@
     const fon = q.fontes || [];
     const ass = [q.area, ...(q.etiquetas || [])].filter(Boolean);
     if (!sig.length && !fon.length && !ass.length) return "";
-    const partes = [ass.length && "assunto", fon.length && "fontes", sig.length && "siglas"].filter(Boolean);
-    const tit = partes.length > 1 ? partes.slice(0, -1).join(", ") + " e " + partes[partes.length - 1] : partes[0];
-    return `<details class="fontes"><summary>${tit[0].toUpperCase() + tit.slice(1)}</summary>`
+    const tit = {a: T("Assunto"), f: T("Fontes"), s: T("Siglas"), af: T("Assunto e fontes"), as: T("Assunto e siglas"),
+      fs: T("Fontes e siglas"), afs: T("Assunto, fontes e siglas")}[(ass.length ? "a" : "") + (fon.length ? "f" : "") + (sig.length ? "s" : "")];
+    return `<details class="fontes"><summary>${tit}</summary>`
       + (ass.length ? `<p class="assunto">${ass.map(esc).join(" <span aria-hidden='true'>›</span> ")}</p>` : "")
       + (sig.length ? `<dl>${sig.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>` : "")
       + (fon.length ? `<ol>${fon.map(f => `<li>${f}</li>`).join("")}</ol>` : "") + `</details>`;
   }
   function questaoHTML(q, o){
     return `<section class="q" id="${q.id}" data-q="${q.id}" style="--o:${o}">
-      <div class="q-head"><h3>Questão <span data-qn>${q.numero}</span></h3><span class="pts">${num(q.pontos,1)} pontos</span><span class="chip">${q.tema}</span><button class="qflag" type="button" data-flag="${q.id}" aria-pressed="false" title="Marcar para revisar (M)">${svgI(BI_FLAG)}<span class="ql">Marcar</span></button></div>
+      <div class="q-head"><h3>${T("Questão {n}", {n: `<span data-qn>${q.numero}</span>`})}</h3><span class="pts">${T("{n} pontos", {n: num(q.pontos,1)})}</span><span class="chip">${q.tema}</span><button class="qflag" type="button" data-flag="${q.id}" aria-pressed="false" title="${T("Marcar para revisar (M)")}">${svgI(BI_FLAG)}<span class="ql">${T("Marcar")}</span></button></div>
       <div class="stem">${q.enunciado}</div>
       ${q.figura ? `<figure><figcaption>${q.figura.legenda}</figcaption><div class="figbox">${q.figura.svg || `<img src="${q.figura.img}" alt="${esc(q.figura.alt||q.figura.legenda)}">`}</div>${q.figura.nota?`<div class="note">${q.figura.nota}</div>`:""}</figure>` : ""}
       ${q.itens.map(itemHTML).join("")}
@@ -242,13 +255,13 @@
   faixa.innerHTML = GRUPOS.length > 1 ? GRUPOS.map(g => `<button type="button" class="${g.tn}" data-gs="${g.id}" title="${esc(g.nome)}" aria-label="${esc(g.nome)}">${g.ico}<span class="nm">${g.nome}</span></button>`).join("") : "";
 
   const nav = $("#nav");
-  nav.innerHTML = `<div class="sheet-head"><strong id="idxT">Questões por tema</strong><button class="btn ghost m-only" data-close type="button">Fechar</button></div>` +
+  nav.innerHTML = `<div class="sheet-head"><strong id="idxT">${T("Questões por tema")}</strong><button class="btn ghost m-only" data-close type="button">${T("Fechar")}</button></div>` +
     GRUPOS.map(g => `<details class="grp" data-g="${g.id}"><summary><span class="bi ${g.tn}">${g.ico}</span><span class="grp-n">${g.nome}</span><span class="grp-c" data-gc="${g.id}"></span></summary>
-      <div class="grp-l">${g.qs.map(q=>`<button class="qa" type="button" data-go="${q.id}" data-qa="${q.id}"><span class="n">Q${q.numero} <span class="qmk">${svgI(BI_FLAG)}</span></span><span class="t">${subDe(q)}</span><span class="dots">${q.itens.map(it=>`<i class="dot" data-dot="${it.id}" title="${esc(it.rotulo)}"></i>`).join("")}</span></button>`).join("")}</div></details>`).join("") +
-    `<p class="idx-empty cad-only" id="idxEmpty" hidden>Nenhum item na lista de erros.</p>`;
+      <div class="grp-l">${g.qs.map(q=>`<button class="qa" type="button" data-go="${q.id}" data-qa="${q.id}"><span class="n">${T("Q{n}", {n: q.numero})} <span class="qmk">${svgI(BI_FLAG)}</span></span><span class="t">${subDe(q)}</span><span class="dots">${q.itens.map(it=>`<i class="dot" data-dot="${it.id}" title="${esc(it.rotulo)}"></i>`).join("")}</span></button>`).join("")}</div></details>`).join("") +
+    `<p class="idx-empty cad-only" id="idxEmpty" hidden>${T("Nenhum item na lista de erros.")}</p>`;
 
   const mapGrid = $("#mapGrid");
-  mapGrid.innerHTML = PROVA.questoes.map(q=>`<button class="sq" type="button" data-go="${q.id}" data-sq="${q.id}" title="Q${q.numero} · ${esc(strip(q.tema))}" aria-label="Questão ${q.numero}">${q.numero}</button>`).join("");
+  mapGrid.innerHTML = PROVA.questoes.map(q=>`<button class="sq" type="button" data-go="${q.id}" data-sq="${q.id}" title="${T("Q{n}", {n: q.numero})} · ${esc(strip(q.tema))}" aria-label="${T("Questão {n}", {n: q.numero})}">${q.numero}</button>`).join("");
 
   /* ---------- ícones dos botões de preferência ---------- */
   const IC = {
@@ -286,8 +299,8 @@
   $("#tabQ").insertAdjacentHTML("afterbegin", svg(IC.questoes));
   $("#tabC").insertAdjacentHTML("afterbegin", svg(IC.caderno));
   /* opções na sequência de cada clique */
-  const TELA = [["auto","Auto",IC.auto],["desktop","Notebook",IC.desktop],["mobile","Celular",IC.mobile]];
-  const TEMA = [["auto","Auto",IC.temaAuto],["escuro","Escuro",IC.escuro],["claro","Claro",IC.claro]];
+  const TELA = [["auto",T("Auto"),IC.auto],["desktop",T("Notebook"),IC.desktop],["mobile",T("Celular"),IC.mobile]];
+  const TEMA = [["auto",T("Auto"),IC.temaAuto],["escuro",T("Escuro"),IC.escuro],["claro",T("Claro"),IC.claro]];
   /* movimento (v5.6) */
   function anima(el, cls){
     if (!el || !el.getClientRects().length) return;   /* fora da tela (outra página): não guarda a animação para depois */
@@ -317,7 +330,7 @@
     const o = ops.find(x=>x[0]===val) || ops[0];
     trocaIco(el, o[0], svg(o[2]));
     el.dataset.tip = `${tipo}: ${o[1]}`;
-    el.setAttribute("aria-label", `${tipo}: ${o[1]}. Clique para trocar.`);
+    el.setAttribute("aria-label", T("{x}. Clique para trocar.", {x: el.dataset.tip}));
   }
   /* balão explicativo: ao passar o mouse ou focar; depois de um clique, mostra a nova opção por um instante */
   const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; document.body.appendChild(tip);
@@ -347,7 +360,7 @@
   /* ---------- ordem das questões: Original / Por tema / Aleatória ---------- */
   const TEM_ORIGINAL = PROVA.ordem === "original";
   const ORD_PADRAO = TEM_ORIGINAL ? "original" : "tema";
-  const ORDS = [["original","Original",IC.original],["tema","Por tema",IC.tema],["aleatoria","Aleatória",IC.aleatoria]].filter(o=>o[0]!=="original" || TEM_ORIGINAL);
+  const ORDS = [["original",T("Original"),IC.original],["tema",T("Por tema"),IC.tema],["aleatoria",T("Aleatória"),IC.aleatoria]].filter(o=>o[0]!=="original" || TEM_ORIGINAL);
   const ORD_KEY = KEY + ":ordem", SEQ_KEY = KEY + ":seq";
   const qById = new Map(PROVA.questoes.map(q=>[q.id,q]));
   const valida = a => Array.isArray(a) && a.length === qById.size && new Set(a).size === a.length && a.every(id=>qById.has(id));
@@ -451,8 +464,8 @@
   }
   const ordBtn = $("#ordBtn"), reshuf = $("#reshuf");
   reshuf.innerHTML = svg(IC.dado);
-  reshuf.dataset.tip = "Sortear de novo";
-  reshuf.setAttribute("aria-label", "Sortear de novo a ordem aleatória");
+  reshuf.dataset.tip = T("Sortear de novo");
+  reshuf.setAttribute("aria-label", T("Sortear de novo a ordem aleatória"));
   function aplicarOrdem(m){
     ordem = m;
     const L = LISTA = listaOrdem(m);
@@ -466,12 +479,12 @@
       sec.querySelector("[data-qn]").textContent = n;
       frag.appendChild(sec);
       const sq = mapGrid.querySelector(`[data-sq="${q.id}"]`);
-      sq.textContent = n; sq.title = `Q${n} · ${strip(q.tema)}`; sq.setAttribute("aria-label", `Questão ${n}`);
+      sq.textContent = n; sq.title = `${T("Q{n}", {n})} · ${strip(q.tema)}`; sq.setAttribute("aria-label", T("Questão {n}", {n}));
       mapGrid.appendChild(sq);
-      const qa = nav.querySelector(`[data-qa="${q.id}"]`); qa.querySelector(".n").textContent = "Q" + n; qa.parentNode.appendChild(qa);
+      const qa = nav.querySelector(`[data-qa="${q.id}"]`); qa.querySelector(".n").textContent = T("Q{n}", {n}); qa.parentNode.appendChild(qa);
     });
     mainEl.appendChild(frag);
-    pintaTgl(ordBtn, "Ordem", ORDS, m);
+    pintaTgl(ordBtn, T("Ordem"), ORDS, m);
     reshuf.hidden = m !== "aleatoria";
     aplicarAlts();
     body.classList.toggle("ord-ale", m === "aleatoria");
@@ -485,7 +498,7 @@
   });
   reshuf.addEventListener("click", ()=>{
     if (!sortearNovo()) return;
-    aplicarOrdem("aleatoria"); hideTip(); toast("Nova ordem sorteada");
+    aplicarOrdem("aleatoria"); hideTip(); toast(T("Nova ordem sorteada"));
   });
   {
     let m = ORD_PADRAO;
@@ -498,8 +511,8 @@
   function setBarH(){ document.documentElement.style.setProperty("--barh", bar.offsetHeight + "px"); }
   function syncPrefs(){
     const h = document.documentElement;
-    pintaTgl($("#telaBtn"), "Tela", TELA, h.getAttribute("data-pref"));
-    pintaTgl($("#temaBtn"), "Tema", TEMA, h.getAttribute("data-tema") === "auto" ? temaVisto() : h.getAttribute("data-tema"));
+    pintaTgl($("#telaBtn"), T("Tela"), TELA, h.getAttribute("data-pref"));
+    pintaTgl($("#temaBtn"), T("Tema"), TEMA, h.getAttribute("data-tema") === "auto" ? temaVisto() : h.getAttribute("data-tema"));
   }
   function relayout(){ window.qiLayout(); syncPrefs(); if (!isMobile()) sheet(null); setBarH(); if (pronto){ aplicaNav(); sumarioLayout(); } }
   $("#telaBtn").addEventListener("click", ()=>{
@@ -517,20 +530,20 @@
 
   /* ---------- paleta de cores (lista com amostras) ---------- */
   const PALETAS = [
-    ["oceano",   "Oceano",   ["#1c5fa8","#3a3f95","#0e8a9c","#2b3a5c"]],
-    ["floresta", "Floresta", ["#2f7468","#2b8aa0","#55803a","#6f7f2a"]],
-    ["lavanda",  "Lavanda",  ["#5a52a8","#7d4fa8","#6b3f7f","#7a6fc4"]],
-    ["goiaba",   "Goiaba",   ["#b02f68","#c9575a","#9a4777","#c46a3c"]],
-    ["nanquim",  "Nanquim",  ["#3d4552","#5a6472","#4b5873","#6e6862"]],
-    ["pergaminho", "Pergaminho", ["#8a5a2b","#a0522d","#7a6a2f","#6b4f3a"]]];
+    ["oceano",   T("Oceano"),   ["#1c5fa8","#3a3f95","#0e8a9c","#2b3a5c"]],
+    ["floresta", T("Floresta"), ["#2f7468","#2b8aa0","#55803a","#6f7f2a"]],
+    ["lavanda",  T("Lavanda"),  ["#5a52a8","#7d4fa8","#6b3f7f","#7a6fc4"]],
+    ["goiaba",   T("Goiaba"),   ["#b02f68","#c9575a","#9a4777","#c46a3c"]],
+    ["nanquim",  T("Nanquim"),  ["#3d4552","#5a6472","#4b5873","#6e6862"]],
+    ["pergaminho", T("Pergaminho"), ["#8a5a2b","#a0522d","#7a6a2f","#6b4f3a"]]];
   const palBtn = $("#palBtn"), palPop = $("#palPop");
   palBtn.innerHTML = svg(IC.paleta);
   function pintaPal(){
     const atual = document.documentElement.getAttribute("data-paleta");
     const o = PALETAS.find(x=>x[0]===atual) || PALETAS[0];
-    palBtn.dataset.tip = `Paleta: ${o[1]}`;
-    palBtn.setAttribute("aria-label", `Paleta de cores: ${o[1]}. Clique para escolher.`);
-    palPop.innerHTML = `<div class="pp-t">Paleta de cores</div>` + PALETAS.map(([k,n,cs])=>
+    palBtn.dataset.tip = T("Paleta: {x}", {x: o[1]});
+    palBtn.setAttribute("aria-label", T("Paleta de cores: {x}. Clique para escolher.", {x: o[1]}));
+    palPop.innerHTML = `<div class="pp-t">${T("Paleta de cores")}</div>` + PALETAS.map(([k,n,cs])=>
       `<button type="button" role="menuitemradio" aria-checked="${k===o[0]}" data-pal="${k}"><span class="sws">${cs.map(c=>`<span class="sw" style="background:${c}"></span>`).join("")}</span>${n}<span class="ck">✓</span></button>`).join("");
   }
   function palAbre(on){
@@ -557,8 +570,8 @@
   /* ---------- voltar ao padrão: aparece quando esta prova tem ajustes próprios ---------- */
   const padraoBtn = $("#padraoBtn");
   padraoBtn.innerHTML = svg(IC.padrao);
-  padraoBtn.dataset.tip = "Voltar ao padrão";
-  padraoBtn.setAttribute("aria-label", "Voltar aos ajustes padrão");
+  padraoBtn.dataset.tip = T("Voltar ao padrão");
+  padraoBtn.setAttribute("aria-label", T("Voltar aos ajustes padrão"));
   function pintaPadrao(){
     let ord = null; try { ord = localStorage.getItem(ORD_KEY); } catch(_){}
     padraoBtn.hidden = !Object.keys(window.qiPrefsDaProva()).length && !ord;
@@ -573,7 +586,7 @@
   }
   padraoBtn.addEventListener("click", ()=>{
     try { localStorage.removeItem("qi-pref:" + PROVA.id); localStorage.removeItem(ORD_KEY); } catch(_){}
-    hideTip(); aplicaAjustes(); toast("Padrão");
+    hideTip(); aplicaAjustes(); toast(T("Padrão"));
   });
 
   /* ---------- painel de ajustes no celular (engrenagem) ---------- */
@@ -618,27 +631,27 @@
     crShow.classList.toggle("pausa", !corre); crShow.classList.toggle("corre", corre);
     $("#crShowT").innerHTML = svg(IC.crono) + tt;
     trocaIco($("#crShowPlay"), corre ? "pausa" : "play", svg(corre ? IC.pausa : IC.play));
-    $("#crShowPlay").setAttribute("aria-label", corre ? "Pausar o cronômetro (T)" : "Continuar o cronômetro (T)");
-    $("#crShowPlay").title = corre ? "Pausar (T)" : "Continuar (T)";
-    crBtn.dataset.tip = usado ? `Cronômetro: ${tt}${corre ? "" : " (pausado)"}` : "Cronômetro";
-    crBtn.setAttribute("aria-label", crBtn.dataset.tip + ". Clique para abrir.");
+    $("#crShowPlay").setAttribute("aria-label", corre ? T("Pausar o cronômetro (T)") : T("Continuar o cronômetro (T)"));
+    $("#crShowPlay").title = corre ? T("Pausar (T)") : T("Continuar (T)");
+    crBtn.dataset.tip = usado ? (corre ? T("Cronômetro: {t}", {t: tt}) : T("Cronômetro: {t} (pausado)", {t: tt})) : T("Cronômetro");
+    crBtn.setAttribute("aria-label", T("{x}. Clique para abrir.", {x: crBtn.dataset.tip}));
     crBtn.classList.toggle("run", corre);
     trocaIco(relBtn, relogio ? "olho" : "olhoNao", svg(relogio ? IC.olho : IC.olhoNao));
     relBtn.setAttribute("aria-pressed", String(relogio));
-    relBtn.dataset.tip = `Relógio na barra: ${relogio ? "visível" : "oculto"}`;
-    relBtn.setAttribute("aria-label", relBtn.dataset.tip + ". Clique para trocar.");
+    relBtn.dataset.tip = relogio ? T("Relógio na barra: visível") : T("Relógio na barra: oculto");
+    relBtn.setAttribute("aria-label", T("{x}. Clique para trocar.", {x: relBtn.dataset.tip}));
     if (!crPop.hidden){
       const big = crPop.querySelector(".cr-big"), pb = crPop.querySelector('[data-cr="play"]');
       big.textContent = tt;
-      pb.innerHTML = svg(corre ? IC.pausa : IC.play) + (corre ? " Pausar" : crTotal() >= 1 ? " Continuar" : " Iniciar");
+      pb.innerHTML = svg(corre ? IC.pausa : IC.play) + " " + (corre ? T("Pausar") : crTotal() >= 1 ? T("Continuar|cronômetro") : T("Iniciar"));
       crPop.querySelector('[data-cr="zera"]').disabled = !usado;
     }
     setBarH();
   }
   function crMontaPop(){
-    crPop.innerHTML = `<div class="pp-t">Cronômetro</div><div class="cr-big"></div>
-      <div class="row"><button class="btn primary" type="button" data-cr="play"></button><button class="btn" type="button" data-cr="zera">Zerar</button></div>
-      <p class="hint">Conta o tempo total e o de cada questão (a que está na tela). O resultado mostra os dois. O botão de olho mostra ou esconde o relógio na barra; ele continua contando.</p>`;
+    crPop.innerHTML = `<div class="pp-t">${T("Cronômetro")}</div><div class="cr-big"></div>
+      <div class="row"><button class="btn primary" type="button" data-cr="play"></button><button class="btn" type="button" data-cr="zera">${T("Zerar")}</button></div>
+      <p class="hint">${T("Conta o tempo total e o de cada questão (a que está na tela). O resultado mostra os dois. O botão de olho mostra ou esconde o relógio na barra; ele continua contando.")}</p>`;
   }
   function crAbre(on){
     crPop.hidden = !on; crBtn.setAttribute("aria-expanded", String(on));
@@ -662,8 +675,8 @@
     const b = e.target.closest("[data-cr]"); if (!b) return;
     if (b.dataset.cr === "play") crAlterna();
     else if (b.dataset.cr === "zera"){
-      if (b.dataset.ok){ clearTimeout(zeraT); crZera(); b.textContent = "Zerar"; delete b.dataset.ok; toast("Cronômetro zerado"); }
-      else { b.textContent = "Confirmar"; b.dataset.ok = "1"; zeraT = setTimeout(()=>{ b.textContent = "Zerar"; delete b.dataset.ok; }, 3000); }
+      if (b.dataset.ok){ clearTimeout(zeraT); crZera(); b.textContent = T("Zerar"); delete b.dataset.ok; toast(T("Cronômetro zerado")); }
+      else { b.textContent = T("Confirmar"); b.dataset.ok = "1"; zeraT = setTimeout(()=>{ b.textContent = T("Zerar"); delete b.dataset.ok; }, 3000); }
     }
   });
   $("#crShowPlay").addEventListener("click", crAlterna);
@@ -824,12 +837,12 @@
     PROVA.questoes.forEach(q=>{
       const on = marcada(q.id), b = document.querySelector(`[data-flag="${q.id}"]`);
       b.setAttribute("aria-pressed", String(on));
-      b.title = on ? "Desmarcar (M)" : "Marcar para revisar (M)";
-      b.querySelector(".ql").textContent = on ? "Marcada" : "Marcar";
+      b.title = on ? T("Desmarcar (M)") : T("Marcar para revisar (M)");
+      b.querySelector(".ql").textContent = on ? T("Marcada") : T("Marcar");
       nav.querySelector(`[data-qa="${q.id}"]`).classList.toggle("marc", on);
     });
   }
-  const REVS = {err:"Erradas", mar:"Marcadas", amb:"As duas"};
+  const REVS = {err:T("Erradas"), mar:T("Marcadas"), amb:T("As duas")};
   let rev = "amb"; try { const r = localStorage.getItem("qi:rev"); if (REVS[r]) rev = r; } catch(_){}
   /* itens da revisão, definidos pela 1ª tentativa (erradas) e pelas marcações.
      pendentes = true tira os erros que "Atualizar lista" já retirou (R.__fora, salvo e sincronizado com a revisão):
@@ -844,9 +857,9 @@
     $$("#revSeg [data-rev]").forEach(b=>b.setAttribute("aria-checked", String(b.dataset.rev === rev)));
     $("#parcLbl").hidden = rev === "mar";
     $("#cadEmptyT").textContent = {
-      err: "Nenhum item errado até agora. O que você errar aparece aqui, separado por tema, para refazer.",
-      mar: "Nenhuma questão marcada. Use o botão Marcar de cada questão para guardar as que você chutou ou quer rever.",
-      amb: "Nada para revisar ainda: aqui aparecem os itens errados e as questões marcadas."}[rev];
+      err: T("Nenhum item errado até agora. O que você errar aparece aqui, separado por tema, para refazer."),
+      mar: T("Nenhuma questão marcada. Use o botão Marcar de cada questão para guardar as que você chutou ou quer rever."),
+      amb: T("Nada para revisar ainda: aqui aparecem os itens errados e as questões marcadas.")}[rev];
   }
   $("#revSeg").addEventListener("click", e=>{
     const b = e.target.closest("[data-rev]"); if (!b || b.dataset.rev === rev) return;
@@ -892,7 +905,7 @@
     aplicarAlts();
     body.classList.toggle("v-cad", v==="cad");
     $$(".tab").forEach(t=>t.setAttribute("aria-selected", String(t.dataset.view===v)));
-    $("#idxT").textContent = v==="cad" ? "Erros por tema" : "Questões por tema";
+    $("#idxT").textContent = v==="cad" ? T("Erros por tema") : T("Questões por tema");
     refresh();
     if (UM){ mostraPg(v==="cad" && changed ? null : pgDe[v], {rolar: restore}); if (restore) return; }
     if (restore){
@@ -917,7 +930,7 @@
   if (emIframe) newTab.hidden = true;
   newTab.addEventListener("click", ()=>{
     const w = window.open(location.href.split("#")[0] + "#caderno", "_blank");
-    if (!w) toast("O navegador bloqueou a nova aba.");
+    if (!w) toast(T("O navegador bloqueou a nova aba."));
   });
 
   function go(id){
@@ -945,7 +958,7 @@
      Padrão: uma por vez no celular, rolagem no notebook. A escolha fica salva neste navegador, por tipo de tela
      (qi:nav:m e qi:nav:d), e vale para todas as provas. Na aba Questões, depois da última vem a página do resultado. */
   /* "dedo" = uma por vez trocando com o deslizar do dedo, sem os botões embaixo (só no celular) */
-  const NAVS_TODAS = [["uma","Uma por vez",IC.uma],["dedo","Deslizar",IC.dedo],["rolagem","Rolagem contínua",IC.rolagem]];
+  const NAVS_TODAS = [["uma",T("Uma por vez"),IC.uma],["dedo",T("Deslizar"),IC.dedo],["rolagem",T("Rolagem contínua"),IC.rolagem]];
   const navsAqui = () => NAVS_TODAS.filter(o => o[0] !== "dedo" || isMobile());
   let DEDO = false;
   const navKey = () => "nav:" + (isMobile() ? "m" : "d");
@@ -991,14 +1004,14 @@
     $("#pgAnt").disabled = i <= 0;
     $("#pgProx").disabled = i < 0 || i >= P.length - 1;
     const prox = P[i+1];
-    $("#pgProx").innerHTML = (prox === "res" ? "Resultado" : "Próxima") + ' <span aria-hidden="true">›</span>';
+    $("#pgProx").innerHTML = (prox === "res" ? T("Resultado") : T("Próxima")) + ' <span aria-hidden="true">›</span>';
     const q = pg && pg !== "res" ? qById.get(pg) : null;
     /* destaca "Próxima" quando a questão atual já foi toda respondida */
     $("#pgProx").classList.toggle("pronto", !!q && q.itens.every(it=>{ const x = st(it.id); return it.tipo === "objetiva" ? x.confirmado : x.revelado; }));
-    $("#pgN").innerHTML = !P.length ? "" : pg === "res" ? (view === "cad" ? "<b>Resultado da revisão</b>" : "<b>Resultado</b>")
-      : `<b>Questão ${numDe(q)}</b> · ${qs.indexOf(pg)+1} de ${qs.length}${view === "cad" ? " na revisão" : ""}`;
+    $("#pgN").innerHTML = !P.length ? "" : pg === "res" ? `<b>${view === "cad" ? T("Resultado da revisão") : T("Resultado")}</b>`
+      : `<b>${T("Questão {n}", {n: numDe(q)})}</b> · ${(view === "cad" ? T("{n} de {t} na revisão", {n: qs.indexOf(pg)+1, t: qs.length}) : T("{n} de {t}", {n: qs.indexOf(pg)+1, t: qs.length}))}`;
     $("#pgN").disabled = !isMobile();
-    $("#pgN").title = isMobile() ? "Abrir o mapa das questões" : "";
+    $("#pgN").title = isMobile() ? T("Abrir o mapa das questões") : "";
   }
   function passoPg(d){
     const P = paginas(), i = P.indexOf(pg);
@@ -1057,7 +1070,7 @@
     const m = navPref(), antes = UM;
     UM = m === "uma" || m === "dedo"; DEDO = m === "dedo";
     body.classList.toggle("um", UM); body.classList.toggle("dedo", DEDO);
-    pintaTgl(navBtn, "Navegação", navsAqui(), m);
+    pintaTgl(navBtn, T("Navegação"), navsAqui(), m);
     if (UM){ mostraPg(pgDe[view] || ativo, {rolar: !antes && pronto}); }
     else {
       body.classList.remove("pg-res");
@@ -1080,7 +1093,8 @@
     el.dataset.st = s.status || "";
     const pill = el.querySelector("[data-pill]");
     pill.className = "pill " + (s.status||"");
-    pill.textContent = s.status ? ROT[s.status] : (s.revelado || s.confirmado ? "Classifique" : "Pendente");
+    pill.textContent = s.status === "anulada" && it._q.anulada === "excluida" ? T("Excluída") : s.status ? ROT[s.status] : (s.revelado || s.confirmado ? T("Classifique") : T("Pendente"));
+    pill.title = s.status === "anulada" ? T("Não conta no acerto") : "";
     const dot = nav.querySelector(`[data-dot="${it.id}"]`); if (dot) dot.className = "dot " + (s.status||"");
     if (it.tipo === "objetiva"){
       const locked = !!s.confirmado, risc = s.riscadas || {};
@@ -1092,12 +1106,12 @@
         const rb = el.querySelector(`[data-risca="${id}"]`);
         rb.setAttribute("aria-pressed", String(!!risc[id])); rb.disabled = locked;
         const L = (LETRA.get(it.id) || {})[id] || id;
-        rb.title = locked ? (risc[id] ? `Alternativa ${L} eliminada durante a resolução` : "") : `Eliminar alternativa ${L}`;
-        rb.setAttribute("aria-label", rb.title || `Alternativa ${L}`);
+        rb.title = locked ? (risc[id] ? T("Alternativa {x} eliminada durante a resolução", {x: L}) : "") : T("Eliminar alternativa {x}", {x: L});
+        rb.setAttribute("aria-label", rb.title || T("Alternativa {x}", {x: L}));
         inp.checked = s.escolha===id; inp.disabled = locked;
         l.classList.toggle("sel", !locked && s.escolha===id);
         l.classList.toggle("right", locked && id===it.correta);
-        l.classList.toggle("wrong", locked && s.escolha===id && id!==it.correta);
+        l.classList.toggle("wrong", locked && s.escolha===id && id!==it.correta && !anul(it));
         l.querySelector(".cm").hidden = !locked || !gabVis(it) || !l.querySelector(".cm").textContent;
       });
       el.querySelector('[data-act="confirmar"]').disabled = locked || !s.escolha;
@@ -1128,7 +1142,7 @@
     a.querySelector(".ans-b").hidden = oc;
     const t = a.querySelector(".ans-t");
     t.setAttribute("aria-expanded", String(!oc));
-    t.querySelector("[data-tl]").textContent = oc ? "Mostrar" : "Ocultar";
+    t.querySelector("[data-tl]").textContent = oc ? T("Mostrar") : T("Ocultar");
   }
   /* ocultar/mostrar o gabarito; se o cabeçalho do gabarito ficou acima da tela, volta até ele */
   function alternaGab(it, oc){
@@ -1150,8 +1164,8 @@
   const gabAberto = it => { const s = st(it.id); return it.tipo === "objetiva" ? !!s.confirmado : !!s.revelado; };
   /* cor da questão no mapa: sem item avaliado = neutra; tudo certo = verde; tudo errado = vermelha; misto/parcial = amarela */
   function qStatus(q, de = st){
-    const ss = q.itens.map(i=>de(i.id).status).filter(Boolean);
-    if (!ss.length) return "";
+    const todos = q.itens.map(i=>de(i.id).status).filter(Boolean), ss = todos.filter(conta);
+    if (!ss.length) return todos.length ? "anulada" : "";
     if (ss.every(s=>s==="certa")) return ss.length === q.itens.length ? "certa" : "";
     if (ss.every(s=>s==="errada")) return "errada";
     return "parcial";
@@ -1163,38 +1177,40 @@
     const base = emRev ? ITENS.filter(i=>CAD.has(i.id)) : ITENS;
     const tot = base.length;
     const doneV = base.filter(i=>st(i.id).status);
-    const cV = {certa:0,parcial:0,errada:0}; doneV.forEach(i=>cV[st(i.id).status]++);
-    const avV = doneV.reduce((a,i)=>a+i.pontos,0), gV = doneV.reduce((a,i)=>a+i.pontos*FATOR[st(i.id).status],0);
+    const cV = {certa:0,parcial:0,errada:0,anulada:0}; doneV.forEach(i=>cV[st(i.id).status]++);
+    const avalV = doneV.filter(i=>conta(st(i.id).status));
+    const avV = avalV.reduce((a,i)=>a+i.pontos,0), gV = avalV.reduce((a,i)=>a+i.pontos*FATOR[st(i.id).status],0);
     /* resultado da prova: sempre a 1ª tentativa */
     const done = ITENS.filter(i=>s1(i.id).status);
-    const c = {certa:0,parcial:0,errada:0}; done.forEach(i=>c[s1(i.id).status]++);
-    const ptsAval = done.reduce((a,i)=>a+i.pontos,0);
-    const ptsGanhos = done.reduce((a,i)=>a+i.pontos*FATOR[s1(i.id).status],0);
+    const c = {certa:0,parcial:0,errada:0,anulada:0}; done.forEach(i=>c[s1(i.id).status]++);
+    const aval = done.filter(i=>conta(s1(i.id).status));
+    const ptsAval = aval.reduce((a,i)=>a+i.pontos,0);
+    const ptsGanhos = aval.reduce((a,i)=>a+i.pontos*FATOR[s1(i.id).status],0);
     const totPts = ITENS.reduce((a,i)=>a+i.pontos,0);
     const escala = PROVA.notaMax ? PROVA.notaMax/totPts : 1;
-    const pct = (a,b) => b ? (Math.round(a/b*1000)/10).toLocaleString("pt-BR") + "%" : "—";
+    const pct = (a,b) => b ? (Math.round(a/b*1000)/10).toLocaleString(T.locale()) + "%" : "—";
     const fr = (a,b) => `${num(a,0)} / ${num(b,0)}`;
     const frv = (a,b) => `${num(a,0)}<small> / ${num(b,0)}</small>`;
     const ganho = its => its.reduce((a,i)=>a+i.pontos*(FATOR[s1(i.id).status]||0),0);
     const cont = (its,k) => its.filter(i=>s1(i.id).status===k).length;
 
     pintaPager();
-    $("#progTxt").innerHTML = `${doneV.length} de ${tot}<span class="sc-l"> ${emRev ? "itens refeitos" : "itens avaliados"}</span>`;
+    $("#progTxt").innerHTML = `${T("{n} de {t}", {n: doneV.length, t: tot})}<span class="sc-l"> ${emRev ? T("itens refeitos") : T("itens avaliados")}</span>`;
     const trk = $("#track");   /* as três faixas ficam; só a largura muda, para crescer aos poucos */
     if (trk.children.length !== 3) trk.innerHTML = `<i class="t-ok"></i><i class="t-mid"></i><i class="t-bad"></i>`;
     ["certa","parcial","errada"].forEach((k,j)=>{ trk.children[j].style.width = (tot ? cV[k]/tot*100 : 0) + "%"; });
-    $("#score").innerHTML = `<b>${num(gV,0)}</b> / ${num(avV,0)} · ${pct(gV,avV)}<span class="sc-l"> ${emRev ? "na revisão" : "dos avaliados"}</span>`;
+    $("#score").innerHTML = `<b>${num(gV,0)}</b> / ${num(avV,0)} · ${pct(gV,avV)}<span class="sc-l"> ${emRev ? T("na revisão") : T("dos avaliados")}</span>`;
     const nErr = errosLista(true).filter(i=>!s2(i.id).status).length, badge = $("#errN");   /* o que falta refazer */
     badge.textContent = nErr; badge.classList.toggle("has", nErr>0);
 
     /* mapa */
-    const qc = {"":0, certa:0, parcial:0, errada:0};
+    const qc = {"":0, certa:0, parcial:0, errada:0, anulada:0};
     PROVA.questoes.forEach(q=>{
       const inCad = view==="cad" && q.itens.some(i=>CAD.has(i.id));
       const s = qStatus(q); if (!emRev || inCad) qc[s]++;
       mapGrid.querySelector(`[data-sq="${q.id}"]`).className = "sq " + s + (inCad ? " in-cad" : "") + (q.id===ativo ? " cur" : "") + (marcada(q.id) ? " marc" : "");
     });
-    $("#mapLeg").innerHTML = [["","Não respondida"],["certa","Certa"],["parcial","Parcial"],["errada","Errada"],["marc","Marcada"]].map(([k,l])=>`<li><i class="${k}"></i>${l}<b>${k==="marc" ? PROVA.questoes.filter(q=>marcada(q.id)).length : qc[k]}</b></li>`).join("");
+    $("#mapLeg").innerHTML = [["",T("Não respondida")],["certa",ROT.certa],["parcial",ROT.parcial],["errada",ROT.errada],...(qc.anulada ? [["anulada",ROT.anulada]] : []),["marc",T("Marcada")]].map(([k,l])=>`<li><i class="${k}"></i>${l}<b>${k==="marc" ? PROVA.questoes.filter(q=>marcada(q.id)).length : qc[k]}</b></li>`).join("");
 
     /* sumário */
     GRUPOS.forEach(g=>{
@@ -1209,43 +1225,46 @@
       const temas = new Set(L.map(i=>i._q._g)).size;
       const ainda = L.filter(i=>["errada","parcial"].includes(st(i.id).status)).length;
       const refeitos = L.filter(i=>st(i.id).status==="certa").length;
+      const nt = T.n(temas, "tema", "temas");
       $("#cadInfo").textContent = !L.length ? "" : rev === "mar"
-        ? `${L.length} ${L.length===1?"item marcado":"itens marcados"} em ${temas} ${temas===1?"tema":"temas"} · ${refeitos} ${refeitos===1?"certo":"certos"}. A lista fica fixa enquanto você revisa; "Atualizar lista" retira as questões desmarcadas.`
-        : `${L.length} ${L.length===1?"item":"itens"} em ${temas} ${temas===1?"tema":"temas"} · ${refeitos} ${refeitos===1?"refeito certo":"refeitos certos"}, ${ainda} ainda com erro. A lista fica fixa enquanto você refaz; "Atualizar lista" retira os recuperados${rev==="amb" ? " e as desmarcadas" : ""}. Suas respostas da aba Questões ficam guardadas; o balanço está no fim desta aba.`;
+        ? `${T("{a} em {b}", {a: T.n(L.length, "item marcado", "itens marcados"), b: nt})} · ${T.n(refeitos, "certo", "certos")}. ${T('A lista fica fixa enquanto você revisa; "Atualizar lista" retira as questões desmarcadas.')}`
+        : `${T("{a} em {b}", {a: T.n(L.length, "item", "itens"), b: nt})} · ${T.n(refeitos, "refeito certo", "refeitos certos")}, ${T("{n} ainda com erro", {n: ainda})}. `
+          + (rev === "amb" ? T('A lista fica fixa enquanto você refaz; "Atualizar lista" retira os recuperados e as desmarcadas.') : T('A lista fica fixa enquanto você refaz; "Atualizar lista" retira os recuperados.'))
+          + " " + T("Suas respostas da aba Questões ficam guardadas; o balanço está no fim desta aba.");
     }
 
     /* resultado */
     $("#sum").innerHTML = `
-      <div class="stat"><span class="v">${frv(ptsGanhos,totPts)}</span><span class="k">pontos no total · ${pct(ptsGanhos,totPts)}</span></div>
-      <div class="stat"><span class="v">${pct(ptsGanhos,ptsAval)}</span><span class="k">aproveitamento nos avaliados (${fr(ptsGanhos,ptsAval)})</span></div>
-      ${PROVA.notaMax ? `<div class="stat"><span class="v">${frv(ptsGanhos*escala,PROVA.notaMax)}</span><span class="k">nota na escala da prova · ${pct(ptsGanhos,totPts)}</span></div>` : ""}
-      <div class="stat ok"><span class="v">${c.certa}</span><span class="k">certas</span></div>
-      <div class="stat mid"><span class="v">${c.parcial}</span><span class="k">parciais</span></div>
-      <div class="stat bad"><span class="v">${c.errada}</span><span class="k">erradas</span></div>
-      <div class="stat"><span class="v">${tot-done.length}</span><span class="k">não avaliados</span></div>
+      <div class="stat"><span class="v">${frv(ptsGanhos,totPts)}</span><span class="k">${T("pontos no total · {p}", {p: pct(ptsGanhos,totPts)})}</span></div>
+      <div class="stat"><span class="v">${pct(ptsGanhos,ptsAval)}</span><span class="k">${T("aproveitamento nos avaliados ({f})", {f: fr(ptsGanhos,ptsAval)})}</span></div>
+      ${PROVA.notaMax ? `<div class="stat"><span class="v">${frv(ptsGanhos*escala,PROVA.notaMax)}</span><span class="k">${T("nota na escala da prova · {p}", {p: pct(ptsGanhos,totPts)})}</span></div>` : ""}
+      <div class="stat ok"><span class="v">${c.certa}</span><span class="k">${T("certas")}</span></div>
+      <div class="stat mid"><span class="v">${c.parcial}</span><span class="k">${T("parciais")}</span></div>
+      <div class="stat bad"><span class="v">${c.errada}</span><span class="k">${T("erradas")}</span></div>
+      <div class="stat"><span class="v">${tot-done.length}</span><span class="k">${T("não avaliados")}</span></div>
       ${(()=>{ const n = PROVA.questoes.filter(q=>marcada(q.id)).length;   /* marca-se o que se acertou e se quer rever: contar acertos aqui não diz nada */
-        return n ? `<div class="stat"><span class="v">${n}</span><span class="k">${n===1?"marcada":"marcadas"}</span></div>` : ""; })()}
-      ${crTotal() >= 1 ? `<div class="stat"><span class="v">${fmtT(crTotal())}</span><span class="k">tempo no cronômetro · média de ${fmtT(crTotal()/PROVA.questoes.length)} por questão</span></div>` : ""}`;
+        return n ? `<div class="stat"><span class="v">${n}</span><span class="k">${n===1?T("marcada"):T("marcadas")}</span></div>` : ""; })()}
+      ${crTotal() >= 1 ? `<div class="stat"><span class="v">${fmtT(crTotal())}</span><span class="k">${T("tempo no cronômetro · média de {m} por questão", {m: fmtT(crTotal()/PROVA.questoes.length)})}</span></div>` : ""}`;
     const comT = crTotal() >= 1, tQ = qs => fmtT(qs.reduce((a,q)=>a+crDe(q.id),0));
-    $("#byt").innerHTML = `<thead><tr><th>Tema</th><th class="num">Itens</th><th class="num">Certas</th><th class="num">Parciais</th><th class="num">Erradas</th><th class="num">Pontos</th><th class="num">%</th>${comT?`<th class="num">Tempo</th>`:""}</tr></thead><tbody>` +
+    $("#byt").innerHTML = `<thead><tr><th>${T("Tema|bloco")}</th><th class="num">${T("Itens")}</th><th class="num">${T("Certas")}</th><th class="num">${T("Parciais")}</th><th class="num">${T("Erradas")}</th><th class="num">${T("Pontos")}</th><th class="num">%</th>${comT?`<th class="num">${T("Tempo")}</th>`:""}</tr></thead><tbody>` +
       GRUPOS.map(g=>{ const v=g.itens.reduce((a,i)=>a+i.pontos,0), gg=ganho(g.itens);
         return `<tr><td>${g.nome}</td><td class="num">${g.itens.length}</td><td class="num">${cont(g.itens,"certa")}</td><td class="num">${cont(g.itens,"parcial")}</td><td class="num">${cont(g.itens,"errada")}</td><td class="num">${fr(gg,v)}</td><td class="num">${pct(gg,v)}</td>${comT?`<td class="num">${tQ(g.qs)}</td>`:""}</tr>`; }).join("") + `</tbody>`;
     const difs = Object.keys(DIF).filter(d=>ITENS.some(i=>i.dificuldade===d));
-    $("#byd").innerHTML = difs.length ? `<thead><tr><th>Dificuldade</th><th class="num">Itens</th><th class="num">Certas</th><th class="num">Parciais</th><th class="num">Erradas</th><th class="num">Pontos</th><th class="num">%</th></tr></thead><tbody>` +
+    $("#byd").innerHTML = difs.length ? `<thead><tr><th>${T("Dificuldade")}</th><th class="num">${T("Itens")}</th><th class="num">${T("Certas")}</th><th class="num">${T("Parciais")}</th><th class="num">${T("Erradas")}</th><th class="num">${T("Pontos")}</th><th class="num">%</th></tr></thead><tbody>` +
       difs.map(d=>{ const its=ITENS.filter(i=>i.dificuldade===d), v=its.reduce((a,i)=>a+i.pontos,0), gg=ganho(its);
         return `<tr><td>${DIF[d]}</td><td class="num">${its.length}</td><td class="num">${cont(its,"certa")}</td><td class="num">${cont(its,"parcial")}</td><td class="num">${cont(its,"errada")}</td><td class="num">${fr(gg,v)}</td><td class="num">${pct(gg,v)}</td></tr>`; }).join("") + `</tbody>` : "";
     /* por banca: só aparece quando alguma questão diz de onde veio; ordem = mais itens feitos primeiro */
     const bancas = new Map();
     if (PROVA.questoes.some(q=>q.banca)) PROVA.questoes.forEach(q=>{ const b = q.banca || "Sem banca"; bancas.set(b, (bancas.get(b)||[]).concat(q.itens)); });
     $("#bybW").hidden = !bancas.size;
-    $("#byb").innerHTML = !bancas.size ? "" : `<thead><tr><th>Banca</th><th class="num">Itens</th><th class="num">Feitos</th><th class="num">Certas</th><th class="num">Erradas</th><th class="num">%</th></tr></thead><tbody>` +
+    $("#byb").innerHTML = !bancas.size ? "" : `<thead><tr><th>${T("Banca")}</th><th class="num">${T("Itens")}</th><th class="num">${T("Feitos")}</th><th class="num">${T("Certas")}</th><th class="num">${T("Erradas")}</th><th class="num">%</th></tr></thead><tbody>` +
       [...bancas].map(([b,its])=>({b, its, feitos: its.filter(i=>s1(i.id).status).length}))
         .sort((x,y)=> (x.b==="Sem banca")-(y.b==="Sem banca") || y.feitos-x.feitos || y.its.length-x.its.length || x.b.localeCompare(y.b))
         .map(({b,its,feitos})=>{ const v=its.reduce((a,i)=>a+i.pontos,0), gg=ganho(its);
-          return `<tr><td>${esc(b)}</td><td class="num">${its.length}</td><td class="num">${feitos}</td><td class="num">${cont(its,"certa")}</td><td class="num">${cont(its,"errada")}</td><td class="num">${feitos?pct(gg,v):"—"}</td></tr>`; }).join("") + `</tbody>`;
-    $("#byq").innerHTML = `<thead><tr><th>Questão</th><th>Tema</th><th class="num">Pontos</th><th class="num">%</th>${comT?`<th class="num">Tempo</th>`:""}</tr></thead><tbody>` +
+          return `<tr><td>${esc(b === "Sem banca" ? T("Sem banca") : b)}</td><td class="num">${its.length}</td><td class="num">${feitos}</td><td class="num">${cont(its,"certa")}</td><td class="num">${cont(its,"errada")}</td><td class="num">${feitos?pct(gg,v):"—"}</td></tr>`; }).join("") + `</tbody>`;
+    $("#byq").innerHTML = `<thead><tr><th>${T("Questão")}</th><th>${T("Tema|bloco")}</th><th class="num">${T("Pontos")}</th><th class="num">%</th>${comT?`<th class="num">${T("Tempo")}</th>`:""}</tr></thead><tbody>` +
       LISTA.map(q=>{ const v=q.itens.reduce((a,i)=>a+i.pontos,0), gg=ganho(q.itens);
-        return `<tr><td>Q${numDe(q)}</td><td>${q.tema}</td><td class="num">${fr(gg,v)}</td><td class="num">${pct(gg,v)}</td>${comT?`<td class="num">${tQ([q])}</td>`:""}</tr>`; }).join("") + `</tbody>`;
+        return `<tr><td>${T("Q{n}", {n: numDe(q)})}</td><td>${q.tema}</td><td class="num">${fr(gg,v)}</td><td class="num">${pct(gg,v)}</td>${comT?`<td class="num">${tQ([q])}</td>`:""}</tr>`; }).join("") + `</tbody>`;
     if (emRev) resultadoRevisao(pct); else pintaHist(pct);
   }
 
@@ -1258,43 +1277,43 @@
   const gravaHist = () => { try { localStorage.setItem(HIST_KEY, JSON.stringify(HIST)); } catch(_){} };
   function resumoAtual(){
     const its = {}, tema = {};
-    let pts = 0, tot = 0, n = {certa:0, parcial:0, errada:0};
-    ITENS.forEach(i=>{ const st1 = s1(i.id).status; tot += i.pontos; if (st1){ its[i.id] = st1; n[st1]++; pts += i.pontos*FATOR[st1]; } });
+    let pts = 0, tot = 0, n = {certa:0, parcial:0, errada:0, anulada:0};
+    ITENS.forEach(i=>{ const st1 = s1(i.id).status; if (!anul(i)) tot += i.pontos; if (st1){ its[i.id] = st1; n[st1]++; pts += i.pontos*FATOR[st1]; } });
     GRUPOS.forEach(g=>{ const v = g.itens.reduce((a,i)=>a+i.pontos,0), gg = g.itens.reduce((a,i)=>a+i.pontos*(FATOR[s1(i.id).status]||0),0); if (v && g.itens.some(i=>s1(i.id).status)) tema[g.nome] = gg/v; });
     return {data: Date.now(), pts, tot, n, aval: n.certa + n.parcial + n.errada, tempo: Math.round(crTotal()), tema, its};
   }
-  const dataCurta = t => new Date(t).toLocaleDateString("pt-BR", {day:"2-digit", month:"2-digit", year:"numeric"});
+  const dataCurta = t => new Date(t).toLocaleDateString(T.locale(), {day:"2-digit", month:"2-digit", year:"numeric"});
   function pintaHist(pct){
     const box = $("#hist"); box.hidden = !HIST.length; if (!HIST.length) return;
     const L = HIST.concat([Object.assign(resumoAtual(), {atual:true})]);
-    const nome = (t,i) => t.atual ? "Atual" : `${i+1}ª`;
-    $("#histT").innerHTML = `<thead><tr><th>Tentativa</th><th>Data</th><th class="num">Pontos</th><th class="num">%</th><th class="num">Certas</th><th class="num">Parciais</th><th class="num">Erradas</th><th class="num">Avaliados</th><th class="num">Tempo</th></tr></thead><tbody>` +
-      L.map((t,i)=>`<tr${t.atual ? ' class="atual"' : ""}><td>${nome(t,i)}</td><td>${t.atual ? "agora" : dataCurta(t.data)}</td><td class="num">${num(t.pts,0)} / ${num(t.tot,0)}</td><td class="num">${pct(t.pts,t.tot)}</td><td class="num">${t.n.certa}</td><td class="num">${t.n.parcial}</td><td class="num">${t.n.errada}</td><td class="num">${t.aval} / ${ITENS.length}</td><td class="num">${t.tempo >= 1 ? fmtT(t.tempo) : "—"}</td></tr>`).join("") + `</tbody>`;
-    $("#histTema").innerHTML = `<thead><tr><th>Tema</th>${L.map((t,i)=>`<th class="num">${nome(t,i)}</th>`).join("")}</tr></thead><tbody>` +
+    const nome = (t,i) => t.atual ? T("Atual") : T("{n}ª", {n: i+1});
+    $("#histT").innerHTML = `<thead><tr><th>${T("Tentativa")}</th><th>${T("Data")}</th><th class="num">${T("Pontos")}</th><th class="num">%</th><th class="num">${T("Certas")}</th><th class="num">${T("Parciais")}</th><th class="num">${T("Erradas")}</th><th class="num">${T("Avaliados")}</th><th class="num">${T("Tempo")}</th></tr></thead><tbody>` +
+      L.map((t,i)=>`<tr${t.atual ? ' class="atual"' : ""}><td>${nome(t,i)}</td><td>${t.atual ? T("agora") : dataCurta(t.data)}</td><td class="num">${num(t.pts,0)} / ${num(t.tot,0)}</td><td class="num">${pct(t.pts,t.tot)}</td><td class="num">${t.n.certa}</td><td class="num">${t.n.parcial}</td><td class="num">${t.n.errada}</td><td class="num">${t.aval} / ${ITENS.length}</td><td class="num">${t.tempo >= 1 ? fmtT(t.tempo) : "—"}</td></tr>`).join("") + `</tbody>`;
+    $("#histTema").innerHTML = `<thead><tr><th>${T("Tema|bloco")}</th>${L.map((t,i)=>`<th class="num">${nome(t,i)}</th>`).join("")}</tr></thead><tbody>` +
       GRUPOS.map(g=>`<tr><td>${g.nome}</td>${L.map(t=>`<td class="num">${g.nome in (t.tema||{}) ? pct(t.tema[g.nome],1) : "—"}</td>`).join("")}</tr>`).join("") + `</tbody>`;
     const SIM = {certa:"✓", parcial:"½", errada:"✗"};
-    $("#histQ").innerHTML = `<thead><tr><th>Questão</th><th>Tema</th>${L.map((t,i)=>`<th class="num">${nome(t,i)}</th>`).join("")}</tr></thead><tbody>` +
-      LISTA.flatMap(q=>q.itens).map(i=>`<tr><td>${rotQ(i)}</td><td>${strip(i._q.tema)}</td>${L.map(t=>{ const x = (t.its||{})[i.id]; return `<td class="num"><span class="hq ${x || "nada"}" title="${x ? ROT[x] : "Sem resposta"}">${x ? SIM[x] : "·"}</span></td>`; }).join("")}</tr>`).join("") + `</tbody>`;
+    $("#histQ").innerHTML = `<thead><tr><th>${T("Questão")}</th><th>${T("Tema|bloco")}</th>${L.map((t,i)=>`<th class="num">${nome(t,i)}</th>`).join("")}</tr></thead><tbody>` +
+      LISTA.flatMap(q=>q.itens).map(i=>`<tr><td>${rotQ(i)}</td><td>${strip(i._q.tema)}</td>${L.map(t=>{ const x = (t.its||{})[i.id]; return `<td class="num"><span class="hq ${x || "nada"}" title="${x ? ROT[x] : T("Sem resposta")}">${x ? SIM[x] : "·"}</span></td>`; }).join("")}</tr>`).join("") + `</tbody>`;
   }
-  const tentZone = $("#tentZone"), tentBtn = `<button class="btn" id="novaTent" type="button">Nova tentativa</button>`;
+  const tentZone = $("#tentZone"), tentBtn = `<button class="btn" id="novaTent" type="button">${T("Nova tentativa")}</button>`;
   tentZone.addEventListener("click", e=>{
     const id = e.target.id;
     if (id === "novaTent"){
-      if (!ITENS.some(i=>s1(i.id).status)) return toast("Responda alguma questão antes de começar outra tentativa.");
-      tentZone.innerHTML = `<span class="confirm">Guardar esta tentativa e recomeçar do zero? <button class="btn primary" id="tentSim" type="button">Guardar e recomeçar</button><button class="btn ghost" id="tentNao" type="button">Cancelar</button></span>`;
+      if (!ITENS.some(i=>s1(i.id).status)) return toast(T("Responda alguma questão antes de começar outra tentativa."));
+      tentZone.innerHTML = `<span class="confirm">${T("Guardar esta tentativa e recomeçar do zero?")} <button class="btn primary" id="tentSim" type="button">${T("Guardar e recomeçar")}</button><button class="btn ghost" id="tentNao" type="button">${T("Cancelar")}</button></span>`;
     } else if (id === "tentSim"){
       HIST.push(resumoAtual()); gravaHist();
       S = {}; R = {}; ALTS_REV = {}; gravaAltRev(); save(); crZera(); pintaMarcas();
       tentZone.innerHTML = tentBtn; refresh();
       if (UM) mostraPg(paginas()[0]); else window.scrollTo({top:topOfContent(), behavior:"instant"});
-      toast(`Tentativa ${HIST.length} guardada. Boa sorte na próxima!`);
+      toast(T("Tentativa {n} guardada. Boa sorte na próxima!", {n: HIST.length}));
     } else if (id === "tentNao"){ tentZone.innerHTML = tentBtn; }
   });
-  const histZone = $("#histZone"), histBtn = `<button class="btn ghost" id="histDel" type="button">Apagar histórico</button>`;
+  const histZone = $("#histZone"), histBtn = `<button class="btn ghost" id="histDel" type="button">${T("Apagar histórico")}</button>`;
   histZone.addEventListener("click", e=>{
     const id = e.target.id;
-    if (id === "histDel") histZone.innerHTML = `<span class="confirm">Apagar as tentativas guardadas? <button class="btn" id="histSim" type="button">Apagar</button><button class="btn ghost" id="histNao" type="button">Cancelar</button></span>`;
-    else if (id === "histSim"){ HIST = []; gravaHist(); histZone.innerHTML = histBtn; refresh(); toast("Histórico apagado"); }
+    if (id === "histDel") histZone.innerHTML = `<span class="confirm">${T("Apagar as tentativas guardadas?")} <button class="btn" id="histSim" type="button">${T("Apagar")}</button><button class="btn ghost" id="histNao" type="button">${T("Cancelar")}</button></span>`;
+    else if (id === "histSim"){ HIST = []; gravaHist(); histZone.innerHTML = histBtn; refresh(); toast(T("Histórico apagado")); }
     else if (id === "histNao") histZone.innerHTML = histBtn;
   });
 
@@ -1303,10 +1322,10 @@
   const ERR = s => s === "errada" || s === "parcial";
   function situacao(i){
     const a = s1(i.id).status, b = s2(i.id).status;
-    if (!b) return ["pend", "Não refeito"];
-    if (b === "certa") return ERR(a) ? ["rec", "Recuperada"] : ["conf", "Acertou de novo"];
-    if (b === "parcial") return ["mid", ERR(a) ? "Parcial na revisão" : "Caiu para parcial"];
-    return ERR(a) ? ["man", "Manteve o erro"] : ["nova", "Errou na revisão"];
+    if (!b) return ["pend", T("Não refeito")];
+    if (b === "certa") return ERR(a) ? ["rec", T("Recuperada")] : ["conf", T("Acertou de novo")];
+    if (b === "parcial") return ["mid", ERR(a) ? T("Parcial na revisão") : T("Caiu para parcial")];
+    return ERR(a) ? ["man", T("Manteve o erro")] : ["nova", T("Errou na revisão")];
   }
   function resultadoRevisao(pct){
     const U = errosLista(false), box = $("#resRev");
@@ -1317,31 +1336,31 @@
     const rec = n("rec"), man = n("man"), mid = n("mid"), conf = n("conf"), nova = n("nova"), pend = n("pend");
     const stat = (cls, v, k) => `<div class="stat${cls ? " " + cls : ""}"><span class="v">${v}</span><span class="k">${k}</span></div>`;
     $("#sumRev").innerHTML =
-      stat("", `${feitos.length}<small> / ${U.length}</small>`, "itens refeitos") +
-      (erros1.length ? stat("ok", rec, `recuperadas · ${pct(rec, erros1.length)} dos ${erros1.length} erros da 1ª vez`) : "") +
-      (erros1.length ? stat("bad", man, "mantiveram o erro") : "") +
-      (mid ? stat("mid", mid, "parciais na revisão") : "") +
-      (conf || nova ? stat("", conf, `certas da 1ª vez que você acertou de novo${nova ? ` · ${nova} ${nova===1?"errada":"erradas"} na revisão` : ""}`) : "") +
-      (pend ? stat("", pend, "ainda não refeitos") : "");
+      stat("", `${feitos.length}<small> / ${U.length}</small>`, T("itens refeitos")) +
+      (erros1.length ? stat("ok", rec, T("recuperadas · {p} dos {n} erros da 1ª vez", {p: pct(rec, erros1.length), n: erros1.length})) : "") +
+      (erros1.length ? stat("bad", man, T("mantiveram o erro")) : "") +
+      (mid ? stat("mid", mid, T("parciais na revisão")) : "") +
+      (conf || nova ? stat("", conf, T("certas da 1ª vez que você acertou de novo") + (nova ? " · " + T.n(nova, "errada na revisão", "erradas na revisão") : "")) : "") +
+      (pend ? stat("", pend, T("ainda não refeitos")) : "");
     const temas = GRUPOS.filter(g=>U.some(i=>i._q._g === g));
-    $("#bytRev").innerHTML = `<thead><tr><th>Tema</th><th class="num">Itens</th><th class="num">Refeitos</th><th class="num">Recuperadas</th><th class="num">Com erro</th><th class="num">Acerto na revisão</th></tr></thead><tbody>` +
+    $("#bytRev").innerHTML = `<thead><tr><th>${T("Tema|bloco")}</th><th class="num">${T("Itens")}</th><th class="num">${T("Refeitos")}</th><th class="num">${T("Recuperadas")}</th><th class="num">${T("Com erro")}</th><th class="num">${T("Acerto na revisão")}</th></tr></thead><tbody>` +
       temas.map(g=>{ const its = U.filter(i=>i._q._g === g), f = its.filter(i=>s2(i.id).status), ok = f.filter(i=>s2(i.id).status === "certa").length;
         return `<tr><td>${g.nome}</td><td class="num">${its.length}</td><td class="num">${f.length}</td><td class="num">${its.filter(i=>sit.get(i.id)[0]==="rec").length}</td><td class="num">${f.filter(i=>s2(i.id).status !== "certa").length}</td><td class="num">${pct(ok, f.length)}</td></tr>`; }).join("") + `</tbody>`;
     const ordemTela = it => LISTA.indexOf(it._q);
-    $("#byqRev").innerHTML = `<thead><tr><th>Questão</th><th>Tema</th><th>1ª vez</th><th>Revisão</th><th>Situação</th></tr></thead><tbody>` +
+    $("#byqRev").innerHTML = `<thead><tr><th>${T("Questão")}</th><th>${T("Tema|bloco")}</th><th>${T("1ª vez")}</th><th>${T("Revisão")}</th><th>${T("Situação")}</th></tr></thead><tbody>` +
       U.slice().sort((a,b)=>ordemTela(a) - ordemTela(b)).map(i=>{ const a = s1(i.id).status, b = s2(i.id).status, [k, t] = sit.get(i.id);
-        return `<tr><td><button class="map-link" type="button" data-go="${i._q.id}">${rotQ(i)}</button>${marcada(i._q.id) ? ' <span class="muted">· marcada</span>' : ""}</td><td>${strip(i._q.tema)}</td><td>${a ? ROT[a] : "—"}</td><td>${b ? ROT[b] : "—"}</td><td><span class="sit ${k}">${t}</span></td></tr>`; }).join("") + `</tbody>`;
+        return `<tr><td><button class="map-link" type="button" data-go="${i._q.id}">${rotQ(i)}</button>${marcada(i._q.id) ? ` <span class="muted">· ${T("marcada")}</span>` : ""}</td><td>${strip(i._q.tema)}</td><td>${a ? ROT[a] : "—"}</td><td>${b ? ROT[b] : "—"}</td><td><span class="sit ${k}">${t}</span></td></tr>`; }).join("") + `</tbody>`;
   }
 
-  const rotQ = i => i._q.itens.length>1 ? `Q${numDe(i._q)} · ${i.rotulo}` : `Q${numDe(i._q)}`;
+  const rotQ = i => i._q.itens.length>1 ? `${T("Q{n}", {n: numDe(i._q)})} · ${i.rotulo}` : T("Q{n}", {n: numDe(i._q)});
   function textoCaderno(){
     const L = errosLista(false);
-    if (!L.length) return "Revisão vazia.";
-    let t = `REVISÃO (${REVS[rev].toLowerCase()}) — ${PROVA.titulo}\n${(PROVA.disciplina && PROVA.disciplina.nome) || ""}\n`;
+    if (!L.length) return T("Revisão vazia.");
+    let t = `${T("Revisão").toUpperCase()} (${REVS[rev].toLowerCase()}) — ${PROVA.titulo}\n${(PROVA.disciplina && PROVA.disciplina.nome) || ""}\n`;
     GRUPOS.forEach(g=>{
       const its = L.filter(i=>i._q._g===g); if (!its.length) return;
       t += `\n## ${g.nome}\n`;
-      its.forEach(i=>{ const a = s1(i.id).status, b = s2(i.id).status; t += `• ${rotQ(i)} [1ª vez: ${a ? ROT[a] : "sem resposta"}${b ? ` · revisão: ${ROT[b]}` : ""}${marcada(i._q.id) ? " · marcada" : ""}]\n  Tema: ${i._q.tema} › ${i.tema}\n  Ideia: ${i.ideia}\n  Enunciado: ${strip(i.enunciado)}\n\n`; });
+      its.forEach(i=>{ const a = s1(i.id).status, b = s2(i.id).status; t += `• ${rotQ(i)} [${T("1ª vez")}: ${a ? ROT[a] : T("sem resposta")}${b ? ` · ${T("revisão")}: ${ROT[b]}` : ""}${marcada(i._q.id) ? " · " + T("marcada") : ""}]\n  ${T("Tema|bloco")}: ${i._q.tema} › ${i.tema}\n  ${T("Ideia")}: ${i.ideia}\n  ${T("Enunciado")}: ${strip(i.enunciado)}\n\n`; });
     });
     return t.trim();
   }
@@ -1375,7 +1394,7 @@
     const act = b.dataset.act;
     if (act==="ocultar"){ alternaGab(it); return; }
     if (act==="revelar"){ s.revelado = true; }
-    else if (act==="naosei"){ s.revelado = true; s.status = "errada"; if(!(s.texto||"").trim()) s.texto = "(sem resposta)"; }
+    else if (act==="naosei"){ s.revelado = true; s.status = "errada"; if(!(s.texto||"").trim()) s.texto = T("(sem resposta)"); }
     else if (act==="confirmar" && s.escolha){ s.confirmado = true; s.status = s.escolha===it.correta ? "certa" : "errada"; }
     else if (b.dataset.risca && !s.confirmado){
       const a = b.dataset.risca, r = (s.riscadas ||= {});
@@ -1385,11 +1404,12 @@
     else if (act==="refazer"){ redo(it.id); }
     else if (b.dataset.v){ s.status = b.dataset.v; }
     else return;
+    if (anul(it) && s.status) s.status = "anulada";
     save(); refresh();
     if (act==="refazer"){ const ta = el.querySelector("textarea"); if (ta) ta.focus(); }
     if (act==="confirmar"){
       if (s.status === "certa") anima(el.querySelector(".alt.right"), "pula");
-      else anima(el.querySelector(".alt.wrong"), "treme");
+      else if (s.status === "errada") anima(el.querySelector(".alt.wrong"), "treme");
       anima(el.querySelector(".ans"), "entra");
     }
     if (act==="revelar" || act==="naosei") anima(el.querySelector("[data-post]"), "entra");
@@ -1404,12 +1424,12 @@
   $("#cadUpd").addEventListener("click", ()=>{
     const fora = (R.__fora ||= {});
     ITENS.forEach(i=>{ if (s2(i.id).status === "certa" && ["errada","parcial"].includes(s1(i.id).status)) fora[i.id] = 1; });
-    save(); buildCad(); refresh(); window.scrollTo({top:topOfContent(), behavior:"instant"}); toast("Lista atualizada"); });
+    save(); buildCad(); refresh(); window.scrollTo({top:topOfContent(), behavior:"instant"}); toast(T("Lista atualizada")); });
   /* Refazer todos apaga as respostas da revisão da lista: pede confirmação, como os outros botões que apagam */
-  const redoZone = $("#redoZone"), redoBtn = `<button class="btn" id="redoAll" type="button">Refazer todos</button>`;
+  const redoZone = $("#redoZone"), redoBtn = `<button class="btn" id="redoAll" type="button">${T("Refazer todos")}</button>`;
   redoZone.addEventListener("click", e=>{
     const id = e.target.id;
-    if (id === "redoAll"){ redoZone.innerHTML = `<span class="confirm">Apagar o que refez aqui? <button class="btn" id="redoSim" type="button">Refazer</button><button class="btn ghost" id="redoNao" type="button">Cancelar</button></span>`; return; }
+    if (id === "redoAll"){ redoZone.innerHTML = `<span class="confirm">${T("Apagar o que refez aqui?")} <button class="btn" id="redoSim" type="button">${T("Refazer")}</button><button class="btn ghost" id="redoNao" type="button">${T("Cancelar")}</button></span>`; return; }
     if (id === "redoNao"){ redoZone.innerHTML = redoBtn; return; }
     if (id !== "redoSim") return;
     redoZone.innerHTML = redoBtn;
@@ -1418,20 +1438,20 @@
   });
   $("#copyCad").addEventListener("click", ()=>{
     const t = textoCaderno();
-    try { navigator.clipboard.writeText(t).then(()=>toast("Caderno copiado"), ()=>fallback(t)); } catch(_) { fallback(t); }
+    try { navigator.clipboard.writeText(t).then(()=>toast(T("Caderno copiado")), ()=>fallback(t)); } catch(_) { fallback(t); }
   });
-  function fallback(t){ const ta=document.createElement("textarea"); ta.value=t; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select(); let ok=false; try{ok=document.execCommand("copy");}catch(_){} ta.remove(); toast(ok?"Caderno copiado":"Não foi possível copiar. Selecione o texto manualmente."); }
+  function fallback(t){ const ta=document.createElement("textarea"); ta.value=t; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select(); let ok=false; try{ok=document.execCommand("copy");}catch(_){} ta.remove(); toast(ok?T("Caderno copiado"):T("Não foi possível copiar. Selecione o texto manualmente.")); }
   function toast(m){ const d=document.createElement("div"); d.className="toast"; d.textContent=m; document.body.appendChild(d); setTimeout(()=>d.remove(),2200); }
 
   const zone = $("#resetZone");
-  const resetBtn = `<button class="btn ghost" id="resetAll" type="button">Apagar todas as respostas</button>`;
+  const resetBtn = `<button class="btn ghost" id="resetAll" type="button">${T("Apagar todas as respostas")}</button>`;
   zone.addEventListener("click", e=>{
-    if (e.target.id==="resetAll"){ zone.innerHTML = `<span class="confirm">Apagar as respostas da tentativa atual? <button class="btn" id="resetYes" type="button">Apagar</button><button class="btn ghost" id="resetNo" type="button">Cancelar</button></span>`; }
+    if (e.target.id==="resetAll"){ zone.innerHTML = `<span class="confirm">${T("Apagar as respostas da tentativa atual?")} <button class="btn" id="resetYes" type="button">${T("Apagar")}</button><button class="btn ghost" id="resetNo" type="button">${T("Cancelar")}</button></span>`; }
     else if (e.target.id==="resetYes"){
       S={}; R={}; ALTS_REV={}; gravaAltRev(); save(); crZera(); pintaMarcas();
       try { localStorage.removeItem(SEQ_KEY); localStorage.removeItem(ALT_KEY); } catch(_){}
       SEQ = SEQ_BASE; ALTS = null; aplicarOrdem(ordem);   /* volta ao sorteio inicial e às alternativas na ordem padrão */
-      refresh(); zone.innerHTML = resetBtn; toast("Respostas apagadas"); window.scrollTo(0,0);
+      refresh(); zone.innerHTML = resetBtn; toast(T("Respostas apagadas")); window.scrollTo(0,0);
     }
     else if (e.target.id==="resetNo"){ zone.innerHTML = resetBtn; }
   });
@@ -1470,20 +1490,20 @@
     if (alvo.closest && alvo.closest("input,textarea,select,[contenteditable]")) return;
     const k = e.key;
     if (k === "ArrowRight" || k === "ArrowLeft"){ e.preventDefault(); vaiQuestao(k === "ArrowRight" ? 1 : -1); return; }
-    if (k === "t" || k === "T"){ crAlterna(); toast(CR.ini ? "Cronômetro rodando" : "Cronômetro pausado"); return; }
+    if (k === "t" || k === "T"){ crAlterna(); toast(CR.ini ? T("Cronômetro rodando") : T("Cronômetro pausado")); return; }
     if ((k === "g" || k === "G") && ativo){
       const q = PROVA.questoes.find(x=>x.id === ativo), abertos = q ? q.itens.filter(gabAberto) : [];
       if (!abertos.length) return;
       const oc = abertos.some(gabVis);
       abertos.forEach(i=>alternaGab(i, oc));
-      toast(oc ? "Gabarito oculto" : "Gabarito visível"); return;
+      toast(oc ? T("Gabarito oculto") : T("Gabarito visível")); return;
     }
-    if ((k === "m" || k === "M") && ativo){ marcar(ativo, !marcada(ativo)); toast(marcada(ativo) ? "Questão marcada para revisar" : "Marcação removida"); return; }
+    if ((k === "m" || k === "M") && ativo){ marcar(ativo, !marcada(ativo)); toast(marcada(ativo) ? T("Questão marcada para revisar") : T("Marcação removida")); return; }
     const it = itemAtual(); if (!it) return;
     const s = st(it.id);
     if (k === "Enter"){
       if (alvo.closest && alvo.closest("button,a,summary,label")) return;
-      if (s.escolha && !s.confirmado){ e.preventDefault(); s.confirmado = true; s.status = s.escolha === it.correta ? "certa" : "errada"; save(); refresh(); }
+      if (s.escolha && !s.confirmado){ e.preventDefault(); s.confirmado = true; s.status = anul(it) ? "anulada" : s.escolha === it.correta ? "certa" : "errada"; save(); refresh(); }
       return;
     }
     if (!/^[a-j]$/i.test(k) || s.confirmado) return;
@@ -1504,55 +1524,56 @@
   const TUT_KEY = "qi:tutorial";
   const tut = $("#tut"), spot = $("#tut-spot"), bal = $("#tut-bal"), tutBtn = $("#tutBtn");
   tutBtn.innerHTML = svg(IC.ajuda);
-  tutBtn.dataset.tip = "Como usar";
-  tutBtn.setAttribute("aria-label", "Como usar esta página (tutorial)");
+  tutBtn.dataset.tip = T("Como usar");
+  tutBtn.setAttribute("aria-label", T("Como usar esta página (tutorial)"));
   const ii = k => `<span class="ico-i">${svg(IC[k])}</span>`;
   const TEM_OBJ = OBJ.length > 0, TEM_DISC = ITENS.some(i=>i.tipo !== "objetiva");
   const TUT = [
-    {t:"Como usar", x:`<p>Um passeio rápido pelas funções da página, com questões de exemplo. Leva menos de um minuto.</p><p class="muted">O que você fizer nos exemplos não entra no seu progresso.</p>`},
-    {t:"Questão objetiva", demo:"obj", x:`<p>O <b>✕</b> ao lado de cada alternativa risca as que você já descartou (toque de novo para desfazer). Depois marque a sua e confirme: a certa fica verde. Para ver a resolução comentada e o comentário de cada alternativa, toque em <b>Mostrar</b>; <b>Ocultar</b> recolhe de novo.</p>`},
-    {t:"Questão discursiva", demo:"disc", x:`<p>Escreva a resposta e abra a <b>resposta sugerida</b>. Confira os pontos-chave e classifique a sua: <b>Certa</b> vale 100%, <b>Parcial</b> 50% e <b>Errada</b> 0.</p>`},
-    {sel:"#nav", selM:".mrow", t:"Questões por tema",
-      x:`<p>O sumário separa as questões por tema. As bolinhas mostram cada item: verde certo, amarelo parcial, vermelho errado.</p>`,
+    {t:T("Como usar"), x:`<p>${T("Um passeio rápido pelas funções da página, com questões de exemplo. Leva menos de um minuto.")}</p><p class="muted">${T("O que você fizer nos exemplos não entra no seu progresso.")}</p>`},
+    {t:T("Questão objetiva"), demo:"obj", x:`<p>${T("O <b>✕</b> ao lado de cada alternativa risca as que você já descartou (toque de novo para desfazer). Depois marque a sua e confirme: a certa fica verde. Para ver a resolução comentada e o comentário de cada alternativa, toque em <b>Mostrar</b>; <b>Ocultar</b> recolhe de novo.")}</p>`},
+    {t:T("Questão discursiva"), demo:"disc", x:`<p>${T("Escreva a resposta e abra a <b>resposta sugerida</b>. Confira os pontos-chave e classifique a sua: <b>Certa</b> vale 100%, <b>Parcial</b> 50% e <b>Errada</b> 0.")}</p>`},
+    {sel:"#nav", selM:".mrow", t:T("Questões por tema"),
+      x:`<p>${T("O sumário separa as questões por tema. As bolinhas mostram cada item: verde certo, amarelo parcial, vermelho errado.")}</p>`,
       xM: GRUPOS.length > 1
-        ? `<p>Cada ícone é um tema: toque para ir direto a ele (o tema em que você está mostra o nome). ${ii("lista")} abre o sumário completo e ${ii("mapa")} o mapa das questões.</p>`
-        : `<p>${ii("lista")} abre o sumário das questões e ${ii("mapa")} o mapa, com a cor de cada questão conforme o resultado.</p>`},
-    {sel:"#map", soD:true, pulaSeOculto:true, t:"Mapa das questões", x:`<p>Cada quadrado é uma questão, colorido conforme o resultado. Clique para ir até ela. Embaixo fica o link para o resultado por tema e por dificuldade.</p>`},
-    {sel:"body.um main > section.q.pg .qflag, body:not(.um) section.q .qflag", pulaSeOculto:true, t:"Marcar para revisar", x:`<p>Acertou, mas chutou ou ficou em dúvida? <b>Marque</b> a questão. As erradas já vão sozinhas para a Revisão; a marcação serve para as certas que você quer rever. As marcadas ganham um canto colorido no mapa.</p>`},
-    {sel:"#tabC", t:"Revisão", x:`<p>Junta o que você quer rever, separado por tema: só as <b>erradas</b>, só as <b>marcadas</b> ou <b>as duas</b>, num seletor no alto da aba. Trocar o seletor no meio da revisão mantém o que você já refez. Lá as alternativas vêm embaralhadas, para você lembrar a resposta e não a letra. O que você refaz não apaga suas respostas da aba Questões, e no fim da aba aparece quanto você recuperou.</p>`},
-    {t:"Botões da Revisão", x:`<p><b>Incluir parciais</b>: põe na lista também os itens que ficaram parciais.</p><p><b>Atualizar lista</b>: tira as que você já recuperou e as que desmarcou. Sem ele, a lista fica como está, mesmo se você recarregar a página ou abrir em outro aparelho.</p><p><b>Refazer todos</b>: apaga o que você refez na Revisão, para começar a revisão de novo. Pede confirmação; a aba Questões não muda.</p><p><b>Copiar como texto</b>: copia a lista (tema, ideia e enunciado de cada item) para colar nas suas anotações.</p>`},
-    {sel:"#score", pulaSeOculto:true, t:"Progresso e acertos", x:`<p>A barra mostra quantos itens você já avaliou e, ao lado, a pontuação e a porcentagem de acerto. O resultado completo fica no fim da página.</p>`},
-    {sel:"#prefs", selM:"#prefBtn", t:"Ajustes", xM:`<p>${ii("ajustes")} abre os ajustes:</p>`, x:"",
-      fim:`<p>${ii("aleatoria")} <b>Ordem</b>: por tema, aleatória (como simulado)${TEM_ORIGINAL ? " ou a da prova" : ""}.<br>${ii("auto")} <b>Tela</b>: celular ou computador.<br>${ii("uma")} <b>Navegação</b>: uma questão por vez, com os botões Anterior e Próxima; <b>deslizar</b>, uma por vez passando com o dedo para o lado (no celular, sem os botões); ou todas em rolagem.<br>${ii("temaAuto")} <b>Tema</b>: claro ou escuro.<br>${ii("paleta")} <b>Paleta</b> de cores.<br>${ii("crono")} <b>Cronômetro</b>: o tempo de cada questão vai para o resultado.<br>${ii("olho")} <b>Relógio</b>: mostra ou esconde o tempo na barra.</p><p>Ficam na barra, que acompanha a rolagem, e as escolhas ficam salvas neste navegador.</p>`},
-    {soD:true, t:"Atalhos de teclado", x:`<div class="atalhos"><span><span class="kbd">A</span>–<span class="kbd">E</span></span><span>marca a alternativa da questão na tela</span><span><span class="kbd">Shift</span> + letra</span><span>risca (elimina) a alternativa</span><span><span class="kbd">Enter</span></span><span>confirma a resposta</span><span><span class="kbd">M</span></span><span>marca a questão para revisar</span><span><span class="kbd">G</span></span><span>mostra ou oculta o gabarito</span><span><span class="kbd">←</span> <span class="kbd">→</span></span><span>questão anterior / próxima</span><span><span class="kbd">T</span></span><span>inicia ou pausa o cronômetro</span></div>`},
-    {t:"Resultado", x:`<p>No fim da aba Questões. Os botões que apagam pedem confirmação antes:</p><p><b>Nova tentativa</b>: guarda esta tentativa no histórico (com o resultado por tema e por questão) e recomeça a prova do zero. A revisão e as marcações também recomeçam.</p><p><b>Apagar histórico</b>: apaga as tentativas guardadas. A tentativa atual continua.</p><p><b>Apagar todas as respostas</b>: apaga a tentativa atual, a revisão e as marcações, sem guardar no histórico. Não dá para desfazer.</p>`},
-    {t:"Pronto", x:`<p>Seu progresso fica salvo neste navegador.</p><p>O ${ii("ajuda")} reabre este tutorial quando quiser.</p>`}
+        ? `<p>${T("Cada ícone é um tema: toque para ir direto a ele (o tema em que você está mostra o nome). {lista} abre o sumário completo e {mapa} o mapa das questões.", {lista: ii("lista"), mapa: ii("mapa")})}</p>`
+        : `<p>${T("{lista} abre o sumário das questões e {mapa} o mapa, com a cor de cada questão conforme o resultado.", {lista: ii("lista"), mapa: ii("mapa")})}</p>`},
+    {sel:"#map", soD:true, pulaSeOculto:true, t:T("Mapa das questões"), x:`<p>${T("Cada quadrado é uma questão, colorido conforme o resultado. Clique para ir até ela. Embaixo fica o link para o resultado por tema e por dificuldade.")}</p>`},
+    {sel:"body.um main > section.q.pg .qflag, body:not(.um) section.q .qflag", pulaSeOculto:true, t:T("Marcar para revisar"), x:`<p>${T("Acertou, mas chutou ou ficou em dúvida? <b>Marque</b> a questão. As erradas já vão sozinhas para a Revisão; a marcação serve para as certas que você quer rever. As marcadas ganham um canto colorido no mapa.")}</p>`},
+    {sel:"#tabC", t:T("Revisão"), x:`<p>${T("Junta o que você quer rever, separado por tema: só as <b>erradas</b>, só as <b>marcadas</b> ou <b>as duas</b>, num seletor no alto da aba. Trocar o seletor no meio da revisão mantém o que você já refez. Lá as alternativas vêm embaralhadas, para você lembrar a resposta e não a letra. O que você refaz não apaga suas respostas da aba Questões, e no fim da aba aparece quanto você recuperou.")}</p>`},
+    {t:T("Botões da Revisão"), x:`<p>${T("<b>Incluir parciais</b>: põe na lista também os itens que ficaram parciais.")}</p><p>${T("<b>Atualizar lista</b>: tira as que você já recuperou e as que desmarcou. Sem ele, a lista fica como está, mesmo se você recarregar a página ou abrir em outro aparelho.")}</p><p>${T("<b>Refazer todos</b>: apaga o que você refez na Revisão, para começar a revisão de novo. Pede confirmação; a aba Questões não muda.")}</p><p>${T("<b>Copiar como texto</b>: copia a lista (tema, ideia e enunciado de cada item) para colar nas suas anotações.")}</p>`},
+    {sel:"#score", pulaSeOculto:true, t:T("Progresso e acertos"), x:`<p>${T("A barra mostra quantos itens você já avaliou e, ao lado, a pontuação e a porcentagem de acerto. O resultado completo fica no fim da página.")}</p>`},
+    {sel:"#prefs", selM:"#prefBtn", t:T("Ajustes"), xM:`<p>${T("{ajustes} abre os ajustes:", {ajustes: ii("ajustes")})}</p>`, x:"",
+      fim:`<p>${ii("aleatoria")} ${TEM_ORIGINAL ? T("<b>Ordem</b>: por tema, aleatória (como simulado) ou a da prova.") : T("<b>Ordem</b>: por tema, aleatória (como simulado).")}<br>${ii("auto")} ${T("<b>Tela</b>: celular ou computador.")}<br>${ii("uma")} ${T("<b>Navegação</b>: uma questão por vez, com os botões Anterior e Próxima; <b>deslizar</b>, uma por vez passando com o dedo para o lado (no celular, sem os botões); ou todas em rolagem.")}<br>${ii("temaAuto")} ${T("<b>Tema</b>: claro ou escuro.")}<br>${ii("paleta")} ${T("<b>Paleta</b> de cores.")}<br>${ii("crono")} ${T("<b>Cronômetro</b>: o tempo de cada questão vai para o resultado.")}<br>${ii("olho")} ${T("<b>Relógio</b>: mostra ou esconde o tempo na barra.")}</p><p>${T("Ficam na barra, que acompanha a rolagem, e as escolhas ficam salvas neste navegador.")}</p>`},
+    {soD:true, t:T("Atalhos de teclado"), x:`<div class="atalhos"><span><span class="kbd">A</span>–<span class="kbd">E</span></span><span>${T("marca a alternativa da questão na tela")}</span><span><span class="kbd">Shift</span> + ${T("letra")}</span><span>${T("risca (elimina) a alternativa")}</span><span><span class="kbd">Enter</span></span><span>${T("confirma a resposta")}</span><span><span class="kbd">M</span></span><span>${T("marca a questão para revisar")}</span><span><span class="kbd">G</span></span><span>${T("mostra ou oculta o gabarito")}</span><span><span class="kbd">←</span> <span class="kbd">→</span></span><span>${T("questão anterior / próxima")}</span><span><span class="kbd">T</span></span><span>${T("inicia ou pausa o cronômetro")}</span></div>`},
+    {t:T("Resultado"), x:`<p>${T("No fim da aba Questões. Os botões que apagam pedem confirmação antes:")}</p><p>${T("<b>Nova tentativa</b>: guarda esta tentativa no histórico (com o resultado por tema e por questão) e recomeça a prova do zero. A revisão e as marcações também recomeçam.")}</p><p>${T("<b>Apagar histórico</b>: apaga as tentativas guardadas. A tentativa atual continua.")}</p><p>${T("<b>Apagar todas as respostas</b>: apaga a tentativa atual, a revisão e as marcações, sem guardar no histórico. Não dá para desfazer.")}</p>`},
+    {t:T("Pronto"), x:`<p>${T("Seu progresso fica salvo neste navegador.")}</p><p>${T("O {ajuda} reabre este tutorial quando quiser.", {ajuda: ii("ajuda")})}</p>`}
   ];
-  const DEMO_OBJ = {enunciado:"Quanto é 15% de 80?", correta:"C", alts:[
-    ["A","8","8 é 10% de 80."], ["B","10","10 é 12,5% de 80."], ["C","12","Correta: 10% de 80 = 8; 5% = 4; 8 + 4 = 12."],
-    ["D","15","15 é a porcentagem, não o resultado."], ["E","20","20 é 25% de 80."]],
-    res:"Quebre a porcentagem em partes fáceis: 10% de 80 = 8 e 5% = metade disso, 4. Somando, 15% = 12."};
-  const DEMO_DISC = {enunciado:"Qual é a capital do Brasil e em que ano ela foi inaugurada?",
-    resposta:"<p><strong>Brasília</strong>, inaugurada em <strong>1960</strong>.</p>", chaves:["Brasília","1960"]};
+  /* exemplos do tutorial: fazem parte da interface, então também são traduzidos */
+  const DEMO_OBJ = {enunciado:T("Quanto é 15% de 80?"), correta:"C", alts:[
+    ["A","8",T("8 é 10% de 80.")], ["B","10",T("10 é 12,5% de 80.")], ["C","12",T("Correta: 10% de 80 = 8; 5% = 4; 8 + 4 = 12.")],
+    ["D","15",T("15 é a porcentagem, não o resultado.")], ["E","20",T("20 é 25% de 80.")]],
+    res:T("Quebre a porcentagem em partes fáceis: 10% de 80 = 8 e 5% = metade disso, 4. Somando, 15% = 12.")};
+  const DEMO_DISC = {enunciado:T("Qual é a capital do Brasil e em que ano ela foi inaugurada?"),
+    resposta:`<p>${T("<strong>Brasília</strong>, inaugurada em <strong>1960</strong>.")}</p>`, chaves:[T("Brasília"),"1960"]};
   let demo = {}, tutPassos = [], tutI = 0, tutDir = 1, tutPos = null;
   function demoHTML(tipo){
     if (tipo === "obj"){
       const s = demo.obj ||= {r:{}, e:null, ok:false, g:false}, C = DEMO_OBJ.correta;
-      return `<div class="tut-demo" data-demo="obj"><span class="tut-ex">Exemplo</span><div class="ask">${DEMO_OBJ.enunciado}</div>
+      return `<div class="tut-demo" data-demo="obj"><span class="tut-ex">${T("Exemplo")}</span><div class="ask">${DEMO_OBJ.enunciado}</div>
         <ul class="alts${s.ok ? " locked" : ""}">${DEMO_OBJ.alts.map(([id,t,c])=>{
           const cls = ["alt", s.r[id] ? "riscada" : "", !s.ok && s.e===id ? "sel" : "", s.ok && id===C ? "right" : "", s.ok && s.e===id && id!==C ? "wrong" : ""].filter(Boolean).join(" ");
-          return `<li><button class="risca" type="button" data-dr="${id}" aria-pressed="${!!s.r[id]}" aria-label="Eliminar alternativa ${id}"${s.ok ? " disabled" : ""}>✕</button><label class="${cls}"><input type="radio" name="demo-obj" value="${id}"${s.e===id ? " checked" : ""}${s.ok ? " disabled" : ""}><span><span class="L">${id}</span>${t}</span>${s.ok && s.g ? `<span class="cm">${c}</span>` : ""}</label></li>`;
+          return `<li><button class="risca" type="button" data-dr="${id}" aria-pressed="${!!s.r[id]}" aria-label="${T("Eliminar alternativa {x}", {x: id})}"${s.ok ? " disabled" : ""}>✕</button><label class="${cls}"><input type="radio" name="demo-obj" value="${id}"${s.e===id ? " checked" : ""}${s.ok ? " disabled" : ""}><span><span class="L">${id}</span>${t}</span>${s.ok && s.g ? `<span class="cm">${c}</span>` : ""}</label></li>`;
         }).join("")}</ul>
-        <div class="row">${s.ok ? `<button class="btn ghost" type="button" data-dact="refazer">Refazer</button>` : `<button class="btn primary" type="button" data-dact="confirmar"${s.e ? "" : " disabled"}>Confirmar resposta</button>`}</div>
-        ${s.ok ? `<div class="ans${s.g ? "" : " oculto"}"><div class="ans-h"><h4>Gabarito</h4><button class="btn ghost ans-t" type="button" data-dact="gab" aria-expanded="${s.g}">${s.g ? "Ocultar" : "Mostrar"} <span class="car" aria-hidden="true">▴</span></button></div>${s.g ? `<div class="ans-b"><p>${DEMO_OBJ.res}</p></div>` : ""}</div>` : ""}</div>`;
+        <div class="row">${s.ok ? `<button class="btn ghost" type="button" data-dact="refazer">${T("Refazer")}</button>` : `<button class="btn primary" type="button" data-dact="confirmar"${s.e ? "" : " disabled"}>${T("Confirmar resposta")}</button>`}</div>
+        ${s.ok ? `<div class="ans${s.g ? "" : " oculto"}"><div class="ans-h"><h4>${T("Gabarito")}</h4><button class="btn ghost ans-t" type="button" data-dact="gab" aria-expanded="${s.g}">${s.g ? T("Ocultar") : T("Mostrar")} <span class="car" aria-hidden="true">▴</span></button></div>${s.g ? `<div class="ans-b"><p>${DEMO_OBJ.res}</p></div>` : ""}</div>` : ""}</div>`;
     }
     const s = demo.disc ||= {t:"", rev:false, k:{}, cls:null};
-    return `<div class="tut-demo" data-demo="disc"><span class="tut-ex">Exemplo</span><div class="ask">${DEMO_DISC.enunciado}</div>
-      <textarea data-dtxt placeholder="Escreva sua resposta."${s.rev ? " readonly" : ""}>${esc(s.t)}</textarea>
-      ${s.rev ? `<div class="ans"><h4>Resposta sugerida</h4>${DEMO_DISC.resposta}</div>
+    return `<div class="tut-demo" data-demo="disc"><span class="tut-ex">${T("Exemplo")}</span><div class="ask">${DEMO_DISC.enunciado}</div>
+      <textarea data-dtxt placeholder="${T("Escreva sua resposta.")}"${s.rev ? " readonly" : ""}>${esc(s.t)}</textarea>
+      ${s.rev ? `<div class="ans"><h4>${T("Resposta sugerida")}</h4>${DEMO_DISC.resposta}</div>
         <ul class="keys">${DEMO_DISC.chaves.map((k,i)=>`<li><label><input type="checkbox" data-dk="${i}"${s.k[i] ? " checked" : ""}> <span>${k}</span></label></li>`).join("")}</ul>
-        <div class="self"><span class="lab">Sua resposta ficou:</span>${["certa","parcial","errada"].map(v=>`<button class="cls${s.cls===v ? " on" : ""}" data-v="${v}" data-dcls="${v}" type="button">${ROT[v]}</button>`).join("")}<button class="btn ghost" type="button" data-dact="refazer">Refazer</button></div>`
-      : `<div class="row"><button class="btn primary" type="button" data-dact="revelar"${s.t.trim() ? "" : " disabled"}>Ver resposta sugerida</button></div>`}</div>`;
+        <div class="self"><span class="lab">${T("Sua resposta ficou:")}</span>${["certa","parcial","errada"].map(v=>`<button class="cls${s.cls===v ? " on" : ""}" data-v="${v}" data-dcls="${v}" type="button">${ROT[v]}</button>`).join("")}<button class="btn ghost" type="button" data-dact="refazer">${T("Refazer")}</button></div>`
+      : `<div class="row"><button class="btn primary" type="button" data-dact="revelar"${s.t.trim() ? "" : " disabled"}>${T("Ver resposta sugerida")}</button></div>`}</div>`;
   }
   function demoRedesenha(){
     const d = bal.querySelector(".tut-demo"); if (!d) return;
@@ -1563,7 +1584,7 @@
   function tutAbre(){
     sheet(null); palAbre(false); hideTip();
     try { localStorage.setItem(TUT_KEY, "1"); } catch(_){}
-    tutBtn.classList.remove("novo"); tutBtn.dataset.tip = "Como usar";
+    tutBtn.classList.remove("novo"); tutBtn.dataset.tip = T("Como usar");
     demo = {};
     tutPassos = TUT.filter(p => (p.demo !== "obj" || TEM_OBJ) && (p.demo !== "disc" || TEM_DISC) && !(p.soD && isMobile()));
     tutI = 0; tutDir = 1; tut.hidden = false;
@@ -1581,10 +1602,10 @@
     }
     const N = tutPassos.length, ult = tutI === N - 1;
     bal.classList.toggle("largo", !!p.demo);
-    bal.innerHTML = `<div class="tut-cont" aria-label="Passo ${tutI+1} de ${N}">${tutPassos.map((_,i)=>`<i class="${i===tutI ? "on" : ""}"></i>`).join("")}</div>
+    bal.innerHTML = `<div class="tut-cont" aria-label="${T("Passo {n} de {t}", {n: tutI+1, t: N})}">${tutPassos.map((_,i)=>`<i class="${i===tutI ? "on" : ""}"></i>`).join("")}</div>
       <h4>${p.t}</h4><div class="tut-txt">${(m && p.xM) || p.x}${p.fim || ""}</div>${p.demo ? demoHTML(p.demo) : ""}
-      <div class="tut-bts">${ult ? "" : `<button class="btn ghost" type="button" data-tut="fim">Pular</button>`}<span style="flex:1"></span>
-        ${tutI > 0 ? `<button class="btn" type="button" data-tut="ant">Voltar</button>` : ""}<button class="btn primary" type="button" data-tut="prox">${ult ? "Concluir" : "Próximo"}</button></div>`;
+      <div class="tut-bts">${ult ? "" : `<button class="btn ghost" type="button" data-tut="fim">${T("Pular")}</button>`}<span style="flex:1"></span>
+        ${tutI > 0 ? `<button class="btn" type="button" data-tut="ant">${T("Voltar")}</button>` : ""}<button class="btn primary" type="button" data-tut="prox">${ult ? T("Concluir") : T("Próximo")}</button></div>`;
     bal.scrollTop = 0;
     const pos = () => {
       const W = innerWidth, H = innerHeight, bw = bal.offsetWidth, bh = bal.offsetHeight;
@@ -1656,7 +1677,7 @@
   {
     let visto = true; try { visto = !!localStorage.getItem(TUT_KEY); } catch(_){}
     if (!visto){
-      tutBtn.classList.add("novo"); tutBtn.dataset.tip = "Primeira vez? Veja como usar";
+      tutBtn.classList.add("novo"); tutBtn.dataset.tip = T("Primeira vez? Veja como usar");
       setTimeout(()=>{ if (tut.hidden && window.scrollY < 200) showTip(tutBtn, 4000); }, 900);
     }
   }

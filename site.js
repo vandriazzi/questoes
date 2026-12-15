@@ -112,12 +112,12 @@
   const itensDe = P => P.questoes.flatMap(q => q.itens.map(i => i.id));
   function progresso(id, itens){
     const S = lsLer("qi:" + id, {}) || {};
-    let feitos = 0, pontos = 0;
+    let feitos = 0, pontos = 0, validos = 0;   /* "anulada": questão anulada pela banca; conta como feita, fora do percentual */
     for (const i of itens){
       const st = S[i] && S[i].status;
-      if (st){ feitos++; pontos += st === "certa" ? 1 : st === "parcial" ? .5 : 0; }
+      if (st){ feitos++; if (st !== "anulada"){ validos++; pontos += st === "certa" ? 1 : st === "parcial" ? .5 : 0; } }
     }
-    return {feitos, total: itens.length, acerto: feitos ? pontos / feitos : null};
+    return {feitos, total: itens.length, acerto: validos ? pontos / validos : null};
   }
   function apagarResultados(id){
     const k = "qi:" + id, apagar = [];
@@ -272,7 +272,8 @@
       for (const e of lista){
         if (!e.qs) continue;
         situacao(e.id, e.qs).forEach((x, k) => {
-          const st = x.st.filter(Boolean); if (st.length < x.st.length || !st.length) return;   /* só questão respondida inteira */
+          if (x.st.some(s => !s)) return;   /* só questão respondida inteira */
+          const st = x.st.filter(s => s !== "anulada"); if (!st.length) return;   /* anulada não vira cartão */
           const res = st.includes("errada") ? "errada" : st.every(s => s === "certa") ? "certa" : "parcial";
           const key = e.id + "|" + x.q, c = C[key], t = srs.hora(e.id, e.qs[k][1]) || (c ? c.t : Date.now());
           let i;

@@ -304,6 +304,46 @@ dialog input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);
 body.com-nav .top{flex-wrap:wrap}
 /* explorar */
 .exp-chips{margin:6px 0 4px}
+.exp-chips:empty{display:none}
+/* Explorar estilo Netflix: uma fileira por categoria, rolando para os lados */
+.fila{margin-top:20px}
+.fila-t{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:15px;font-weight:650;color:var(--ink);background:none;border:0;padding:2px 0;margin-bottom:6px;cursor:pointer}
+.fila-t .ico{width:16px;height:16px;transform:rotate(-90deg);color:var(--muted);transition:transform .15s}
+.fila-t:hover .ico{transform:rotate(-90deg) translateY(2px)}
+.fila-c{position:relative}
+.trilho{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 2px;padding:2px 2px 22px;margin:0 -2px;scrollbar-width:none;overscroll-behavior-x:contain}
+.trilho::-webkit-scrollbar{display:none}
+.trilho > .card-w{flex:0 0 min(78vw,280px);scroll-snap-align:start;margin-bottom:0}
+.trilho > .fim{flex:0 0 1px}
+.fila-seta{position:absolute;top:calc(50% - 30px);width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:none;place-items:center;cursor:pointer;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.fila-seta .ico{width:18px;height:18px}
+.fila-seta.ant{left:-10px}.fila-seta.ant .ico{transform:rotate(90deg)}
+.fila-seta.prox{right:-10px}.fila-seta.prox .ico{transform:rotate(-90deg)}
+@media (hover:hover) and (pointer:fine){.fila-c:hover .fila-seta:not([hidden]){display:grid}}
+.exp-volta{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:20px;font-weight:700;color:var(--ink);background:none;border:0;padding:4px 0;margin:8px 0 4px;cursor:pointer}
+.exp-volta .ico{width:20px;height:20px;transform:rotate(90deg)}
+/* perfis de outras pessoas: fileira no Explorar e a página do perfil */
+.trilho > .pessoa-c{flex:0 0 132px;scroll-snap-align:start}
+.pessoa-c{display:grid;justify-items:center;gap:6px;text-align:center;padding:14px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.pessoa-c:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.pessoa-c b{font-size:14px;font-weight:650;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pessoa-c .m{font-size:12.5px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.avatar{border-radius:50%;display:grid;place-items:center;overflow:hidden;color:#fff;font-weight:700;flex:none;background:var(--av,var(--accent))}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.pessoa-c .avatar{width:64px;height:64px;font-size:22px}
+.perfil-topo .avatar{width:76px;height:76px;font-size:27px}
+.grade-pessoas{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+.etq.ex{background:var(--accent-soft);color:var(--accent)}
+.perfil-acoes .btn.seguindo{background:var(--surface-2);color:var(--ink)}
+.priv-aviso{display:grid;justify-items:center;gap:8px;padding:34px 0;color:var(--muted);text-align:center}
+.priv-aviso svg{width:30px;height:30px}
+.pf-barras{display:grid;gap:10px}
+.pf-barra{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:14px}
+.pf-barra .barra{grid-column:1/-1;height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden}
+.pf-barra .barra i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.card-w.exp .card{position:relative}
+.card .etq.idi{position:absolute;top:10px;right:10px;margin:0;letter-spacing:.04em}
+.card:has(.idi) .t{padding-right:34px}
 /* + Minha lista: etiqueta presa na borda de baixo do cartão (metade dentro, metade fora), como etiqueta de preço.
    Fundo sempre opaco, para a borda do cartão não aparecer atrás; adicionada, fica no tom mais escuro com ✓ */
 .card-w.exp{margin-bottom:18px;display:flex;flex-direction:column}
@@ -320,9 +360,24 @@ body.com-nav .top{flex-wrap:wrap}
 @keyframes pulo{40%{transform:scale(1.08)}}
 /* perfil */
 .perfil-topo{display:flex;align-items:center;gap:16px;margin:8px 0 18px}
-.perfil-foto{width:76px;height:76px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:var(--surface-2);color:var(--muted)}
-.perfil-foto img{width:100%;height:100%;object-fit:cover}
-.perfil-foto svg{width:40px;height:40px}
+.perfil-foto{position:relative;width:76px;height:76px;border-radius:50%;flex:none;padding:0;border:0;background:none;cursor:pointer;color:var(--muted)}
+#pfFoto{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--surface-2)}
+#pfFoto img{width:100%;height:100%;object-fit:cover}
+#pfFoto svg{width:40px;height:40px}
+.perfil-foto .lapis{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;border:2px solid var(--bg)}
+.perfil-foto .lapis svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.perfil-bio{margin:-6px 0 12px;font-size:14.5px;white-space:pre-line;overflow-wrap:anywhere}
+.perfil-acoes{display:flex;gap:8px;margin:0 0 16px}
+.perfil-acoes .btn{flex:1;max-width:320px;min-height:36px}
+#dlgPf .campo{display:grid;gap:6px;padding:8px 0;cursor:default}
+#dlgPf .campo > span:first-child{font-size:13px;font-weight:600;color:var(--muted)}
+#dlgPf .arroba{display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--r);padding-left:12px}
+#dlgPf .arroba i{font-style:normal;color:var(--muted)}
+#dlgPf .arroba input{border:0;margin:0;padding-left:2px}
+#dlgPf textarea{width:100%;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;background:var(--bg);color:var(--ink);font:inherit;resize:vertical}
+#dlgPf small.m{font-size:12.5px;color:var(--muted);min-height:1em}
+#dlgPf small.m.ruim{color:var(--bad)}
+#dlgPf small.m.bom{color:var(--good, var(--accent))}
 .perfil-id{flex:1;min-width:0}
 .perfil-id h2{font-size:20px;overflow-wrap:anywhere}
 .perfil-id .m{font-size:13.5px;color:var(--muted)}
@@ -592,13 +647,15 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     <div class="vazio" id="vazio" hidden><p id="vazioTxt"></p><div class="linha" id="vazioBts"></div></div>
    </div>
    <div id="vExp" hidden>
-    <div class="chips exp-chips" id="expChips" role="group" aria-label="Origem"></div>
+    <div class="chips exp-chips" id="expIdi" role="group" aria-label="Idioma"></div>
+    <button class="exp-volta" type="button" id="expVolta" data-expcat="" hidden></button>
     <div id="expL"></div>
    </div>
    <div id="vRev" hidden><div class="grade" id="gRev"></div></div>
    <div id="vPerfil" hidden>
     <div class="perfil-topo">
-      <span class="perfil-foto" id="pfFoto"></span>
+      <button class="perfil-foto" type="button" id="pfFotoB" aria-label="Trocar foto"><span id="pfFoto"></span><span class="lapis" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></span></button>
+      <input type="file" id="pfArq" accept="image/*" hidden>
       <div class="perfil-id"><h2 id="pfNome"></h2><span class="m" id="pfSub"></span></div>
       <div class="menu">
         <button class="btn ghost" type="button" id="btMenu" aria-haspopup="true" aria-expanded="false" aria-label="Opções"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -614,6 +671,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
         </div>
       </div>
     </div>
+    <p class="perfil-bio" id="pfBio" hidden></p>
+    <div class="perfil-acoes"><button class="btn" type="button" id="btEditPf" data-t>Editar perfil</button></div>
     <div class="perfil-nums" id="pfNums"></div>
     <div class="perfil-abas" role="tablist" id="pfAbas">
       <button type="button" role="tab" data-pfaba="des"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg><span data-t>Desempenho</span></button>
@@ -673,6 +732,13 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <div class="mos-filtro" id="mosFiltroW" hidden><input type="search" id="mosFiltro" placeholder="Filtrar tema" aria-label="Filtrar tema" autocomplete="off"></div>
   <div class="mos-lista" id="mosLista"></div>
   <div class="mos-pe"><span class="n" id="mosN"></span><button class="btn" type="button" data-fechar data-t>Cancelar</button><button class="btn primary" type="button" id="mosOk" data-t>Salvar</button></div>
+</dialog>
+<dialog id="dlgPf" aria-labelledby="pfT">
+  <h2 id="pfT" data-t>Editar perfil</h2>
+  <label class="campo"><span data-t>Nome</span><input type="text" id="pfENome" maxlength="40" autocomplete="name"></label>
+  <label class="campo"><span data-t>Usuário</span><span class="arroba"><i aria-hidden="true">@</i><input type="text" id="pfEUs" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false"></span><small id="pfEUsM" class="m"></small></label>
+  <label class="campo"><span data-t>Bio</span><textarea id="pfEBio" maxlength="150" rows="3"></textarea></label>
+  <div class="dlg-acoes"><button class="btn" type="button" data-fechar data-t>Cancelar</button><button class="btn primary" type="button" id="pfEOk" data-t>Salvar</button></div>
 </dialog>
 <dialog id="dlgIntro" aria-labelledby="inT">
   <div class="intro-topo"><span class="logo" id="inL" aria-hidden="true"></span><h2 id="inT"></h2><span class="m" id="inM"></span></div>
@@ -799,7 +865,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 
   /* ---------- onde estou: aba e pasta atual ficam no endereço (o botão voltar do celular funciona) ---------- */
   const ABAS = ["inicio", "explorar", "revisao", "perfil"];
-  const aba = () => { const h = location.hash.slice(1); return h === "desempenho" ? "perfil" : ABAS.includes(h) ? h : "inicio"; };
+  const aba = () => { const h = location.hash.slice(1); return h === "desempenho" ? "perfil" : h.startsWith("u=") ? "explorar" : ABAS.includes(h) ? h : "inicio"; };
   const atual = () => { const m = /^#p=(.+)$/.exec(location.hash); const id = m ? decodeURIComponent(m[1]) : null; return id && QI.org.pastas().some(p => p.id === id) ? id : null; };
   const irPara = id => { if (id === atual() && aba() === "inicio") return; location.hash = id ? "p=" + encodeURIComponent(id) : ""; if (!id) history.replaceState(null, "", location.pathname + location.search); desenhar(); };
   window.addEventListener("hashchange", () => desenhar());
@@ -822,13 +888,13 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* progresso de um mosaico: respostas da aba Questões das provas de origem */
   function progressoMos(e){
     const mapa = new Map(provasSo().map(x => [x.id, new Map(x.qs || [])])), cache = {};
-    let feitos = 0, pontos = 0, total = 0;
+    let feitos = 0, pontos = 0, total = 0, validos = 0;
     for (const [pid, qid] of e.refs){
       const its = (mapa.get(pid) || new Map()).get(qid); if (!its) continue;
       const S = cache[pid] ||= lsJ("qi:" + pid);
-      for (const i of its){ total++; const st = S[i] && S[i].status; if (st){ feitos++; pontos += st === "certa" ? 1 : st === "parcial" ? .5 : 0; } }
+      for (const i of its){ total++; const st = S[i] && S[i].status; if (st){ feitos++; if (st !== "anulada"){ validos++; pontos += st === "certa" ? 1 : st === "parcial" ? .5 : 0; } } }
     }
-    return {feitos, total, acerto: feitos ? pontos / feitos : null};
+    return {feitos, total, acerto: validos ? pontos / validos : null};
   }
 
   /* ---------- cartões ---------- */
@@ -853,7 +919,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function cartaoExp(e){
     const tem = naMinha(e), nome = nomeDe(e);
     return `<div class="card-w exp${tem ? " na-lista" : ""}">
-      <button class="card" type="button" data-abrir="${esc(e.id)}">${corpoCartao(e)}</button>
+      <button class="card" type="button" data-abrir="${esc(e.id)}">${corpoCartao(e)}${idiomaDe(e) !== T.idioma() ? `<span class="etq idi" lang="${idiomaDe(e)}">${idiomaDe(e).toUpperCase()}</span>` : ""}</button>
       <button class="add${tem ? " tem" : ""}" type="button" data-add="${esc(e.id)}" aria-pressed="${tem}" aria-label="${esc(tem ? T("Tirar {x} da Minha lista", {x: nome}) : T("Adicionar {x} à Minha lista", {x: nome}))}" >${svgI(tem ? I.tem : I.add)}<span>${tem ? T("Na lista") : T("Minha lista")}</span></button>
     </div>`;
   }
@@ -1361,20 +1427,120 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   }
 
   /* ---------- Explorar: a vitrine das listas publicadas, por origem, com "+ Minha lista" ---------- */
-  let expGrupo = "";
+  /* idioma em que a lista foi escrita (campo idioma; sem ele, português). O conteúdo não se traduz: o filtro começa no idioma do app,
+     ou em todos se ainda não há lista nele */
+  let expIdi = null;
+  const idiomaDe = e => ["pt", "en", "es"].includes(e.idioma) ? e.idioma : "pt";
+  /* ---------- perfis de outras pessoas ----------
+     Por enquanto só perfis de EXEMPLO (fictícios, marcados "Exemplo"), para ver como fica a página de um terceiro.
+     Quando houver perfis públicos de verdade, eles vêm da nuvem (perfis/{uid}, nomes/{usuario}) e estes saem. */
+  const EXEMPLOS = [
+    {usuario: "ana.lima", nome: "Ana Lima", cor: "#7a4a8c", bio: "5º ano de Medicina\nListas de Pediatria e GO para a residência",
+     listas: ["usp-sp-2027-ad", "residencia-psicologia-medica-vi-v1"], seguidores: 128, seguindo: 64,
+     des: {feitas: 1240, acerto: .71, areas: [["Pediatria", .78], ["Ginecologia e Obstetrícia", .74], ["Clínica Médica", .69], ["Cirurgia", .62], ["Medicina Preventiva", .58]]},
+     pub: {des: 1, rev: 0, cri: 1}},
+    {usuario: "rafa.souza", nome: "Rafael Souza", cor: "#2f6f8f", bio: "Patologia e Epidemio sem sofrimento",
+     listas: ["ps2-p3-genital-masculino-v1", "ps2-p2-endocrino-v1", "p2-epidemiologia-simulado-1"], seguidores: 47, seguindo: 90,
+     des: {feitas: 512, acerto: .64, areas: []}, pub: {des: 0, rev: 0, cri: 1}}
+  ];
+  const LS_SEG = "qi-site:seguindo";
+  const seguindoLista = () => { const l = lsJ(LS_SEG); return Array.isArray(l) ? l : []; };
+  const sigo = u => seguindoLista().includes(u);
+  const iniciais = n => String(n || "?").trim().split(/\s+/).map(p => p[0]).slice(0, 2).join("").toUpperCase();
+  const avatar = p => `<span class="avatar" style="--av:${esc(p.cor || "")}" aria-hidden="true">${p.foto ? `<img src="${esc(p.foto)}" alt="">` : esc(iniciais(p.nome))}</span>`;
+  const cartaoPessoa = p => `<button class="pessoa-c" type="button" data-pessoa="${esc(p.usuario)}">${avatar(p)}<b>${esc(p.nome)}</b><span class="m">@${esc(p.usuario)}</span></button>`;
+  const perfilAberto = () => { const m = /^#u=(.+)$/.exec(location.hash); return m ? EXEMPLOS.find(p => p.usuario === decodeURIComponent(m[1])) || null : null; };
+  let tpAba = "cri";
+  function desenharTerceiro(p){
+    $("#expIdi").innerHTML = "";
+    const volta = $("#expVolta"); volta.hidden = false; volta.dataset.expcat = ""; volta.innerHTML = svgI(I.seta) + esc(T("Explorar"));
+    const ls = p.listas.map(id => publicadas.find(e => e.id === id)).filter(Boolean);
+    const seg = sigo(p.usuario), nSeg = p.seguidores + (seg ? 1 : 0);
+    const nums = [[ls.length, T("listas")], [nSeg, T("seguidores")], [p.seguindo, T("seguindo")]];
+    const abas = [["cri", T("Listas"), '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'], ["des", T("Desempenho"), '<path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/>']];
+    if (!abas.some(a => a[0] === tpAba)) tpAba = "cri";
+    let corpo;
+    if (!+p.pub[tpAba]) corpo = `<div class="priv-aviso">${svgI(I.cadeado)}<span>${T("Privado")}</span></div>`;
+    else if (tpAba === "cri") corpo = ls.length ? `<div class="grade">${ls.map(cartaoExp).join("")}</div>` : `<div class="vazio"><p>${T("Nenhuma lista")}</p></div>`;
+    else corpo = `<div class="des-tiles"><div class="tile"><b>${p.des.feitas}</b><span>${T("feitas")}</span></div><div class="tile"><b>${pc(p.des.acerto)}</b><span>${T("acerto")}</span></div></div>`
+      + (p.des.areas.length ? `<section class="painel"><div class="painel-h"><h2>${T("Áreas")}</h2></div><div class="pf-barras">${p.des.areas.map(([a, v]) =>
+        `<div class="pf-barra"><span>${esc(a)}</span><b>${pc(v)}</b><span class="barra"><i style="width:${Math.round(v * 100)}%"></i></span></div>`).join("")}</div></section>` : "");
+    $("#expL").innerHTML = `<div class="perfil-topo">${avatar(p)}<div class="perfil-id"><h2>${esc(p.nome)}<span class="etq ex">${T("Exemplo")}</span></h2><span class="m">@${esc(p.usuario)}</span></div></div>
+      ${p.bio ? `<p class="perfil-bio">${esc(p.bio)}</p>` : ""}
+      <div class="perfil-acoes"><button class="btn${seg ? " seguindo" : " primary"}" type="button" data-seguir="${esc(p.usuario)}">${seg ? T("Seguindo") : T("Seguir")}</button></div>
+      <div class="perfil-nums">${nums.map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join("")}</div>
+      <div class="perfil-abas" role="tablist">${abas.map(([k, n, ic]) => `<button type="button" role="tab" data-tpaba="${k}" aria-selected="${k === tpAba}">${svgI(ic)}<span>${n}</span></button>`).join("")}</div>
+      ${corpo}`;
+  }
+
+  /* categorias (fileiras): por origem, por grande área (a lista entra se ao menos 10% das questões são da área) e por disciplina.
+     Fileira com menos de 2 listas não aparece. Com milhares de listas, cada fileira vira uma consulta paginada na nuvem;
+     aqui ela já desenha aos poucos (POR_VEZ cartões, mais quando a rolagem chega perto do fim). */
+  let expCat = "";
+  const POR_VEZ = 12;
+  function categorias(L){
+    const cats = new Map(), por = (k, nome, e) => { if (!cats.has(k)) cats.set(k, {k, nome, es: []}); const c = cats.get(k); if (!c.es.includes(e)) c.es.push(e); };
+    for (const e of L){
+      por("o:" + origemDe(e), origemDe(e), e);
+      const qs = e.qs || [], n = qs.length || 1, conta = {};
+      for (const q of qs) if (q && q[3]) conta[q[3]] = (conta[q[3]] || 0) + 1;
+      for (const [a, c] of Object.entries(conta)) if (c / n >= .1) por("a:" + a, a, e);
+      const d = (e.disciplina || {}).nome; if (d && d !== origemDe(e) && !conta[d]) por("d:" + d, d, e);
+    }
+    const ordem = {o: 0, a: 1, d: 2};
+    return [...cats.values()].filter(c => c.es.length >= 2).sort((a, b) => ordem[a.k[0]] - ordem[b.k[0]] || b.es.length - a.es.length || cmp(a.nome, b.nome));
+  }
   function desenharExplorar(termo){
-    const L = publicadas.slice().sort((a, b) => cmp(nomeDe(a), nomeDe(b)));
-    const grupos = [...new Set(L.map(origemDe))].sort(cmp);
-    if (!grupos.includes(expGrupo)) expGrupo = "";
-    $("#expChips").innerHTML = grupos.length > 1 ? [["", T("Todas")], ...grupos.map(g => [g, g])].map(([g, n]) =>
-      `<button class="chip" type="button" data-expg="${esc(g)}" aria-pressed="${g === expGrupo}">${esc(n)}</button>`).join("") : "";
-    const vis = L.filter(e => (!expGrupo || origemDe(e) === expGrupo) && (!termo || combina(nomeDe(e) + " " + (e.titulo || "") + " " + (e.origem || "") + " " + ((e.disciplina || {}).nome || "") + " " + (e.banca || ""), termo)));
+    const pa = perfilAberto(); if (pa) return desenharTerceiro(pa);
+    $("#expVolta").dataset.expcat = "";
+    const todas = publicadas.slice().sort((a, b) => cmp(nomeDe(a), nomeDe(b)));
+    const idis = T.idiomas.filter(([c]) => todas.some(e => idiomaDe(e) === c));
+    if (expIdi === null || (expIdi && !idis.some(([c]) => c === expIdi))) expIdi = idis.some(([c]) => c === T.idioma()) ? T.idioma() : "";
+    $("#expIdi").innerHTML = idis.length > 1 || (idis.length && idis[0][0] !== T.idioma()) ? [["", T("Todos os idiomas")], ...idis].map(([c, n]) =>
+      `<button class="chip" type="button" data-expi="${c}" aria-pressed="${c === expIdi}">${esc(n)}</button>`).join("") : "";
+    const L = todas.filter(e => !expIdi || idiomaDe(e) === expIdi);
+    const cats = categorias(L), volta = $("#expVolta");
+    if (expCat && !cats.some(c => c.k === expCat)) expCat = "";
     let html = "";
-    for (const g of grupos){
-      const es = vis.filter(e => origemDe(e) === g); if (!es.length) continue;
-      html += `<section class="secao"><h2>${esc(g)}</h2><div class="grade">${es.map(cartaoExp).join("")}</div></section>`;
+    if (termo){   /* busca: resultado em grade */
+      volta.hidden = true;
+      const vis = L.filter(e => combina(nomeDe(e) + " " + (e.titulo || "") + " " + (e.origem || "") + " " + ((e.disciplina || {}).nome || "") + " " + (e.banca || ""), termo));
+      const pes = EXEMPLOS.filter(p => combina(p.nome + " " + p.usuario + " " + p.bio, termo));
+      if (pes.length) html += `<section class="secao"><h2>${T("Perfis")}</h2><div class="grade-pessoas">${pes.map(cartaoPessoa).join("")}</div></section>`;
+      if (vis.length) html += `<section class="secao"><h2>${T("Listas")}</h2><div class="grade exp-grade">${vis.map(cartaoExp).join("")}</div></section>`;
+    } else if (expCat){   /* uma categoria inteira, em grade */
+      const c = cats.find(x => x.k === expCat);
+      volta.hidden = false; volta.innerHTML = svgI(I.seta) + esc(c.nome);
+      html = `<div class="grade exp-grade">${c.es.map(cartaoExp).join("")}</div>`;
+    } else {
+      volta.hidden = true;
+      const filas = cats.length ? cats : L.length ? [{k: "", nome: T("Todas"), es: L}] : [];
+      html = filas.map(c => `<section class="fila" data-fila="${esc(c.k)}">
+        <button class="fila-t" type="button" data-expcat="${esc(c.k)}" ${c.k ? "" : "disabled"}>${esc(c.nome)}${c.k ? svgI(I.seta) : ""}</button>
+        <div class="fila-c"><div class="trilho">${c.es.slice(0, POR_VEZ).map(cartaoExp).join("")}${c.es.length > POR_VEZ ? '<span class="fim"></span>' : ""}</div>
+        <button class="fila-seta ant" type="button" data-rola="-1" aria-label="${esc(T("Anterior"))}" hidden>${svgI(I.seta)}</button>
+        <button class="fila-seta prox" type="button" data-rola="1" aria-label="${esc(T("Próxima"))}">${svgI(I.seta)}</button></div></section>`).join("");
+      const filaP = `<section class="fila"><h2 class="fila-t" style="cursor:default">${T("Perfis")}</h2><div class="fila-c"><div class="trilho">${EXEMPLOS.map(cartaoPessoa).join("")}</div></div></section>`;
+      const corte = html.indexOf('<section class="fila"', 1);
+      html = corte > 0 ? html.slice(0, corte) + filaP + html.slice(corte) : html + filaP;
     }
     $("#expL").innerHTML = html || `<div class="vazio"><p>${L.length ? T("Nada encontrado") : T("Nenhuma lista publicada")}</p></div>`;
+    /* setas (só com mouse) e carregar mais cartões perto do fim */
+    const porK = new Map(cats.map(c => [c.k, c]));
+    $$("#expL .fila").forEach(f => {
+      const tr = f.querySelector(".trilho"), c = porK.get(f.dataset.fila) || {es: L};
+      const setas = () => { if (!f.querySelector(".ant")) return; f.querySelector(".ant").hidden = tr.scrollLeft < 8; f.querySelector(".prox").hidden = tr.scrollLeft + tr.clientWidth > tr.scrollWidth - 8; };
+      tr.addEventListener("scroll", setas, {passive: true}); requestAnimationFrame(setas);
+      const fim = tr.querySelector(".fim"); if (!fim || !window.IntersectionObserver) return;
+      const ob = new IntersectionObserver(ents => {
+        if (!ents.some(x => x.isIntersecting)) return;
+        const ja = tr.querySelectorAll(".card-w").length, mais = c.es.slice(ja, ja + POR_VEZ);
+        fim.insertAdjacentHTML("beforebegin", mais.map(cartaoExp).join(""));
+        if (ja + mais.length >= c.es.length){ ob.disconnect(); fim.parentNode.removeChild(fim); }
+        setas();
+      }, {root: tr, rootMargin: "0px 600px 0px 0px"});
+      ob.observe(fim);
+    });
   }
 
   /* ---------- Perfil: quem é, números, e as abas Desempenho · Revisões · Criadas (cada uma pública ou privada) ---------- */
@@ -1383,9 +1549,12 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   const lerPriv = () => Object.assign({}, PRIV, lsJ("qi:_perfil"));
   function desenharPerfil(){
     const u = NUVEM.usuario && NUVEM.usuario();
-    $("#pfFoto").innerHTML = u && u.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : svgI(I.pessoa);
-    $("#pfNome").textContent = (u && u.displayName) || T("Você");
-    $("#pfSub").textContent = u ? (u.email || "") : T("Sem conta");
+    const eu = euAgora();
+    $("#pfFoto").innerHTML = eu.foto ? `<img src="${esc(eu.foto)}" alt="" referrerpolicy="no-referrer">` : svgI(I.pessoa);
+    $("#pfNome").textContent = eu.nome || T("Você");
+    /* o e-mail não aparece no perfil (fica só na conta); no lugar, o @usuário */
+    $("#pfSub").textContent = eu.usuario ? "@" + eu.usuario : u ? "" : T("Sem conta");
+    $("#pfBio").hidden = !eu.bio; $("#pfBio").textContent = eu.bio || "";
     const L = listaGeral(), D = dadosDes(), tot = soma(D, () => "tudo")[0] || {f: 0, ac: null};
     $("#pfNums").innerHTML = [[L.length, T("listas")], [tot.f, T("feitas")], [pc(tot.ac), T("acerto")]]
       .map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join("");
@@ -1396,6 +1565,80 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     else if (pfAba === "rev") desenharRevisoes();
     else desenharCriadas();
   }
+  /* ---------- meu perfil: nome, @usuário, bio e foto (como no Instagram) ----------
+     Fica no aparelho (qi-site:eu) e, com conta, no perfil público da nuvem (QI_NUVEM.perfil). Sem nada escolhido, usa o nome e a foto do Google. */
+  const LS_EU = "qi-site:eu";
+  const euLocal = () => lsJ(LS_EU) || {};
+  function euAgora(){
+    const u = NUVEM.usuario && NUVEM.usuario(), p = euLocal();
+    return {usuario: p.usuario || "", nome: p.nome || (u && u.displayName) || "", bio: p.bio || "", foto: p.foto || (u && u.photoURL) || ""};
+  }
+  const gravarEu = p => { try { localStorage.setItem(LS_EU, JSON.stringify(p)); } catch(e){} };
+  /* ao entrar: traz o perfil da nuvem (vale o da nuvem, se existir) */
+  async function trazerPerfil(){
+    if (!NUVEM.perfil || !NUVEM.usuario()) return;
+    try { const p = await NUVEM.perfil.ler(); if (p){ gravarEu({usuario: p.usuario || "", nome: p.nome || "", bio: p.bio || "", foto: p.foto || ""}); if (aba() === "perfil") desenharPerfil(); } } catch(e){}
+  }
+  async function salvarEu(novo){
+    const antes = euLocal(), p = Object.assign({}, antes, novo);
+    if (NUVEM.usuario && NUVEM.usuario() && NUVEM.perfil){
+      try { await NUVEM.perfil.gravar(p, antes.usuario || ""); }
+      catch(e){ aviso(e && e.code === "ocupado" ? T("Esse usuário já existe") : T("Não foi possível salvar")); return false; }
+    }
+    gravarEu(p); desenharPerfil(); return true;
+  }
+  /* foto: corta no centro, 320 × 320, JPEG (uns 20 a 40 KB) */
+  function fotoPequena(arq){
+    return new Promise((ok, falha) => {
+      const img = new Image(), url = URL.createObjectURL(arq);
+      img.onload = () => {
+        const L = 320, c = document.createElement("canvas"); c.width = c.height = L;
+        const m = Math.min(img.naturalWidth, img.naturalHeight), x = (img.naturalWidth - m) / 2, y = (img.naturalHeight - m) / 2;
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, L, L); g.drawImage(img, x, y, m, m, 0, 0, L, L);
+        URL.revokeObjectURL(url);
+        let q = .85, d = c.toDataURL("image/jpeg", q); while (d.length > 78000 && q > .4){ q -= .1; d = c.toDataURL("image/jpeg", q); }
+        ok(d);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); falha(new Error("imagem")); };
+      img.src = url;
+    });
+  }
+  $("#pfFotoB").onclick = () => $("#pfArq").click();
+  $("#pfArq").onchange = async ev => {
+    const a = ev.target.files && ev.target.files[0]; ev.target.value = ""; if (!a) return;
+    try { if (await salvarEu({foto: await fotoPequena(a)})) aviso(T("Foto trocada")); } catch(e){ aviso(T("Imagem inválida")); }
+  };
+  /* editar: nome, @usuário (só com conta; confere se está livre enquanto digita) e bio */
+  let usT = 0, usOk = true;
+  const normUs = v => v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9._]/g, "");
+  function abrirEditPf(){
+    const eu = euAgora(), u = NUVEM.usuario && NUVEM.usuario();
+    $("#pfENome").value = eu.nome; $("#pfEBio").value = eu.bio; $("#pfEUs").value = eu.usuario;
+    $("#pfEUs").disabled = !u; usOk = true;
+    const m = $("#pfEUsM"); m.className = "m"; m.textContent = u ? "" : T("Entre com Google para escolher um usuário");
+    $("#dlgPf").showModal();
+  }
+  $("#btEditPf").onclick = abrirEditPf;
+  $("#pfEUs").addEventListener("input", () => {
+    const i = $("#pfEUs"), v = normUs(i.value), m = $("#pfEUsM"); if (i.value !== v) i.value = v;
+    clearTimeout(usT); m.className = "m"; m.textContent = "";
+    if (!v || v === euLocal().usuario){ usOk = true; return; }
+    if (!NUVEM.perfil.formato(v)){ usOk = false; m.className = "m ruim"; m.textContent = T("De 3 a 30 letras, números, ponto ou _"); return; }
+    usOk = false;
+    usT = setTimeout(async () => {
+      try { const l = await NUVEM.perfil.livre(v); if ($("#pfEUs").value !== v) return;
+        usOk = !!l; m.className = "m " + (l ? "bom" : "ruim"); m.textContent = l ? T("Disponível") : T("Esse usuário já existe"); }
+      catch(e){ m.textContent = ""; usOk = true; }
+    }, 400);
+  });
+  $("#pfEOk").onclick = async () => {
+    if (!usOk){ $("#pfEUs").focus(); return; }
+    const b = $("#pfEOk"); b.disabled = true;
+    const ok = await salvarEu({nome: $("#pfENome").value.trim(), usuario: $("#pfEUs").value.trim(), bio: $("#pfEBio").value.trim()});
+    b.disabled = false; if (ok){ $("#dlgPf").close(); aviso(T("Perfil salvo")); }
+  };
+  $("#dlgPf").addEventListener("click", ev => { if (ev.target === ev.currentTarget || ev.target.closest("[data-fechar]")) ev.currentTarget.close(); });
+
   function desenharRevisoes(){
     const L = listaGeral();
     if (!QI.srs.ligada()){ $("#vDes").innerHTML = `<div class="vazio"><p>${T("Revisão do dia desligada")}</p><div class="linha"><button class="btn primary" type="button" data-revon>${T("Ativar")}</button></div></div>`; return; }
@@ -1575,11 +1818,12 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     $("#mConta").hidden = !u;
     if (u) $("#mConta").textContent = sincT ? T("Sincronizado às {h}", {h: new Date(sincT).toLocaleTimeString(T.locale(), {hour: "2-digit", minute: "2-digit"})}) : (u.email || u.displayName);
     $("#btEntrarG").hidden = !nuvem || !!u; $("#btSinc").hidden = !u; $("#btSair").hidden = !u;
-    $("#navFoto").innerHTML = u && u.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : svgI(I.pessoa);
+    const ft = euAgora().foto; $("#navFoto").innerHTML = ft ? `<img src="${esc(ft)}" alt="" referrerpolicy="no-referrer">` : svgI(I.pessoa);
     if (aba() === "perfil" && !$("#principal").hidden) desenharPerfil();
   }
   if (NUVEM.configurada){
-    NUVEM.aoMudarUsuario(() => contaNoMenu());
+    let uAntes = null;
+    NUVEM.aoMudarUsuario(u => { if (!u && uAntes) gravarEu({}); uAntes = u; contaNoMenu(); trazerPerfil(); });   /* saiu da conta: o perfil dela sai do aparelho */
     NUVEM.carregar().then(async () => {
       contaNoMenu();
       if (!NUVEM.usuario()) return;
@@ -1897,7 +2141,14 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const ad = t.closest("[data-add]"); if (ad){ const id = ad.dataset.add;
       if (QI.minhas.tem(id)){ QI.minhas.tirar(id); aviso(T("Fora da Minha lista")); } else { QI.minhas.por(id); aviso(T("Na Minha lista")); }
       desenhar(); const nb = document.querySelector(`[data-add="${CSS.escape(id)}"]`); if (nb) nb.classList.add("pulo"); return; }
-    const eg = t.closest("[data-expg]"); if (eg){ expGrupo = eg.dataset.expg; desenhar(); return; }
+    const ps = t.closest("[data-pessoa]"); if (ps){ tpAba = "cri"; location.hash = "u=" + encodeURIComponent(ps.dataset.pessoa); window.scrollTo(0, 0); return; }
+    const sg = t.closest("[data-seguir]"); if (sg){ const u = sg.dataset.seguir, L = seguindoLista(), j = L.indexOf(u); if (j < 0) L.push(u); else L.splice(j, 1);
+      try { localStorage.setItem(LS_SEG, JSON.stringify(L)); } catch(e){} desenhar(); return; }
+    const tpa = t.closest("[data-tpaba]"); if (tpa){ tpAba = tpa.dataset.tpaba; desenhar(); return; }
+    const vexp = t.closest("#expVolta"); if (vexp && perfilAberto()){ history.length > 1 ? history.back() : (location.hash = "explorar"); return; }
+    const ec = t.closest("[data-expcat]"); if (ec){ expCat = ec.dataset.expcat; desenhar(); window.scrollTo(0, 0); return; }
+    const rl = t.closest("[data-rola]"); if (rl){ const tr = rl.parentNode.querySelector(".trilho"); tr.scrollBy({left: +rl.dataset.rola * tr.clientWidth * .9, behavior: "smooth"}); return; }
+    const ei = t.closest("[data-expi]"); if (ei){ expIdi = ei.dataset.expi; desenhar(); return; }
     const pa = t.closest("[data-pfaba]"); if (pa){ pfAba = pa.dataset.pfaba; desenharPerfil(); return; }
     const pv = t.closest("[data-priv]"); if (pv){ const P = lerPriv(), k = pv.dataset.priv; P[k] = +P[k] ? 0 : 1;
       try { localStorage.setItem("qi:_perfil", JSON.stringify(P)); } catch(e){} desenharPerfil(); aviso(+P[k] ? T("Público") : T("Privado")); return; }

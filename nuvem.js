@@ -175,6 +175,38 @@
     return naNuvem ? QI.usarChave(naNuvem) : false;
   }
 
+  /* ---------- perfil público (como no Instagram): perfis/{uid} = {usuario, nome, bio, foto, em};
+     nomes/{usuario} = {uid} reserva o @ (único; as regras só deixam criar se estiver livre). O e-mail nunca vai para o perfil. */
+  const USUARIO = /^[a-z0-9._]{3,30}$/;
+  const perfil = {
+    formato: u => USUARIO.test(u) && !/^[.]|[.]$|\.\./.test(u),
+    async ler(uid){
+      await carregar(); if (!fb || !usuario) return null;
+      const d = await fb.fs.getDoc(fb.fs.doc(fb.D, "perfis", uid || usuario.uid));
+      return d.exists() ? d.data() : null;
+    },
+    /* livre: true, "meu" (já é seu) ou false */
+    async livre(u){
+      await carregar(); if (!fb || !usuario) return false;
+      const d = await fb.fs.getDoc(fb.fs.doc(fb.D, "nomes", u));
+      return !d.exists() ? true : d.data().uid === usuario.uid ? "meu" : false;
+    },
+    /* grava nome, bio e foto; troca o @ numa transação (reserva o novo e libera o antigo) */
+    async gravar(p, antigo){
+      await carregar(); if (!fb || !usuario) throw new Error("sem conta");
+      const uid = usuario.uid, dados = {usuario: p.usuario || "", nome: String(p.nome || "").slice(0, 40), bio: String(p.bio || "").slice(0, 150), foto: p.foto || "", em: Date.now()};
+      const refP = fb.fs.doc(fb.D, "perfis", uid);
+      if (!dados.usuario || dados.usuario === antigo) return fb.fs.setDoc(refP, dados);
+      return fb.fs.runTransaction(fb.D, async tx => {
+        const refN = fb.fs.doc(fb.D, "nomes", dados.usuario), n = await tx.get(refN);
+        if (n.exists() && n.data().uid !== uid){ const e = new Error("ocupado"); e.code = "ocupado"; throw e; }
+        if (!n.exists()) tx.set(refN, {uid, em: Date.now()});
+        if (antigo) tx.delete(fb.fs.doc(fb.D, "nomes", antigo));
+        tx.set(refP, dados);
+      });
+    }
+  };
+
   let correndo = Promise.resolve();
   /* sincroniza os grupos pedidos (ou todos, sem argumento); devolve quantos grupos mudaram aqui */
   function sincronizar(grupos){
@@ -225,7 +257,7 @@
 
   window.QI_NUVEM = {
     configurada: !!CFG,
-    carregar, entrar, sair, sincronizar, trocarChave,
+    carregar, entrar, sair, sincronizar, trocarChave, perfil,
     usuario: () => usuario,
     aoMudarUsuario: f => { ouvintes.add(f); return () => ouvintes.delete(f); },
     _fundir: fundir, _grupoDe: grupoDe, _juntar: (g, rem) => { const r = juntarGrupo(g, rem); return r.mudouNuvem ? paraNuvem(r.juntos) : rem; }   // para testes

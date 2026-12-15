@@ -143,7 +143,13 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    (do último item), como miniatura com play; o clique troca pelo player do YouTube (embed, sem guardar vídeo no app).
    Some com o gabarito oculto e volta à miniatura ao ocultar ou refazer. Link "Abrir no YouTube" embaixo.
    etiquetas valem para toda questão, de qualquer lista (fora da medicina, sem area: [assunto]); o recolhível do fim mostra
-   o assunto também só com etiquetas. As questões de exemplo trazem area e etiquetas. */
+   o assunto também só com etiquetas. As questões de exemplo trazem area e etiquetas.
+   v5.20: motor traduzível. Todo texto da interface (botões, abas, ajustes, cronômetro, tutorial e seus exemplos, resultado,
+   tabelas, mapa, avisos, aria-label e title) passa por T("texto em português"), de site-fonte/idioma.js; no HTML fixo,
+   data-t (T.pagina traduz antes de montar a página). Números e datas no formato do idioma (T.locale()). Na página solta,
+   sem idioma.js, um T de reserva devolve o português. O conteúdo da PROVA não é traduzido; campo opcional PROVA.idioma.
+   v5.21: questão anulada ou excluída do cálculo pela banca (q.anulada = "anulada" | "excluida"). Antes de responder, nada indica;
+   ao responder, o item fica "Anulada" (ou "Excluída") em cor neutra, com o gabarito marcado, e sai do acerto, das Erradas e do histórico. */
 /* Paleta: --hue = destaque no tema claro, --hue-d = no escuro. Fundos e linhas recebem um toque da cor. */
 /* Paletas: 4 cores cada (uma linha de cartela). --hue = cor principal (botões, destaques) no claro;
    --hue-d = a principal no escuro; --t2..--t4 = cores de apoio: alternam nos ícones dos temas e tingem os painéis.
@@ -308,6 +314,11 @@ aside.map{display:grid;gap:14px;align-content:start}
 .sq.certa{background:var(--ok);border-color:var(--ok);color:var(--bg)}
 .sq.parcial{background:var(--mid);border-color:var(--mid);color:var(--bg)}
 .sq.errada{background:var(--bad);border-color:var(--bad);color:var(--bg)}
+.sq.anulada{background:var(--muted);border-color:var(--muted);color:var(--bg)}
+.dot.anulada{background:var(--muted);border-color:var(--muted)}
+.map-leg i.anulada{background:var(--muted);border-color:var(--muted)}
+.hq.anulada{color:var(--muted)}
+.item[data-st="anulada"]{border-color:color-mix(in srgb,var(--muted) 45%,var(--line))}
 .sq.certa:hover,.sq.parcial:hover,.sq.errada:hover{filter:brightness(1.12);color:var(--bg)}
 /* questão atual: anel interno (não ultrapassa o quadrado nem se sobrepõe aos vizinhos) */
 .sq.cur{box-shadow:inset 0 0 0 2px var(--accent);border-color:var(--accent)}
@@ -375,6 +386,7 @@ figure .note{font-size:12.5px;color:var(--muted)}
 .item-h .lbl{font:600 14px var(--f-num);color:var(--accent)}
 .item-h .sp{flex:1}
 .pill{font:500 12px/1 var(--f-body);padding:5px 9px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+.pill.anulada{background:var(--surface-2,color-mix(in srgb,var(--muted) 14%,transparent));color:var(--muted)}
 .pill.certa{background:var(--ok-soft);color:var(--ok)} .pill.parcial{background:var(--mid-soft);color:var(--mid)} .pill.errada{background:var(--bad-soft);color:var(--bad)}
 .item-b{padding:16px;display:grid;gap:14px;min-width:0}
 .item-b .ask{max-width:72ch}
@@ -721,8 +733,8 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
 
   <div class="bar" id="bar" role="region" aria-label="Navegação e progresso">
     <nav class="tabs" role="tablist" aria-label="Abas">
-      <button class="tab" role="tab" type="button" data-view="q" id="tabQ">Questões</button>
-      <button class="tab" role="tab" type="button" data-view="cad" id="tabC">Revisão <span class="badge" id="errN">0</span></button>
+      <button class="tab" role="tab" type="button" data-view="q" id="tabQ"><span data-t>Questões</span></button>
+      <button class="tab" role="tab" type="button" data-view="cad" id="tabC"><span data-t>Revisão</span> <span class="badge" id="errN">0</span></button>
     </nav>
     <div class="mrow m-only">
       <button class="ib" id="idxBtn" type="button" aria-controls="nav" aria-expanded="false" aria-label="Índice por tema"></button>
@@ -763,73 +775,74 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
     <div class="col">
       <section class="cadhead cad-only" id="cadHead" aria-labelledby="cadT">
         <div class="cad-top">
-          <h2 id="cadT">Revisão</h2>
+          <h2 id="cadT" data-t>Revisão</h2>
           <div class="seg" id="revSeg" role="radiogroup" aria-label="O que revisar">
-            <button type="button" role="radio" data-rev="err">Erradas</button>
-            <button type="button" role="radio" data-rev="mar">Marcadas</button>
-            <button type="button" role="radio" data-rev="amb">As duas</button>
+            <button type="button" role="radio" data-rev="err" data-t>Erradas</button>
+            <button type="button" role="radio" data-rev="mar" data-t>Marcadas</button>
+            <button type="button" role="radio" data-rev="amb" data-t>As duas</button>
           </div>
         </div>
         <p class="muted" id="cadInfo"></p>
         <div class="row">
-          <label class="switch" id="parcLbl"><input type="checkbox" id="incParc"> Incluir parciais</label>
-          <button class="btn" id="cadUpd" type="button">Atualizar lista</button>
-          <span id="redoZone"><button class="btn" id="redoAll" type="button">Refazer todos</button></span>
+          <label class="switch" id="parcLbl"><input type="checkbox" id="incParc"> <span data-t>Incluir parciais</span></label>
+          <button class="btn" id="cadUpd" type="button" data-t>Atualizar lista</button>
+          <span id="redoZone"><button class="btn" id="redoAll" type="button" data-t>Refazer todos</button></span>
           <span style="flex:1"></span>
-          <button class="btn ghost" id="copyCad" type="button">Copiar como texto</button>
-          <button class="btn ghost" id="newTab" type="button">Abrir em nova aba ↗</button>
+          <button class="btn ghost" id="copyCad" type="button" data-t>Copiar como texto</button>
+          <button class="btn ghost" id="newTab" type="button" data-t>Abrir em nova aba ↗</button>
         </div>
-        <div class="cad-empty" id="cadEmpty" hidden><span id="cadEmptyT"></span> <button class="btn" type="button" data-view="q">Voltar às questões</button></div>
+        <div class="cad-empty" id="cadEmpty" hidden><span id="cadEmptyT"></span> <button class="btn" type="button" data-view="q" data-t>Voltar às questões</button></div>
       </section>
       <main id="prova"></main>
 
       <section id="resultado" class="q-only" aria-labelledby="resH">
-        <h2 id="resH">Resultado</h2>
+        <h2 id="resH" data-t>Resultado</h2>
         <div class="sumgrid" id="sum"></div>
-        <div class="row"><button class="btn primary" type="button" data-view="cad">Abrir a revisão</button>
-          <span id="tentZone"><button class="btn" id="novaTent" type="button">Nova tentativa</button></span></div>
-        <p class="hint tent-hint" style="margin:-14px 0 0">Nova tentativa guarda este resultado no histórico e recomeça a prova do zero; a revisão também recomeça.</p>
-        <div><h3>Desempenho por tema</h3><div class="tbl"><table class="byq" id="byt"></table></div></div>
-        <div><h3>Desempenho por dificuldade</h3><div class="tbl"><table class="byq" id="byd"></table></div></div>
-        <div id="bybW" hidden><h3>Desempenho por banca</h3><div class="tbl"><table class="byq" id="byb"></table></div></div>
-        <details class="fold"><summary>Pontuação por questão</summary><div class="tbl"><table class="byq" id="byq"></table></div></details>
+        <div class="row"><button class="btn primary" type="button" data-view="cad" data-t>Abrir a revisão</button>
+          <span id="tentZone"><button class="btn" id="novaTent" type="button" data-t>Nova tentativa</button></span></div>
+        <p class="hint tent-hint" style="margin:-14px 0 0" data-t>Nova tentativa guarda este resultado no histórico e recomeça a prova do zero; a revisão também recomeça.</p>
+        <div><h3 data-t>Desempenho por tema</h3><div class="tbl"><table class="byq" id="byt"></table></div></div>
+        <div><h3 data-t>Desempenho por dificuldade</h3><div class="tbl"><table class="byq" id="byd"></table></div></div>
+        <div id="bybW" hidden><h3 data-t>Desempenho por banca</h3><div class="tbl"><table class="byq" id="byb"></table></div></div>
+        <details class="fold"><summary data-t>Pontuação por questão</summary><div class="tbl"><table class="byq" id="byq"></table></div></details>
         <div id="hist" hidden>
-          <h3>Tentativas</h3>
+          <h3 data-t>Tentativas</h3>
           <div class="tbl"><table class="byq" id="histT"></table></div>
-          <details class="fold"><summary>Por tema em cada tentativa</summary><div class="tbl"><table class="byq" id="histTema"></table></div></details>
-          <details class="fold"><summary>Questão por questão em cada tentativa</summary><div class="tbl"><table class="byq" id="histQ"></table></div></details>
-          <div class="row" style="justify-content:flex-end"><span id="histZone"><button class="btn ghost" id="histDel" type="button">Apagar histórico</button></span></div>
+          <details class="fold"><summary data-t>Por tema em cada tentativa</summary><div class="tbl"><table class="byq" id="histTema"></table></div></details>
+          <details class="fold"><summary data-t>Questão por questão em cada tentativa</summary><div class="tbl"><table class="byq" id="histQ"></table></div></details>
+          <div class="row" style="justify-content:flex-end"><span id="histZone"><button class="btn ghost" id="histDel" type="button" data-t>Apagar histórico</button></span></div>
         </div>
         <div class="row res-fim" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:16px">
-          <span class="hint">O progresso fica salvo neste navegador e é compartilhado entre as abas.</span>
-          <span id="resetZone"><button class="btn ghost" id="resetAll" type="button">Apagar todas as respostas</button></span>
+          <span class="hint" data-t>O progresso fica salvo neste navegador e é compartilhado entre as abas.</span>
+          <span id="resetZone"><button class="btn ghost" id="resetAll" type="button" data-t>Apagar todas as respostas</button></span>
         </div>
       </section>
       <section id="resRev" class="cad-only" aria-labelledby="resRevH" hidden>
-        <h2 id="resRevH">Resultado da revisão</h2>
-        <p class="muted">Compara a 1ª vez, na aba Questões, com o que você refez aqui. As respostas da aba Questões não mudam.</p>
+        <h2 id="resRevH" data-t>Resultado da revisão</h2>
+        <p class="muted" data-t>Compara a 1ª vez, na aba Questões, com o que você refez aqui. As respostas da aba Questões não mudam.</p>
         <div class="sumgrid" id="sumRev"></div>
-        <div><h3>Por tema</h3><div class="tbl"><table class="byq" id="bytRev"></table></div></div>
-        <details class="fold" open><summary>Questão por questão</summary><div class="tbl"><table class="byq" id="byqRev"></table></div></details>
+        <div><h3 data-t>Por tema</h3><div class="tbl"><table class="byq" id="bytRev"></table></div></div>
+        <details class="fold" open><summary data-t>Questão por questão</summary><div class="tbl"><table class="byq" id="byqRev"></table></div></details>
       </section>
       <nav class="pager" id="pager" aria-label="Trocar de questão">
-        <button class="btn" type="button" id="pgAnt"><span aria-hidden="true">‹</span> Anterior</button>
+        <button class="btn" type="button" id="pgAnt"><span aria-hidden="true">‹</span> <span data-t>Anterior</span></button>
         <button class="pg-n" type="button" id="pgN"></button>
-        <button class="btn primary" type="button" id="pgProx">Próxima <span aria-hidden="true">›</span></button>
+        <button class="btn primary" type="button" id="pgProx"><span data-t>Próxima</span> <span aria-hidden="true">›</span></button>
       </nav>
     </div>
     <aside class="map side" id="map" aria-label="Mapa das questões">
-      <div class="sheet-head"><strong>Mapa das questões</strong><button class="btn ghost m-only" data-close type="button">Fechar</button></div>
+      <div class="sheet-head"><strong data-t>Mapa das questões</strong><button class="btn ghost m-only" data-close type="button" data-t>Fechar</button></div>
       <div class="map-grid" id="mapGrid"></div>
       <ul class="map-leg" id="mapLeg"></ul>
-      <button class="map-link q-only" type="button" data-go="resultado">Ver resultado</button>
-      <button class="map-link cad-only" type="button" data-go="resRev">Ver resultado da revisão</button>
+      <button class="map-link q-only" type="button" data-go="resultado" data-t>Ver resultado</button>
+      <button class="map-link cad-only" type="button" data-go="resRev" data-t>Ver resultado da revisão</button>
     </aside>
   </div>
 </div>
 <div class="scrim" id="scrim" hidden></div>
 <div id="tut" hidden><div id="tut-spot" hidden></div><div id="tut-bal" role="dialog" aria-modal="true" aria-label="Tutorial"></div></div>
 
+<script src="idioma.js"></script>
 <script src="site.js"></script>
 <script src="nuvem-config.js"></script>
 <script src="nuvem.js"></script>
