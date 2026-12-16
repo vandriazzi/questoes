@@ -8,7 +8,7 @@
      nuvem; o que foi apagado também conta (fica a hora em que foi apagado). Assim, responder questões
      diferentes no celular e no notebook, mesmo sem internet, não faz um apagar o outro.
    - Na nuvem: usuarios/{uid} guarda a chave das provas (só a sua conta lê, pelas regras do Firestore);
-     usuarios/{uid}/grupos/{id da prova ou "_org"} guarda os resultados. */
+     usuarios/{uid}/grupos/{id da prova ou "_org"} guarda os resultados; usuarios/{uid}/listas, as listas criadas ou importadas. */
 (function(){
   "use strict";
   const CFG = window.GABARITO_FIREBASE || null;
@@ -234,6 +234,82 @@
     }
   };
 
+  /* ---------- listas criadas ou importadas (2026-12-16): ficam no IndexedDB do aparelho e, com conta, também na nuvem,
+     para aparecer em todos os aparelhos. O Firestore aceita até 1 MB por documento e as imagens vão dentro da lista: o texto
+     da lista vai em pedaços, usuarios/{uid}/listas/{id}~{k}. Índice no documento da conta: listas = {id: {v, n, em}}
+     (versão e número de pedaços), lido junto com o resto (voltar ao app continua custando 1 leitura).
+     Este aparelho guarda a versão que viu de cada lista (qi-sync:listas) e o que mudou aqui e falta enviar (qi-sync:listasPend). */
+  const LS_LVISTO = "qi-sync:listas", LS_LPEND = "qi-sync:listasPend", PEDACO = 700000, POR_LOTE = 6;
+  const lerLPend = () => lerJ(LS_LPEND, {});
+  function listaMudou(id, apagada){
+    if (!id) return;
+    const p = lerLPend(); p[id] = {o: apagada ? "x" : "g", t: agora()}; gravarJ(LS_LPEND, p);
+    if (aoSujar) aoSujar();
+  }
+  async function sincListas(uid, U, tudo){
+    const imp = window.QI && window.QI.importadas; if (!imp || !imp.ids) return 0;
+    const idx = Object.assign({}, U.listas || {}), vt = lerJ(LS_LVISTO, {}), visto = vt[uid] || {}, pend = lerLPend();
+    const fila = new Map(Object.entries(pend).map(([id, x]) => [id, x]));
+    const baixar = [];
+    let mudou = 0;
+    if (tudo){
+      const locais = new Set(await imp.ids());
+      for (const id of locais){
+        if (fila.has(id) || id in idx) continue;
+        if (id in visto){ await imp.apagar(id); delete visto[id]; mudou++; }   // apagada em outro aparelho
+        else fila.set(id, {o: "g", t: 0});                                      // criada antes de entrar na conta
+      }
+      for (const [id, e] of Object.entries(idx)) if (!fila.has(id) && (e.v !== visto[id] || !locais.has(id))) baixar.push(id);
+    }
+    if (!fila.size && !baixar.length){ vt[uid] = visto; gravarJ(LS_LVISTO, vt); return mudou; }
+    const docL = (id, k) => fb.fs.doc(fb.D, "usuarios", uid, "listas", id + "~" + k);
+    const refU = fb.fs.doc(fb.D, "usuarios", uid);
+    /* envia: pedaços primeiro, índice por último (quem baixar no meio do envio ainda vê a versão velha inteira) */
+    for (const [id, x] of fila){
+      const antigo = idx[id], rec = x.o === "g" ? await imp.ler(id) : null;
+      let ops = [];
+      const enviar = async () => { if (!ops.length) return; const l = fb.fs.writeBatch(fb.D); ops.forEach(f => f(l)); await l.commit(); usar(0, ops.length); ops = []; };
+      if (rec){
+        /* acentos e outros caracteres fora do ASCII viram \uXXXX: 1 caractere = 1 byte, e cada pedaço cabe no limite de 1 MB */
+        const txt = JSON.stringify(rec.fonte ? {fonte: rec.fonte, importadaEm: rec.importadaEm} : {prova: rec.prova, importadaEm: rec.importadaEm})
+          .replace(/[\u0080-￿]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+        const n = Math.max(1, Math.ceil(txt.length / PEDACO)), v = novaVersao();
+        for (let k = 0; k < n; k++){
+          const t = txt.slice(k * PEDACO, (k + 1) * PEDACO);
+          ops.push(l => l.set(docL(id, k), {t, v, k}));
+          if (ops.length >= POR_LOTE) await enviar();
+        }
+        for (let k = n; antigo && k < (antigo.n || 0); k++) ops.push(l => l.delete(docL(id, k)));
+        const e = {v, n, em: Date.now()};
+        ops.push(l => l.set(refU, {listas: {[id]: e}}, {merge: true}));
+        await enviar();
+        idx[id] = e; visto[id] = v;
+      } else if (antigo){
+        for (let k = 0; k < (antigo.n || 0); k++) ops.push(l => l.delete(docL(id, k)));
+        ops.push(l => l.update(refU, new fb.fs.FieldPath("listas", id), fb.fs.deleteField()));
+        await enviar();
+        delete idx[id]; delete visto[id];
+      } else delete visto[id];
+      const agoraP = lerLPend();
+      if (agoraP[id] && agoraP[id].t === x.t){ delete agoraP[id]; gravarJ(LS_LPEND, agoraP); }   // mudou de novo durante o envio: fica pendente
+    }
+    /* baixa as que mudaram em outro aparelho */
+    for (const id of baixar){
+      const e = idx[id], partes = [];
+      for (let k = 0; k < (e.n || 1); k++){ const d = await fb.fs.getDoc(docL(id, k)); usar(1, 0); partes.push(d.exists() ? d.data().t || "" : ""); }
+      let dados; try { dados = JSON.parse(partes.join("")); } catch(_){ continue; }   // pedaço de outra versão (envio no meio): tenta na próxima
+      let rec;
+      if (dados.fonte){ const P = window.QI.deSimples(Object.assign({}, dados.fonte, {id})); rec = {id, prova: P, importadaEm: dados.importadaEm || Date.now(), fonte: Object.assign({}, dados.fonte, {id})}; }
+      else if (dados.prova) rec = {id, prova: dados.prova, importadaEm: dados.importadaEm || Date.now()};
+      else continue;
+      await imp.gravar(rec); visto[id] = e.v; mudou++;
+    }
+    U.listas = idx;
+    vt[uid] = visto; gravarJ(LS_LVISTO, vt);
+    if (mudou) try { window.dispatchEvent(new Event("qi-listas")); } catch(_){}
+    return mudou;
+  }
+
   let correndo = Promise.resolve();
   /* sincroniza os grupos pedidos (ou, sem argumento, tudo o que mudou); devolve quantos grupos mudaram aqui.
      Índice de mudanças (2026-12-15, para gastar menos leituras): usuarios/{uid}.indice = {grupo: versão}. Cada envio
@@ -299,6 +375,7 @@
       Object.assign(visto, novo);
       vistoTodos[uid] = visto; gravarJ(LS_VISTO, vistoTodos);
       if (completa && !grupos){ cheia[uid] = Date.now(); gravarJ(LS_CHEIA, cheia); }
+      try { mudaram += await sincListas(uid, U, !grupos); } catch(e){ console.warn("listas na nuvem:", e); }
       return mudaram;
     });
     correndo = tarefa.catch(() => {});
@@ -317,7 +394,7 @@
   window.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden"){
       saiuEm = Date.now();
-      if (usuario && sujos.size){ clearTimeout(espera); sincronizar([...sujos]).catch(() => {}); }
+      if (usuario && (sujos.size || Object.keys(lerLPend()).length)){ clearTimeout(espera); sincronizar([...sujos]).catch(() => {}); }
     } else if (Date.now() - saiuEm > 3000) trazer();
   });
   window.addEventListener("online", trazer);
@@ -325,7 +402,7 @@
 
   window.QI_NUVEM = {
     configurada: !!CFG,
-    carregar, entrar, sair, sincronizar, trocarChave, perfil,
+    carregar, entrar, sair, sincronizar, trocarChave, perfil, listaMudou,
     usuario: () => usuario,
     uso: () => { const u = lerJ(LS_USO, null); return u && u.d === new Date().toLocaleDateString("sv") ? u : {l: 0, g: 0}; },
     aoMudarUsuario: f => { ouvintes.add(f); return () => ouvintes.delete(f); },

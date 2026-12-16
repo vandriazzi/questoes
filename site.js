@@ -1,7 +1,7 @@
 /* Darcy — funções comuns do site (lista e página da prova).
    - Provas publicadas: vêm trancadas (AES-GCM) em provas/*.bin; o catálogo também (catalogo.bin).
      A senha vira uma chave (PBKDF2) uma vez por aparelho; a chave fica salva aqui, a senha não.
-   - Provas importadas: ficam só neste aparelho (IndexedDB), sem tranca.
+   - Provas importadas ou criadas: ficam no aparelho (IndexedDB), sem tranca, e com conta também na nuvem (nuvem.js, listas).
    - Resultados: os mesmos do motor (localStorage "qi:<id>" e "qi:<id>:…").
    - Pastas e nomes que você dá às provas: localStorage "qi-site:org", num objeto plano
      ("p:<pasta>" → {nome, pai}, "o:<prova>" → pasta, "n:<prova>" → nome), para a sincronização juntar item a item. */
@@ -89,6 +89,7 @@
   const importadas = {
     listar: () => tx("readonly", s => s.getAll()),
     ler: id => tx("readonly", s => s.get(id)),
+    ids: () => tx("readonly", s => s.getAllKeys()),
     gravar: reg => tx("readwrite", s => s.put(reg)),
     apagar: id => tx("readwrite", s => s.delete(id))
   };

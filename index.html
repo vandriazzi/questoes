@@ -2043,7 +2043,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const d = $("#dlg");
     d.onclose = async () => {
       if (d.returnValue !== "sim") return;
-      if (e.importada) await QI.importadas.apagar(e.id); else QI.minhas.tirar(e.id);
+      if (e.importada){ await QI.importadas.apagar(e.id); NUVEM.listaMudou && NUVEM.listaMudou(e.id, true); } else QI.minhas.tirar(e.id);
       if ($("#dlgRes").checked){ QI.apagarResultados(e.id); QI.recentes.tirar(e.id); }
       if (e.importada) QI.org.esquecerProva(e.id);
       await carregarImportadas(); desenhar();
@@ -2465,6 +2465,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     S.id = P.id;
     const aqui = !edReg && aba() === "inicio" ? atual() : null;
     await QI.importadas.gravar({id: P.id, prova: P, importadaEm: edReg ? edReg.importadaEm : Date.now(), fonte: S});
+    NUVEM.listaMudou && NUVEM.listaMudou(P.id);
     QI.ocultas.mostrar(P.id);
     if (aqui && !QI.org.pastaDe(P.id)) QI.org.mover(P.id, aqui);
     if (!edReg) try { localStorage.removeItem(LS_RASC); } catch(e){}
@@ -2502,6 +2503,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
         if (prob){ erros.push(`${f.name}: ${prob}`); continue; }
         delete P.saida;
         await QI.importadas.gravar(fonte ? {id: P.id, prova: P, importadaEm: Date.now(), fonte} : {id: P.id, prova: P, importadaEm: Date.now()});
+        NUVEM.listaMudou && NUVEM.listaMudou(P.id);
         QI.ocultas.mostrar(P.id);
         if (aqui && !QI.org.pastaDe(P.id)) QI.org.mover(P.id, aqui);   /* importou dentro de uma pasta: fica nela */
         nomes.push(P.titulo);
@@ -2616,6 +2618,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* volta à lista: atualiza o progresso (e traz o que mudou em outro aparelho) */
   window.addEventListener("pageshow", ev => { if (ev.persisted && !$("#principal").hidden){ desenhar(); sincronizarAgora(true); } });
   /* a nuvem trouxe algo ao voltar para o app */
+  /* chegou (ou saiu) uma lista criada em outro aparelho */
+  window.addEventListener("qi-listas", async () => { await carregarImportadas(); if (!$("#principal").hidden) desenhar(); });
   window.addEventListener("qi-nuvem", () => { if (!$("#principal").hidden){ sincT = Date.now(); contaNoMenu(); desenhar(); } });
   /* primeira vez: apresentação (com o idioma) antes de tudo */
   T.pagina();
