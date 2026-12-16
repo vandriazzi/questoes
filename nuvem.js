@@ -230,8 +230,15 @@
       const uid = usuario.uid, dados = {usuario: p.usuario || "", nome: String(p.nome || "").slice(0, 40), bio: String(p.bio || "").slice(0, 150), foto: p.foto || "", em: Date.now(),
         links: (Array.isArray(p.links) ? p.links : []).filter(l => typeof l === "string" && /^https:\/\//.test(l) && l.length <= 200).slice(0, 3)};
       const refP = fb.fs.doc(fb.D, "perfis", uid);
-      if (!dados.usuario || dados.usuario === antigo) return fb.fs.setDoc(refP, dados);
+      /* mesmo @: grava por cima mantendo a hora da última troca (usuarioEm) */
+      if ((dados.usuario || "") === (antigo || "")) return fb.fs.setDoc(refP, dados, {merge: true});
+      /* trocar o @ (2026-12-16): no máximo uma vez a cada 15 dias; as regras do Firestore conferem pela hora do servidor */
       return fb.fs.runTransaction(fb.D, async tx => {
+        const a = await tx.get(refP), ant = a.exists() ? a.data() : {};
+        const em = ant.usuarioEm && ant.usuarioEm.toMillis ? ant.usuarioEm.toMillis() : 0;
+        if (ant.usuario && em && Date.now() - em < 15 * 864e5){ const e = new Error("cedo"); e.code = "cedo"; e.libera = em + 15 * 864e5; throw e; }
+        dados.usuarioEm = fb.fs.serverTimestamp();
+        if (!dados.usuario){ if (antigo) tx.delete(fb.fs.doc(fb.D, "nomes", antigo)); tx.set(refP, dados); return; }
         const refN = fb.fs.doc(fb.D, "nomes", dados.usuario), n = await tx.get(refN);
         if (n.exists() && n.data().uid !== uid){ const e = new Error("ocupado"); e.code = "ocupado"; throw e; }
         if (!n.exists()) tx.set(refN, {uid, em: Date.now()});
@@ -288,6 +295,12 @@
       for (let k = 0; k < (n || 0); k++) ops.push(l => l.delete(docC(c, k)));
       await emLote(ops);
       rec.link = null; await imp.gravar(rec); listaMudou(id);
+    },
+    /* só o resumo (1 leitura): para ver se a lista do link mudou desde a cópia */
+    async meta(c){
+      await carregar(); if (!fb || !usuario || !CODIGO.test(c || "")) return null;
+      const m = await fb.fs.getDoc(docC(c)); usar(1, 0);
+      return m.exists() ? m.data() : null;
     },
     /* abre o link: {meta, dados} ou null (desativado) */
     async abrir(c){

@@ -846,7 +846,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <p class="intro-d" id="inD"></p>
   <div class="intro-p" id="inP"></div>
   <ul class="intro-temas" id="inTemas"></ul>
-  <div class="dlg-acoes"><button class="btn" type="button" data-fechar data-t>Fechar</button><button class="btn" type="button" id="inAdd"></button><button class="btn primary" type="button" id="inIr">Começar</button></div>
+  <div class="dlg-acoes"><button class="btn" type="button" data-fechar data-t>Fechar</button><button class="btn" type="button" id="inAtu" hidden data-t>Atualizar</button><button class="btn" type="button" id="inAdd"></button><button class="btn primary" type="button" id="inIr">Começar</button></div>
 </dialog>
 <dialog id="dlgEsc" aria-labelledby="escT">
   <div class="esc-topo"><h2 id="escT" data-t>Listas</h2><input type="search" id="escFiltro" placeholder="Buscar lista" aria-label="Buscar lista" autocomplete="off"></div>
@@ -1330,7 +1330,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const hoje = new Date(); hoje.setHours(0, 0, 0, 0); const DIA = 864e5, ini = hoje.getTime() - 29 * DIA, dias = Array(30).fill(0);
     for (const [k, m] of Object.entries(meta)){
       if (!/^qi:[^:_][^:]*(:revisao)?$/.test(k)) continue;
-      for (const [i, t] of Object.entries((m && m.sub) || {})) if (!i.startsWith("__") && t >= ini) dias[Math.min(29, Math.floor((t - ini) / DIA))]++;
+      let o = null; try { o = JSON.parse(localStorage.getItem(k) || "null"); } catch(e){}
+      if (!o || typeof o !== "object") continue;   /* só o que ainda tem resposta: item apagado não é atividade */
+      for (const [i, t] of Object.entries((m && m.sub) || {})) if (!i.startsWith("__") && t >= ini && o[i] && Object.keys(o[i]).length) dias[Math.min(29, Math.floor((t - ini) / DIA))]++;
     }
     const sem7 = dias.slice(-7).reduce((a, b) => a + b, 0);
     const mx = Math.max(1, ...dias);
@@ -1429,9 +1431,30 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     $("#inIr").textContent = pr.feitos ? T("Continuar") : T("Começar");
     /* lista do Explorar que ainda não está na Minha lista: "+ Minha lista" (começar também adiciona) */
     const add = $("#inAdd"); add.hidden = naMinha(e); add.textContent = T("+ Minha lista");
+    /* cópia de uma lista recebida por link: se o dono mudou a lista, aparece "Atualizar" (1 leitura) */
+    const atu = $("#inAtu"); atu.hidden = true;
+    const ol = e.origemLink;
+    if (ol && ol.c && NUVEM.usuario() && NUVEM.link) NUVEM.link.meta(ol.c).then(m => { if (introId === id && m && m.v !== ol.v) atu.hidden = false; }).catch(() => {});
     $("#dlgIntro").showModal(); $("#inIr").focus();
   }
   $("#inIr").onclick = async () => { if (linkRec){ const id = await guardarLink(); $("#dlgIntro").close(); location.href = "prova.html?p=" + encodeURIComponent(id); return; } const e = acha(introId); if (e && !naMinha(e)) QI.minhas.por(e.id); $("#dlgIntro").close(); location.href = "prova.html?p=" + encodeURIComponent(introId); };
+  $("#inAtu").onclick = async () => {
+    const id = introId, e = acha(id); if (!e || !e.origemLink) return;
+    const c = e.origemLink.c, b = $("#inAtu"); b.disabled = true;
+    try {
+      const r = await NUVEM.link.abrir(c);
+      if (!r){ aviso(T("Link desativado")); b.hidden = true; return; }
+      const antigo = await QI.importadas.ler(id), d = r.dados || {};
+      let rec;
+      if (d.fonte){ const fonte = Object.assign({}, d.fonte, {id}); rec = {id, prova: QI.deSimples(fonte), fonte}; }
+      else { const P = Object.assign({}, d.prova, {id}); delete P.saida; if (QI.validar(P)) throw new Error("lista"); rec = {id, prova: P}; }
+      rec.importadaEm = (antigo && antigo.importadaEm) || Date.now(); rec.origemLink = {c, v: r.meta.v, autor: r.meta.autor || ""}; rec.link = null;
+      await QI.importadas.gravar(rec); NUVEM.listaMudou && NUVEM.listaMudou(id);
+      await carregarImportadas(); desenhar();
+      $("#dlgIntro").close(); aviso(T("Atualizada")); abrirIntro(id);
+    } catch(err){ aviso(T("Sem conexão")); }
+    finally { b.disabled = false; }
+  };
   $("#inAdd").onclick = async () => { if (linkRec){ await guardarLink(); $("#dlgIntro").close(); aviso(T("Na Minha lista")); desenhar(); return; } QI.minhas.por(introId); $("#inAdd").hidden = true; aviso(T("Na Minha lista")); desenhar(); };
   $("#dlgIntro").addEventListener("click", ev => { const d = ev.currentTarget; if (ev.target === d || ev.target.closest("[data-fechar]")) d.close(); });
 
@@ -1707,7 +1730,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     /* perfil gravado só no aparelho (a nuvem recusou antes): tenta mandar de novo; o @ só fica se estiver livre */
     if (loc.pend){
       try { await NUVEM.perfil.gravar(loc, loc.usAntes || ""); const p = {...loc}; delete p.pend; delete p.usAntes; gravarEu(p); }
-      catch(e){ if (e && e.code === "ocupado"){ gravarEu({...loc, usuario: loc.usAntes || "", pend: false}); aviso(T("Esse usuário já existe")); } }
+      catch(e){ if (e && (e.code === "ocupado" || e.code === "cedo")){ gravarEu({...loc, usuario: loc.usAntes || "", pend: false}); aviso(e.code === "cedo" ? T("Troca do @ liberada em {d}", {d: new Date(e.libera).toLocaleDateString(T.locale(), {day: "numeric", month: "short"})}) : T("Esse usuário já existe")); } }
       if (aba() === "perfil") desenharPerfil(); return;
     }
     try { const p = await NUVEM.perfil.ler(); if (p){ gravarEu({usuario: p.usuario || "", nome: p.nome || "", bio: p.bio || "", foto: p.foto || "", links: Array.isArray(p.links) ? p.links : []}); if (aba() === "perfil") desenharPerfil(); } } catch(e){}
@@ -1718,6 +1741,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       try { await NUVEM.perfil.gravar(p, antes.usuario || ""); }
       catch(e){
         if (e && e.code === "ocupado"){ aviso(T("Esse usuário já existe")); return false; }
+        if (e && e.code === "cedo"){ aviso(T("Troca do @ liberada em {d}", {d: new Date(e.libera).toLocaleDateString(T.locale(), {day: "numeric", month: "short"})})); return false; }
         /* a nuvem recusou (ex.: sem internet ou regras do Firestore ainda não publicadas): tudo fica neste aparelho, marcado
            como pendente, e vai para a nuvem sozinho na próxima vez que o app abrir (trazerPerfil) */
         p.pend = true; if (!("usAntes" in antes)) p.usAntes = antes.pend ? antes.usAntes || "" : antes.usuario || "";
@@ -1884,7 +1908,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       doAparelho = (await QI.importadas.listar()).map(r => ({
         id: r.prova.id, titulo: r.prova.titulo, descricao: r.prova.descricao, disciplina: r.prova.disciplina, origem: r.prova.origem,
         banca: r.prova.banca, ano: r.prova.ano, semestre: r.prova.semestre, blocos: QI.blocosDe(r.prova),
-        n: r.prova.questoes.length, itens: QI.itensDe(r.prova), qs: QI.qsDe(r.prova), importadaEm: r.importadaEm, importada: true, editavel: !!r.fonte, link: (r.link && r.link.c) || ""}));
+        n: r.prova.questoes.length, itens: QI.itensDe(r.prova), qs: QI.qsDe(r.prova), importadaEm: r.importadaEm, importada: true, editavel: !!r.fonte, link: (r.link && r.link.c) || "", origemLink: r.origemLink || null}));
       indice = null;
     } catch(e){ doAparelho = []; }
   }
@@ -2072,7 +2096,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     $("#inTemas").innerHTML = blocos.length > 1 ? blocos.map(([b, n]) => `<li>${esc(b)}<span>${n}</span></li>`).join("") : "";
     $("#inTemas").hidden = blocos.length < 2;
     $("#inIr").textContent = T("Começar");
-    const add = $("#inAdd"); add.hidden = false; add.textContent = T("+ Minha lista");
+    const add = $("#inAdd"); add.hidden = false; add.textContent = T("+ Minha lista"); $("#inAtu").hidden = true;
     $("#dlgIntro").showModal(); $("#inIr").focus();
   }
   async function guardarLink(){
