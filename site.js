@@ -90,7 +90,11 @@
     listar: () => tx("readonly", s => s.getAll()),
     ler: id => tx("readonly", s => s.get(id)),
     ids: () => tx("readonly", s => s.getAllKeys()),
-    gravar: reg => tx("readwrite", s => s.put(reg)),
+    /* sem o campo link (Editar, upload de novo): mantém o link de compartilhar que a lista já tinha */
+    gravar: async reg => {
+      if (!("link" in reg)){ const a = await importadas.ler(reg.id); if (a && a.link) reg = Object.assign({}, reg, {link: a.link}); }
+      return tx("readwrite", s => s.put(reg));
+    },
     apagar: id => tx("readwrite", s => s.delete(id))
   };
   /* confere o mínimo para o motor abrir; devolve o texto do problema ou "" */

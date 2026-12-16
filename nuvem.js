@@ -234,6 +234,74 @@
     }
   };
 
+  /* texto para a nuvem: acentos viram \uXXXX (1 caractere = 1 byte) */
+  const codificar = o => JSON.stringify(o).replace(/[\u0080-\uffff]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+  const resumo = t => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + t.length.toString(36); };
+
+  /* ---------- compartilhar por link (2026-12-16): compartilhadas/{c} = {dono, titulo, n, v, em, autor} e pedaços
+     compartilhadas/{c}~{k} = {t, v, k, dono}, no mesmo esquema das listas. Lê quem tem o código e está logado (as regras não
+     deixam listar); só o dono grava. O código fica na lista do dono (rec.link = {c, n, v, h}), que vai junto para a nuvem da conta:
+     outro aparelho dele atualiza o mesmo link. h = resumo do conteúdo: só reenvia quando a lista mudou. */
+  const docC = (c, k) => fb.fs.doc(fb.D, "compartilhadas", k == null ? c : c + "~" + k);
+  const CODIGO = /^[a-z0-9]{12}$/;
+  const novoCodigo = () => { const a = "abcdefghijkmnpqrstuvwxyz23456789", r = crypto.getRandomValues(new Uint8Array(12)); return Array.from(r, x => a[x % 32]).join(""); };
+  async function emLote(ops){
+    for (let i = 0; i < ops.length; i += POR_LOTE){
+      const l = fb.fs.writeBatch(fb.D), parte = ops.slice(i, i + POR_LOTE); parte.forEach(f => f(l)); await l.commit(); usar(0, parte.length);
+    }
+  }
+  async function enviarLink(rec){
+    const uid = usuario.uid, ant = rec.link || {};
+    const txt = codificar(rec.fonte ? {fonte: rec.fonte} : {prova: rec.prova}), h = resumo(txt);
+    if (ant.c && ant.h === h) return rec.link;
+    const c = ant.c || novoCodigo(), v = novaVersao(), n = Math.max(1, Math.ceil(txt.length / PEDACO)), ops = [];
+    for (let k = 0; k < n; k++){ const t = txt.slice(k * PEDACO, (k + 1) * PEDACO); ops.push(l => l.set(docC(c, k), {t, v, k, dono: uid})); }
+    for (let k = n; k < (ant.n || 0); k++) ops.push(l => l.delete(docC(c, k)));
+    let autor = ""; try { const p = await perfil.ler(); autor = (p && p.usuario) || ""; } catch(_){}
+    /* o documento principal vai por último, sozinho: quem abrir no meio do envio ainda vê a versão velha inteira */
+    await emLote(ops);
+    await emLote([l => l.set(docC(c), {dono: uid, titulo: String((rec.prova && rec.prova.titulo) || "").slice(0, 120), n, v, em: Date.now(), autor})]);
+    return {c, n, v, h};
+  }
+  const link = {
+    codigo: c => CODIGO.test(c || ""),
+    /* liga (ou atualiza) o link da lista id; devolve o código */
+    async ligar(id){
+      await carregar(); if (!fb || !usuario) throw new Error("sem conta");
+      const imp = window.QI.importadas, rec = await imp.ler(id); if (!rec) throw new Error("lista não encontrada");
+      const l = await enviarLink(rec);
+      if (l !== rec.link){ rec.link = l; await imp.gravar(rec); listaMudou(id); }
+      return l.c;
+    },
+    /* desliga: apaga o link na nuvem (quem abrir vê "Link desativado") */
+    async desligar(id){
+      await carregar(); if (!fb || !usuario) throw new Error("sem conta");
+      const imp = window.QI.importadas, rec = await imp.ler(id); if (!rec || !rec.link) return;
+      const {c, n} = rec.link, ops = [l => l.delete(docC(c))];
+      for (let k = 0; k < (n || 0); k++) ops.push(l => l.delete(docC(c, k)));
+      await emLote(ops);
+      rec.link = null; await imp.gravar(rec); listaMudou(id);
+    },
+    /* abre o link: {meta, dados} ou null (desativado) */
+    async abrir(c){
+      await carregar(); if (!fb || !usuario) throw new Error("sem conta");
+      if (!CODIGO.test(c)) return null;
+      for (let tentativa = 0; tentativa < 2; tentativa++){
+        const m = await fb.fs.getDoc(docC(c)); usar(1, 0);
+        if (!m.exists()) return null;
+        const meta = m.data(), partes = [];
+        let ok = true;
+        for (let k = 0; k < (meta.n || 1); k++){
+          const d = await fb.fs.getDoc(docC(c, k)); usar(1, 0);
+          if (!d.exists() || d.data().v !== meta.v){ ok = false; break; }
+          partes.push(d.data().t || "");
+        }
+        if (ok) return {meta, dados: JSON.parse(partes.join("")), meu: meta.dono === usuario.uid};
+      }
+      throw new Error("Tente de novo");
+    }
+  };
+
   /* ---------- listas criadas ou importadas (2026-12-16): ficam no IndexedDB do aparelho e, com conta, também na nuvem,
      para aparecer em todos os aparelhos. O Firestore aceita até 1 MB por documento e as imagens vão dentro da lista: o texto
      da lista vai em pedaços, usuarios/{uid}/listas/{id}~{k}. Índice no documento da conta: listas = {id: {v, n, em}}
@@ -270,9 +338,9 @@
       let ops = [];
       const enviar = async () => { if (!ops.length) return; const l = fb.fs.writeBatch(fb.D); ops.forEach(f => f(l)); await l.commit(); usar(0, ops.length); ops = []; };
       if (rec){
+        if (rec.link) try { const l = await enviarLink(rec); if (l !== rec.link){ rec.link = l; await imp.gravar(rec); } } catch(e){ console.warn("link:", e); }
         /* acentos e outros caracteres fora do ASCII viram \uXXXX: 1 caractere = 1 byte, e cada pedaço cabe no limite de 1 MB */
-        const txt = JSON.stringify(rec.fonte ? {fonte: rec.fonte, importadaEm: rec.importadaEm} : {prova: rec.prova, importadaEm: rec.importadaEm})
-          .replace(/[\u0080-￿]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+        const txt = codificar(rec.fonte ? {fonte: rec.fonte, importadaEm: rec.importadaEm, link: rec.link || null, origemLink: rec.origemLink || null} : {prova: rec.prova, importadaEm: rec.importadaEm, link: rec.link || null, origemLink: rec.origemLink || null});
         const n = Math.max(1, Math.ceil(txt.length / PEDACO)), v = novaVersao();
         for (let k = 0; k < n; k++){
           const t = txt.slice(k * PEDACO, (k + 1) * PEDACO);
@@ -302,6 +370,8 @@
       if (dados.fonte){ const P = window.QI.deSimples(Object.assign({}, dados.fonte, {id})); rec = {id, prova: P, importadaEm: dados.importadaEm || Date.now(), fonte: Object.assign({}, dados.fonte, {id})}; }
       else if (dados.prova) rec = {id, prova: dados.prova, importadaEm: dados.importadaEm || Date.now()};
       else continue;
+      rec.link = dados.link || null;
+      if (dados.origemLink) rec.origemLink = dados.origemLink;
       await imp.gravar(rec); visto[id] = e.v; mudou++;
     }
     U.listas = idx;
@@ -402,7 +472,7 @@
 
   window.QI_NUVEM = {
     configurada: !!CFG,
-    carregar, entrar, sair, sincronizar, trocarChave, perfil, listaMudou,
+    carregar, entrar, sair, sincronizar, trocarChave, perfil, listaMudou, link,
     usuario: () => usuario,
     uso: () => { const u = lerJ(LS_USO, null); return u && u.d === new Date().toLocaleDateString("sv") ? u : {l: 0, g: 0}; },
     aoMudarUsuario: f => { ouvintes.add(f); return () => ouvintes.delete(f); },

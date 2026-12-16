@@ -958,7 +958,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     cadeado: '<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11"/>',
     globo: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z"/>',
     pessoa: '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/>',
-    tirar: '<path d="M5 12h14"/>'
+    tirar: '<path d="M5 12h14"/>',
+    compartilhar: '<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/>',
+    link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
+    semLink: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/><path d="M3 3l18 18"/>'
   });
 
   function aviso(txt){
@@ -1428,8 +1431,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const add = $("#inAdd"); add.hidden = naMinha(e); add.textContent = T("+ Minha lista");
     $("#dlgIntro").showModal(); $("#inIr").focus();
   }
-  $("#inIr").onclick = () => { const e = acha(introId); if (e && !naMinha(e)) QI.minhas.por(e.id); $("#dlgIntro").close(); location.href = "prova.html?p=" + encodeURIComponent(introId); };
-  $("#inAdd").onclick = () => { QI.minhas.por(introId); $("#inAdd").hidden = true; aviso(T("Na Minha lista")); desenhar(); };
+  $("#inIr").onclick = async () => { if (linkRec){ const id = await guardarLink(); $("#dlgIntro").close(); location.href = "prova.html?p=" + encodeURIComponent(id); return; } const e = acha(introId); if (e && !naMinha(e)) QI.minhas.por(e.id); $("#dlgIntro").close(); location.href = "prova.html?p=" + encodeURIComponent(introId); };
+  $("#inAdd").onclick = async () => { if (linkRec){ await guardarLink(); $("#dlgIntro").close(); aviso(T("Na Minha lista")); desenhar(); return; } QI.minhas.por(introId); $("#inAdd").hidden = true; aviso(T("Na Minha lista")); desenhar(); };
   $("#dlgIntro").addEventListener("click", ev => { const d = ev.currentTarget; if (ev.target === d || ev.target.closest("[data-fechar]")) d.close(); });
 
   const origemDe = e => String(e.origem || "").split(" · ")[0].replace(/\s+\d+$/, "").trim() || T("Outras");
@@ -1881,7 +1884,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       doAparelho = (await QI.importadas.listar()).map(r => ({
         id: r.prova.id, titulo: r.prova.titulo, descricao: r.prova.descricao, disciplina: r.prova.disciplina, origem: r.prova.origem,
         banca: r.prova.banca, ano: r.prova.ano, semestre: r.prova.semestre, blocos: QI.blocosDe(r.prova),
-        n: r.prova.questoes.length, itens: QI.itensDe(r.prova), qs: QI.qsDe(r.prova), importadaEm: r.importadaEm, importada: true, editavel: !!r.fonte}));
+        n: r.prova.questoes.length, itens: QI.itensDe(r.prova), qs: QI.qsDe(r.prova), importadaEm: r.importadaEm, importada: true, editavel: !!r.fonte, link: (r.link && r.link.c) || ""}));
       indice = null;
     } catch(e){ doAparelho = []; }
   }
@@ -1896,6 +1899,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     try { publicadas = await QI.catalogo(chave); } catch(e){ publicadas = []; aviso(T(e.message)); }
     QI.minhas.iniciar(publicadas);
     desenhar();
+    abrirLinkPend();
   }
 
   /* ---------- entrada: Google ou senha ---------- */
@@ -2014,6 +2018,72 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     acoes(titulo, itens);
   }
 
+  /* ---------- compartilhar por link (2026-12-16): ?l=<código>. Só com conta Google (as regras pedem login para ler) ---------- */
+  const urlLink = c => location.origin + location.pathname.replace(/[^/]*$/, "") + "?l=" + c;
+  async function mandarLink(c, nome){
+    const url = urlLink(c);
+    if (navigator.share && matchMedia("(pointer: coarse)").matches){ try { await navigator.share({title: nome, url}); return; } catch(e){ if (e && e.name === "AbortError") return; } }
+    try { await navigator.clipboard.writeText(url); aviso(T("Link copiado")); } catch(e){ await pedirTexto(T("Link"), url, T("OK")); }
+  }
+  const precisaConta = () => { if (NUVEM.usuario()) return false; aviso(T("Entre com Google")); return true; };
+  async function compartilhar(id, nome){
+    if (precisaConta()) return;
+    aviso(T("Gerando link…"));
+    try { const c = await NUVEM.link.ligar(id); await carregarImportadas(); desenhar(); await mandarLink(c, nome); }
+    catch(e){ aviso(T("Sem conexão")); }
+  }
+  async function pararLink(id){
+    if (precisaConta()) return;
+    try { await NUVEM.link.desligar(id); await carregarImportadas(); desenhar(); aviso(T("Link desativado")); }
+    catch(e){ aviso(T("Sem conexão")); }
+  }
+  /* abrir um link recebido: mostra a apresentação; "+ Minha lista" ou "Começar" grava uma cópia (aut-lk-<código>) */
+  const LS_LINK = "qi-link";
+  let linkRec = null;
+  try { const c = new URLSearchParams(location.search).get("l"); if (c){ sessionStorage.setItem(LS_LINK, c); history.replaceState(null, "", location.pathname + location.hash); } } catch(e){}
+  async function abrirLinkPend(){
+    let c = null; try { c = sessionStorage.getItem(LS_LINK); } catch(e){}
+    if (!c || !NUVEM.configurada) return;
+    if (!NUVEM.usuario()){ acoes(T("Lista compartilhada"), [{txt: T("Entrar com Google"), ico: I.pessoa, fazer: async () => { await entrarGoogle(); if (NUVEM.usuario()) abrirLinkPend(); }}]); return; }
+    try { sessionStorage.removeItem(LS_LINK); } catch(e){}
+    let r;
+    try { r = await NUVEM.link.abrir(c); } catch(e){ aviso(T("Sem conexão")); return; }
+    if (!r){ aviso(T("Link desativado")); return; }
+    const d = r.dados || {}, origId = (d.fonte && d.fonte.id) || (d.prova && d.prova.id);
+    if (r.meu && acha(origId)){ abrirIntro(origId); return; }
+    const id = "aut-lk-" + c;
+    if (acha(id)){ abrirIntro(id); return; }
+    let rec;
+    try {
+      if (d.fonte){ const fonte = Object.assign({}, d.fonte, {id}); rec = {id, prova: QI.deSimples(fonte), fonte}; }
+      else if (d.prova){ const P = Object.assign({}, d.prova, {id}); delete P.saida; const prob = QI.validar(P); if (prob) throw new Error(prob); rec = {id, prova: P}; }
+      else throw new Error("vazio");
+    } catch(e){ aviso(T("Lista com problema")); return; }
+    rec.importadaEm = Date.now(); rec.origemLink = {c, v: r.meta.v, autor: r.meta.autor || ""}; rec.link = null;
+    linkRec = rec;
+    const P = rec.prova, D = P.disciplina || {}, cor = /^#[0-9a-f]{6}$/i.test(D.cor || "") ? D.cor : "";
+    const L = $("#inL"); L.innerHTML = svgI(BI[D.icone] || BI.livro); L.style.cssText = cor ? "--dc:" + cor : "";
+    $("#inT").textContent = P.titulo || "";
+    const blocos = QI.blocosDe(P);
+    $("#inM").textContent = [r.meta.autor ? "@" + r.meta.autor : "", P.origem, D.nome && D.nome !== "Autoral" ? D.nome : "", P.banca, P.semestre, P.ano, qtdQ(P.questoes.length), blocos.length > 1 ? T.n(blocos.length, "tema", "temas") : ""].filter(Boolean).join(" · ");
+    $("#inD").textContent = P.descricao || ""; $("#inD").hidden = !P.descricao;
+    $("#inP").innerHTML = ""; $("#inP").hidden = true;
+    $("#inTemas").innerHTML = blocos.length > 1 ? blocos.map(([b, n]) => `<li>${esc(b)}<span>${n}</span></li>`).join("") : "";
+    $("#inTemas").hidden = blocos.length < 2;
+    $("#inIr").textContent = T("Começar");
+    const add = $("#inAdd"); add.hidden = false; add.textContent = T("+ Minha lista");
+    $("#dlgIntro").showModal(); $("#inIr").focus();
+  }
+  async function guardarLink(){
+    const rec = linkRec; linkRec = null; if (!rec) return null;
+    await QI.importadas.gravar(rec);
+    NUVEM.listaMudou && NUVEM.listaMudou(rec.id);
+    QI.ocultas.mostrar(rec.id);
+    await carregarImportadas();
+    return rec.id;
+  }
+  $("#dlgIntro").addEventListener("close", () => { linkRec = null; });
+
   /* ---------- opções da prova ---------- */
   function opcoesProva(id){
     const e = acha(id); if (!e) return;
@@ -2030,6 +2100,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
         QI.org.mover(id, destino); desenhar();
         aviso(T("Movida"));
       })},
+      ...(e.importada ? (e.link ? [
+        {txt: T("Copiar link"), ico: I.link, fazer: () => mandarLink(e.link, nome)},
+        {txt: T("Parar de compartilhar"), ico: I.semLink, fazer: () => pararLink(e.id)}
+      ] : [{txt: T("Compartilhar"), ico: I.compartilhar, fazer: () => compartilhar(e.id, nome)}]) : []),
       {txt: e.importada ? T("Excluir") : T("Tirar da Minha lista"), ico: e.importada ? I.lixo : I.tirar, perigo: true, fazer: () => excluir(e)}
     ];
     if (renomeada) itens.splice(1, 0, {txt: T("Nome original"), ico: I.volta, fazer: () => { QI.org.renomear(id, ""); desenhar(); }});
@@ -2043,6 +2117,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const d = $("#dlg");
     d.onclose = async () => {
       if (d.returnValue !== "sim") return;
+      if (e.importada && e.link) try { await NUVEM.link.desligar(e.id); } catch(_){}
       if (e.importada){ await QI.importadas.apagar(e.id); NUVEM.listaMudou && NUVEM.listaMudou(e.id, true); } else QI.minhas.tirar(e.id);
       if ($("#dlgRes").checked){ QI.apagarResultados(e.id); QI.recentes.tirar(e.id); }
       if (e.importada) QI.org.esquecerProva(e.id);
