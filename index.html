@@ -2044,6 +2044,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   async function abrirLinkPend(){
     let c = null; try { c = sessionStorage.getItem(LS_LINK); } catch(e){}
     if (!c || !NUVEM.configurada) return;
+    try { await NUVEM.carregar(); } catch(e){}   /* espera o login carregar: sem isso, quem já está conectado via "Entrar com Google" */
     if (!NUVEM.usuario()){ acoes(T("Lista compartilhada"), [{txt: T("Entrar com Google"), ico: I.pessoa, fazer: async () => { await entrarGoogle(); if (NUVEM.usuario()) abrirLinkPend(); }}]); return; }
     try { sessionStorage.removeItem(LS_LINK); } catch(e){}
     let r;

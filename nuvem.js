@@ -167,7 +167,14 @@
     }
     return usuario;
   }
-  async function sair(){ await carregar(); if (fb) await fb.auth.signOut(fb.A); }
+  /* sair: envia o que falta e, se deu certo, tira os dados da conta deste aparelho (respostas, pastas e listas são da conta) */
+  async function sair(){
+    await carregar(); if (!fb) return;
+    let enviou = false;
+    if (usuario) try { await sincronizar(); enviou = !sujos.size && !Object.keys(lerJ(LS_LPEND, {})).length; } catch(e){}
+    await fb.auth.signOut(fb.A);
+    if (enviou){ await esvaziarAparelho(); try { remOrig.call(ls, LS_DONO); } catch(_){} recarregar(); }
+  }
 
   /* chave das provas: sobe a deste aparelho; num aparelho novo, desce a da conta */
   async function trocarChave(){
@@ -317,7 +324,10 @@
   async function sincListas(uid, U, tudo){
     const imp = window.QI && window.QI.importadas; if (!imp || !imp.ids) return 0;
     const idx = Object.assign({}, U.listas || {}), vt = lerJ(LS_LVISTO, {}), visto = vt[uid] || {}, pend = lerLPend();
-    const fila = new Map(Object.entries(pend).map(([id, x]) => [id, x]));
+    /* listas que outra conta já viu neste aparelho são dela: não sobem para esta conta (trocar de conta no mesmo aparelho) */
+    const deOutra = new Set();
+    for (const [u, x] of Object.entries(vt)) if (u !== uid) Object.keys(x || {}).forEach(id => { if (!(id in visto) && !(id in idx)) deOutra.add(id); });
+    const fila = new Map(Object.entries(pend).filter(([id]) => !deOutra.has(id)));
     const baixar = [];
     let mudou = 0;
     if (tudo){
@@ -325,6 +335,7 @@
       for (const id of locais){
         if (fila.has(id) || id in idx) continue;
         if (id in visto){ await imp.apagar(id); delete visto[id]; mudou++; }   // apagada em outro aparelho
+        else if (deOutra.has(id)){ if (!(id in pend)){ await imp.apagar(id); mudou++; } }   // da outra conta: sai daqui (continua na nuvem dela)
         else fila.set(id, {o: "g", t: 0});                                      // criada antes de entrar na conta
       }
       for (const [id, e] of Object.entries(idx)) if (!fila.has(id) && (e.v !== visto[id] || !locais.has(id))) baixar.push(id);
@@ -380,6 +391,20 @@
     return mudou;
   }
 
+  /* ---------- de quem são os dados deste aparelho (2026-12-16): respostas, acertos, pastas e listas são da conta.
+     qi-sync:dono = conta que usou o aparelho por último. Entrou outra conta: o aparelho é esvaziado antes de sincronizar
+     e recebe só o que é dela (uma conta sem nada começa zerada). Sem dono (usado antes de entrar em qualquer conta):
+     o que já estava aqui vai para a primeira conta que entrar. */
+  const LS_DONO = "qi-sync:dono";
+  const recarregar = () => { try { setTimeout(() => window.location.reload(), 50); } catch(_){} };
+  async function esvaziarAparelho(){
+    const ks = []; for (let i = 0; i < ls.length; i++){ const k = ls.key(i); if (grupoDe(k)) ks.push(k); }
+    ks.forEach(k => { try { remOrig.call(ls, k); } catch(_){} });
+    gravarMeta({}); sujos = new Set(); gravarPend(); geracao.clear(); gravarJ(LS_LPEND, {});
+    const imp = window.QI && window.QI.importadas;
+    if (imp && imp.ids) for (const id of await imp.ids()) await imp.apagar(id);
+  }
+
   let correndo = Promise.resolve();
   /* sincroniza os grupos pedidos (ou, sem argumento, tudo o que mudou); devolve quantos grupos mudaram aqui.
      Índice de mudanças (2026-12-15, para gastar menos leituras): usuarios/{uid}.indice = {grupo: versão}. Cada envio
@@ -396,6 +421,13 @@
   function sincronizar(grupos){
     const tarefa = correndo.then(async () => {
       await carregar(); if (!fb || !usuario) return 0;
+      const dono = getOrig.call(ls, LS_DONO);
+      let trocou = false;
+      if (dono && dono !== usuario.uid){                    // outra conta usava este aparelho: começa do zero
+        await esvaziarAparelho(); trocou = true; grupos = undefined;
+        for (const k of [LS_VISTO, LS_LVISTO, LS_CHEIA]){ const o = lerJ(k, {}); delete o[usuario.uid]; gravarJ(k, o); }
+      }
+      if (dono !== usuario.uid) try { setOrig.call(ls, LS_DONO, usuario.uid); } catch(_){}
       const gerIni = new Map(geracao);
       const uid = usuario.uid, U = await lerUsuario(), indice = U.indice || null;
       const vistoTodos = lerJ(LS_VISTO, {}), visto = vistoTodos[uid] || {};
@@ -446,6 +478,7 @@
       vistoTodos[uid] = visto; gravarJ(LS_VISTO, vistoTodos);
       if (completa && !grupos){ cheia[uid] = Date.now(); gravarJ(LS_CHEIA, cheia); }
       try { mudaram += await sincListas(uid, U, !grupos); } catch(e){ console.warn("listas na nuvem:", e); }
+      if (trocou) recarregar();                             // a tela ainda mostra a conta anterior
       return mudaram;
     });
     correndo = tarefa.catch(() => {});
