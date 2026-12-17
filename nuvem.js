@@ -218,6 +218,17 @@
       const d = await fb.fs.getDoc(fb.fs.doc(fb.D, "perfis", uid || usuario.uid));
       return d.exists() ? d.data() : null;
     },
+    /* perfil de outra pessoa (2026-12-17): pelo @ (nomes/{u} → perfis/{uid}, 2 leituras) ou pelo uid (1 leitura); volta com uid */
+    async porNome(u){
+      await carregar(); if (!fb || !usuario || !perfil.formato(u || "")) return null;
+      const n = await fb.fs.getDoc(fb.fs.doc(fb.D, "nomes", u)); usar(1, 0);
+      return n.exists() ? perfil.deUid(n.data().uid) : null;
+    },
+    async deUid(uid){
+      await carregar(); if (!fb || !usuario || !uid) return null;
+      const d = await fb.fs.getDoc(fb.fs.doc(fb.D, "perfis", uid)); usar(1, 0);
+      return d.exists() ? Object.assign(d.data(), {uid}) : null;
+    },
     /* livre: true, "meu" (já é seu) ou false */
     async livre(u){
       await carregar(); if (!fb || !usuario) return false;
@@ -326,6 +337,13 @@
     async listar(status = "ok"){
       await carregar(); if (!fb || !usuario) return [];
       const q = fb.fs.query(fb.fs.collection(fb.D, "explorar"), fb.fs.where("status", "==", status), fb.fs.limit(200));
+      const r = await fb.fs.getDocs(q); usar(Math.max(1, r.size || 0), 0);
+      return emLista(r, "c");
+    },
+    /* listas aprovadas de uma pessoa (página do perfil) */
+    async doAutor(uid){
+      await carregar(); if (!fb || !usuario || !uid) return [];
+      const q = fb.fs.query(fb.fs.collection(fb.D, "explorar"), fb.fs.where("dono", "==", uid), fb.fs.where("status", "==", "ok"), fb.fs.limit(100));
       const r = await fb.fs.getDocs(q); usar(Math.max(1, r.size || 0), 0);
       return emLista(r, "c");
     },

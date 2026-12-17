@@ -181,7 +181,6 @@
     ["Excluir “{x}”?", "Delete “{x}”?", "¿Eliminar “{x}”?"],
     ["Excluída", "Deleted", "Eliminada"],
     ["Excluído", "Deleted", "Eliminado"],
-    ["Exemplo", "Example", "Ejemplo"],
     ["Explorar", "Explore", "Explorar"],
     ["Explore", "Explore", "Explora"],
     ["Fechar", "Close", "Cerrar"],
@@ -663,7 +662,10 @@
     ["Seguir", "Follow", "Seguir"],
     ["Seguindo", "Following", "Siguiendo"],
     ["Perfis", "Profiles", "Perfiles"],
-    ["Nenhuma lista", "No lists", "Ninguna lista"]
+    ["Nenhuma lista", "No lists", "Ninguna lista"],
+    ["Perfil não encontrado", "Profile not found", "Perfil no encontrado"],
+    ["estrelas", "stars", "estrellas"],
+    ["adicionaram", "added", "añadieron"]
   ];
   for (const [pt, en, es] of DIC){ D.en[pt] = en; D.es[pt] = es; }
   const preencher = (s, v) => v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m) : s;
