@@ -84,6 +84,6 @@
     barra.prepend(b);
   }
   const s = document.createElement("script");
-  s.src = "motor.js";
+  s.src = "motor.js?v=ac3d814537";
   document.body.appendChild(s);
 })();
