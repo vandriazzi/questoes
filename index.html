@@ -961,7 +961,12 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     tirar: '<path d="M5 12h14"/>',
     compartilhar: '<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/>',
     link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
-    semLink: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/><path d="M3 3l18 18"/>'
+    semLink: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/><path d="M3 3l18 18"/>',
+    publicar: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+    despublicar: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/><path d="M3 3l18 18"/>',
+    bandeira: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+    aprovar: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    recusar: '<path d="M6 6l12 12M18 6 6 18"/>'
   });
 
   function aviso(txt){
@@ -1560,6 +1565,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* idioma em que a lista foi escrita (campo idioma; sem ele, português). O conteúdo não se traduz: o filtro começa no idioma do app,
      ou em todos se ainda não há lista nele */
   let expIdi = null;
+  const MOTIVOS = [["gabarito", "Gabarito errado"], ["improprio", "Conteúdo impróprio"], ["autoral", "Direito autoral"], ["outro", "Outro"]];
+  let comunidade = null, carregandoCom = false;   /* listas da comunidade (Explorar), lidas da nuvem */
   const idiomaDe = e => ["pt", "en", "es"].includes(e.idioma) ? e.idioma : "pt";
   /* ---------- perfis de outras pessoas ----------
      Por enquanto só perfis de EXEMPLO (fictícios, marcados "Exemplo"), para ver como fica a página de um terceiro.
@@ -1622,6 +1629,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   }
   function desenharExplorar(termo){
     const pa = perfilAberto(); if (pa) return desenharTerceiro(pa);
+    if (!comunidade) carregarComunidade();
     $("#expVolta").dataset.expcat = "";
     const todas = publicadas.slice().sort((a, b) => cmp(nomeDe(a), nomeDe(b)));
     const idis = T.idiomas.filter(([c]) => todas.some(e => idiomaDe(e) === c));
@@ -1638,6 +1646,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       const pes = EXEMPLOS.filter(p => combina(p.nome + " " + p.usuario + " " + p.bio, termo));
       if (pes.length) html += `<section class="secao"><h2>${T("Perfis")}</h2><div class="grade-pessoas">${pes.map(cartaoPessoa).join("")}</div></section>`;
       if (vis.length) html += `<section class="secao"><h2>${T("Listas")}</h2><div class="grade exp-grade">${vis.map(cartaoExp).join("")}</div></section>`;
+      const com = ((comunidade || {}).ok || []).filter(x => combina([x.titulo, x.autor, x.area, x.disciplina, x.banca].join(" "), termo));
+      if (com.length) html += `<section class="secao"><h2>${T("Da comunidade")}</h2><div class="grade exp-grade">${com.map(x => cartaoCom(x)).join("")}</div></section>`;
     } else if (expCat){   /* uma categoria inteira, em grade */
       const c = cats.find(x => x.k === expCat);
       volta.hidden = false; volta.innerHTML = svgI(I.seta) + esc(c.nome);
@@ -1651,6 +1661,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
         <button class="fila-seta ant" type="button" data-rola="-1" aria-label="${esc(T("Anterior"))}" hidden>${svgI(I.seta)}</button>
         <button class="fila-seta prox" type="button" data-rola="1" aria-label="${esc(T("Próxima"))}">${svgI(I.seta)}</button></div></section>`).join("");
       const filaP = `<section class="fila"><h2 class="fila-t" style="cursor:default">${T("Perfis")}</h2><div class="fila-c"><div class="trilho">${EXEMPLOS.map(cartaoPessoa).join("")}</div></div></section>`;
+      const C = comunidade || {}, filaCom = (nome, xs, tipo) => xs && xs.length ? `<section class="fila"><h2 class="fila-t" style="cursor:default">${esc(nome)}${tipo ? ` <span class="m">${xs.length}</span>` : ""}</h2><div class="fila-c"><div class="trilho">${xs.map(x => cartaoCom(x, tipo)).join("")}</div></div></section>` : "";
+      html = filaCom(T("Na fila"), C.fila, "fila") + filaCom(T("Denúncias"), (C.den || []).map(d => Object.assign({}, (C.ok || []).find(x => x.c === d.c) || {titulo: d.c}, d)), "den") + filaCom(T("Da comunidade"), C.ok) + html;
       const corte = html.indexOf('<section class="fila"', 1);
       html = corte > 0 ? html.slice(0, corte) + filaP + html.slice(corte) : html + filaP;
     }
@@ -1908,7 +1920,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       doAparelho = (await QI.importadas.listar()).map(r => ({
         id: r.prova.id, titulo: r.prova.titulo, descricao: r.prova.descricao, disciplina: r.prova.disciplina, origem: r.prova.origem,
         banca: r.prova.banca, ano: r.prova.ano, semestre: r.prova.semestre, blocos: QI.blocosDe(r.prova),
-        n: r.prova.questoes.length, itens: QI.itensDe(r.prova), qs: QI.qsDe(r.prova), importadaEm: r.importadaEm, importada: true, editavel: !!r.fonte, link: (r.link && r.link.c) || "", origemLink: r.origemLink || null}));
+        n: r.prova.questoes.length, itens: QI.itensDe(r.prova), qs: QI.qsDe(r.prova), importadaEm: r.importadaEm, importada: true, editavel: !!r.fonte, link: (r.link && r.link.c) || "", pub: !!(r.link && r.link.pub), origemLink: r.origemLink || null}));
       indice = null;
     } catch(e){ doAparelho = []; }
   }
@@ -2061,6 +2073,55 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     try { await NUVEM.link.desligar(id); await carregarImportadas(); desenhar(); aviso(T("Link desativado")); }
     catch(e){ aviso(T("Sem conexão")); }
   }
+  /* ---------- Explorar da comunidade (2026-12-17): publicar manda para a fila; só o administrador aprova ---------- */
+  async function publicarExp(id){
+    if (precisaConta()) return;
+    try { await NUVEM.explorar.publicar(id); await carregarImportadas(); desenhar(); aviso(T("Enviada para aprovação")); }
+    catch(e){ aviso(T("Sem conexão")); }
+  }
+  async function despublicar(id){
+    if (precisaConta()) return;
+    try { await NUVEM.explorar.retirar(id); await carregarImportadas(); comunidade = null; desenhar(); aviso(T("Fora do Explorar")); }
+    catch(e){ aviso(T("Sem conexão")); }
+  }
+  function denunciar(c){
+    if (precisaConta()) return;
+    acoes(T("Denunciar"), MOTIVOS.map(([m, n]) => ({txt: T(n), ico: I.bandeira, fazer: async () => {
+      try { await NUVEM.explorar.denunciar(c, m); aviso(T("Denúncia enviada")); } catch(e){ aviso(T("Sem conexão")); }
+    }})));
+  }
+  /* listas aprovadas (e, para o administrador, a fila e as denúncias): lidas uma vez por visita ao Explorar */
+  async function carregarComunidade(){
+    if (carregandoCom || !NUVEM.configurada) return;
+    carregandoCom = true;
+    try {
+      await NUVEM.carregar();
+      if (!NUVEM.usuario()){ comunidade = {ok: [], fila: [], den: []}; return; }
+      const adm = NUVEM.explorar.admin();
+      const [ok, fila, den] = await Promise.all([NUVEM.explorar.listar("ok"), adm ? NUVEM.explorar.listar("fila") : [], adm ? NUVEM.explorar.denuncias() : []]);
+      const porEm = (a, b) => (b.em || 0) - (a.em || 0);
+      comunidade = {ok: ok.sort(porEm), fila: fila.sort(porEm), den: den.sort(porEm)};
+    } catch(e){ comunidade = {ok: [], fila: [], den: []}; }
+    finally { carregandoCom = false; }
+    if (aba() === "explorar") desenhar();
+  }
+  const cartaoCom = (x, extra) => `<div class="card-w exp"><button class="card" type="button" data-lk="${esc(x.c)}"${extra ? ` data-adm="${esc(extra)}"` : ""}>
+      <span class="logo" aria-hidden="true">${svgI(BI.livro)}</span>
+      <span class="t">${esc(x.titulo || "")}</span>
+      <span class="m">${esc([x.autor ? "@" + x.autor : "", x.area || x.disciplina, x.banca, qtdQ(x.n || 0)].filter(Boolean).join(" · "))}</span>
+      ${x.motivo ? `<span class="etq">${esc(T((MOTIVOS.find(m => m[0] === x.motivo) || [, "Outro"])[1]))}</span>` : ""}</button></div>`;
+  function abrirCom(c){ try { sessionStorage.setItem(LS_LINK, c); } catch(e){} abrirLinkPend(); }
+  function decidirCom(btn){
+    const c = btn.dataset.lk, tipo = btn.dataset.adm, x = (tipo === "den" ? comunidade.den : comunidade.fila).find(y => y.c === c) || {};
+    const feito = async (f, msg) => { try { await f(); aviso(T(msg)); comunidade = null; desenhar(); } catch(e){ aviso(T("Sem conexão")); } };
+    const itens = [{txt: T("Abrir"), ico: I.link, fazer: () => abrirCom(c)}];
+    if (tipo === "fila") itens.push({txt: T("Aprovar"), ico: I.aprovar, fazer: () => feito(() => NUVEM.explorar.decidir(c, "ok"), "Aprovada")},
+      {txt: T("Recusar"), ico: I.recusar, perigo: true, fazer: () => feito(() => NUVEM.explorar.decidir(c, "nao"), "Recusada")});
+    else itens.push({txt: T("Tirar do Explorar"), ico: I.despublicar, perigo: true, fazer: () => feito(async () => { await NUVEM.explorar.decidir(c, "nao"); await NUVEM.explorar.ignorar(x.id); }, "Fora do Explorar")},
+      {txt: T("Ignorar"), ico: I.recusar, fazer: () => feito(() => NUVEM.explorar.ignorar(x.id), "Ignorada")});
+    acoes(x.titulo || T("Lista compartilhada"), itens);
+  }
+
   /* abrir um link recebido: mostra a apresentação; "+ Minha lista" ou "Começar" grava uma cópia (aut-lk-<código>) */
   const LS_LINK = "qi-link";
   let linkRec = null;
@@ -2129,6 +2190,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
         {txt: T("Copiar link"), ico: I.link, fazer: () => mandarLink(e.link, nome)},
         {txt: T("Parar de compartilhar"), ico: I.semLink, fazer: () => pararLink(e.id)}
       ] : [{txt: T("Compartilhar"), ico: I.compartilhar, fazer: () => compartilhar(e.id, nome)}]) : []),
+      ...(e.importada && !e.origemLink ? [e.pub ? {txt: T("Tirar do Explorar"), ico: I.despublicar, fazer: () => despublicar(e.id)}
+        : {txt: T("Publicar no Explorar"), ico: I.publicar, fazer: () => publicarExp(e.id)}] : []),
+      ...(e.origemLink ? [{txt: T("Denunciar"), ico: I.bandeira, fazer: () => denunciar(e.origemLink.c)}] : []),
       {txt: e.importada ? T("Excluir") : T("Tirar da Minha lista"), ico: e.importada ? I.lixo : I.tirar, perigo: true, fazer: () => excluir(e)}
     ];
     if (renomeada) itens.splice(1, 0, {txt: T("Nome original"), ico: I.volta, fazer: () => { QI.org.renomear(id, ""); desenhar(); }});
@@ -2384,6 +2448,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const ad = t.closest("[data-add]"); if (ad){ const id = ad.dataset.add;
       if (QI.minhas.tem(id)){ QI.minhas.tirar(id); aviso(T("Fora da Minha lista")); } else { QI.minhas.por(id); aviso(T("Na Minha lista")); }
       desenhar(); const nb = document.querySelector(`[data-add="${CSS.escape(id)}"]`); if (nb) nb.classList.add("pulo"); return; }
+    const lk = t.closest("[data-lk]"); if (lk){ if (lk.dataset.adm) decidirCom(lk); else abrirCom(lk.dataset.lk); return; }
     const ps = t.closest("[data-pessoa]"); if (ps){ tpAba = "cri"; location.hash = "u=" + encodeURIComponent(ps.dataset.pessoa); window.scrollTo(0, 0); return; }
     const sg = t.closest("[data-seguir]"); if (sg){ const u = sg.dataset.seguir, L = seguindoLista(), j = L.indexOf(u); if (j < 0) L.push(u); else L.splice(j, 1);
       try { localStorage.setItem(LS_SEG, JSON.stringify(L)); } catch(e){} desenhar(); return; }

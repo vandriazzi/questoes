@@ -271,12 +271,79 @@
     const c = ant.c || novoCodigo(), v = novaVersao(), n = Math.max(1, Math.ceil(txt.length / PEDACO)), ops = [];
     for (let k = 0; k < n; k++){ const t = txt.slice(k * PEDACO, (k + 1) * PEDACO); ops.push(l => l.set(docC(c, k), {t, v, k, dono: uid})); }
     for (let k = n; k < (ant.n || 0); k++) ops.push(l => l.delete(docC(c, k)));
-    let autor = ""; try { const p = await perfil.ler(); autor = (p && p.usuario) || ""; } catch(_){}
+    const autor = await autorAtual();
     /* o documento principal vai por último, sozinho: quem abrir no meio do envio ainda vê a versão velha inteira */
     await emLote(ops);
     await emLote([l => l.set(docC(c), {dono: uid, titulo: String((rec.prova && rec.prova.titulo) || "").slice(0, 120), n, v, em: Date.now(), autor})]);
-    return {c, n, v, h};
+    /* publicada no Explorar: o conteúdo mudou, volta para a fila de aprovação */
+    if (ant.pub) await emLote([l => l.set(docE(c), metaExp(rec, autor))]);
+    return ant.pub ? {c, n, v, h, pub: true} : {c, n, v, h};
   }
+  const autorAtual = async () => { try { const p = await perfil.ler(); return (p && p.usuario) || ""; } catch(_){ return ""; } };
+
+  /* ---------- Explorar da comunidade (2026-12-17): explorar/{c} (c = código do link da lista) = resumo para o cartão +
+     status: "fila" (esperando), "ok" (aparece no Explorar) ou "nao" (recusada). O dono só grava com status "fila" (as regras
+     exigem): publicar e editar uma lista publicada pedem aprovação. Só os administradores (DARCY_ADMINS) aprovam ou recusam.
+     Na lista do dono, rec.link.pub = true marca que ela está publicada. denuncias/{auto} = {c, uid, motivo, em}. */
+  const ADMINS = Array.isArray(window.DARCY_ADMINS) ? window.DARCY_ADMINS : [];
+  const docE = c => fb.fs.doc(fb.D, "explorar", c);
+  const MOTIVOS = ["gabarito", "improprio", "autoral", "outro"];
+  function metaExp(rec, autor){
+    const P = rec.prova || {}, qs = P.questoes || [], conta = {}, s = (x, m) => String(x || "").slice(0, m);
+    for (const q of qs){ const a = q && (q.area || q.bloco); if (a) conta[a] = (conta[a] || 0) + 1; }
+    const area = Object.entries(conta).sort((a, b) => b[1] - a[1])[0];
+    return {dono: usuario.uid, titulo: s(P.titulo, 120), autor: s(autor, 30), n: qs.length, area: s(area && area[0], 40),
+      disciplina: s((P.disciplina || {}).nome, 40), banca: s(P.banca, 40), idioma: ["pt", "en", "es"].includes(P.idioma) ? P.idioma : "pt",
+      em: Date.now(), status: "fila"};
+  }
+  const emLista = (docs, chave) => { const r = []; docs.forEach(d => r.push(Object.assign(d.data(), {[chave]: d.id}))); return r; };
+  const explorar = {
+    admin: () => !!usuario && ADMINS.includes(usuario.uid),
+    /* manda a lista id para a fila (liga o link, se ainda não tiver) */
+    async publicar(id){
+      await carregar(); if (!fb || !usuario) throw new Error("sem conta");
+      const imp = window.QI.importadas, rec = await imp.ler(id); if (!rec) throw new Error("lista não encontrada");
+      if (rec.origemLink) throw new Error("lista de outra pessoa");
+      const l = await enviarLink(rec), autor = await autorAtual();
+      await emLote([b => b.set(docE(l.c), metaExp(rec, autor))]);
+      rec.link = Object.assign({}, l, {pub: true}); await imp.gravar(rec); listaMudou(id);
+      return l.c;
+    },
+    /* tira do Explorar (o link continua) */
+    async retirar(id){
+      await carregar(); if (!fb || !usuario) throw new Error("sem conta");
+      const imp = window.QI.importadas, rec = await imp.ler(id); if (!rec || !rec.link) return;
+      await emLote([b => b.delete(docE(rec.link.c))]);
+      const l = Object.assign({}, rec.link); delete l.pub; rec.link = l; await imp.gravar(rec); listaMudou(id);
+    },
+    /* {status, …} da lista publicada, ou null (1 leitura) */
+    async estado(c){
+      await carregar(); if (!fb || !usuario || !CODIGO.test(c || "")) return null;
+      const d = await fb.fs.getDoc(docE(c)); usar(1, 0);
+      return d.exists() ? d.data() : null;
+    },
+    /* listas aprovadas (ou, para o administrador, a fila) */
+    async listar(status = "ok"){
+      await carregar(); if (!fb || !usuario) return [];
+      const q = fb.fs.query(fb.fs.collection(fb.D, "explorar"), fb.fs.where("status", "==", status), fb.fs.limit(200));
+      const r = await fb.fs.getDocs(q); usar(Math.max(1, r.size || 0), 0);
+      return emLista(r, "c");
+    },
+    async decidir(c, status){
+      await carregar(); if (!explorar.admin() || !["ok", "nao"].includes(status)) throw new Error("sem permissão");
+      await emLote([b => b.update(docE(c), {status})]);
+    },
+    async denunciar(c, motivo){
+      await carregar(); if (!fb || !usuario || !CODIGO.test(c || "") || !MOTIVOS.includes(motivo)) throw new Error("denúncia inválida");
+      await emLote([b => b.set(fb.fs.doc(fb.fs.collection(fb.D, "denuncias")), {c, uid: usuario.uid, motivo, em: Date.now()})]);
+    },
+    async denuncias(){
+      await carregar(); if (!explorar.admin()) return [];
+      const r = await fb.fs.getDocs(fb.fs.query(fb.fs.collection(fb.D, "denuncias"), fb.fs.limit(200))); usar(Math.max(1, r.size || 0), 0);
+      return emLista(r, "id");
+    },
+    async ignorar(id){ await carregar(); if (!explorar.admin()) return; await emLote([b => b.delete(fb.fs.doc(fb.D, "denuncias", id))]); }
+  };
   const link = {
     codigo: c => CODIGO.test(c || ""),
     /* liga (ou atualiza) o link da lista id; devolve o código */
@@ -291,7 +358,7 @@
     async desligar(id){
       await carregar(); if (!fb || !usuario) throw new Error("sem conta");
       const imp = window.QI.importadas, rec = await imp.ler(id); if (!rec || !rec.link) return;
-      const {c, n} = rec.link, ops = [l => l.delete(docC(c))];
+      const {c, n} = rec.link, ops = [l => l.delete(docE(c)), l => l.delete(docC(c))];
       for (let k = 0; k < (n || 0); k++) ops.push(l => l.delete(docC(c, k)));
       await emLote(ops);
       rec.link = null; await imp.gravar(rec); listaMudou(id);
@@ -518,7 +585,7 @@
 
   window.QI_NUVEM = {
     configurada: !!CFG,
-    carregar, entrar, sair, sincronizar, trocarChave, perfil, listaMudou, link,
+    carregar, entrar, sair, sincronizar, trocarChave, perfil, listaMudou, link, explorar,
     usuario: () => usuario,
     uso: () => { const u = lerJ(LS_USO, null); return u && u.d === new Date().toLocaleDateString("sv") ? u : {l: 0, g: 0}; },
     aoMudarUsuario: f => { ouvintes.add(f); return () => ouvintes.delete(f); },

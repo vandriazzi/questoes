@@ -10,3 +10,5 @@ window.GABARITO_FIREBASE = {
   messagingSenderId: "968288594941",
   appId: "1:968288594941:web:e6c0e9df2d557a9171c794"
 };
+/* Administradores (aprovam listas no Explorar e veem denúncias). Não é segredo: as regras do Firestore conferem no servidor. */
+window.DARCY_ADMINS = ["WviI82io1GfTPKTlBTkwJUMSaYB3"];
