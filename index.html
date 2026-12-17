@@ -1662,9 +1662,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
         <button class="fila-seta prox" type="button" data-rola="1" aria-label="${esc(T("Próxima"))}">${svgI(I.seta)}</button></div></section>`).join("");
       const filaP = `<section class="fila"><h2 class="fila-t" style="cursor:default">${T("Perfis")}</h2><div class="fila-c"><div class="trilho">${EXEMPLOS.map(cartaoPessoa).join("")}</div></div></section>`;
       const C = comunidade || {}, filaCom = (nome, xs, tipo) => xs && xs.length ? `<section class="fila"><h2 class="fila-t" style="cursor:default">${esc(nome)}${tipo ? ` <span class="m">${xs.length}</span>` : ""}</h2><div class="fila-c"><div class="trilho">${xs.map(x => cartaoCom(x, tipo)).join("")}</div></div></section>` : "";
-      html = filaCom(T("Na fila"), C.fila, "fila") + filaCom(T("Denúncias"), (C.den || []).map(d => Object.assign({}, (C.ok || []).find(x => x.c === d.c) || {titulo: d.c}, d)), "den") + filaCom(T("Da comunidade"), C.ok) + html;
       const corte = html.indexOf('<section class="fila"', 1);
       html = corte > 0 ? html.slice(0, corte) + filaP + html.slice(corte) : html + filaP;
+      html = filaCom(T("Na fila"), C.fila, "fila") + filaCom(T("Denúncias"), (C.den || []).map(d => Object.assign({}, (C.ok || []).find(x => x.c === d.c) || {titulo: d.c}, d)), "den") + filaCom(T("Da comunidade"), C.ok) + html;
     }
     $("#expL").innerHTML = html || `<div class="vazio"><p>${L.length ? T("Nada encontrado") : T("Nenhuma lista publicada")}</p></div>`;
     /* setas (só com mouse) e carregar mais cartões perto do fim */
@@ -2119,7 +2119,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       {txt: T("Recusar"), ico: I.recusar, perigo: true, fazer: () => feito(() => NUVEM.explorar.decidir(c, "nao"), "Recusada")});
     else itens.push({txt: T("Tirar do Explorar"), ico: I.despublicar, perigo: true, fazer: () => feito(async () => { await NUVEM.explorar.decidir(c, "nao"); await NUVEM.explorar.ignorar(x.id); }, "Fora do Explorar")},
       {txt: T("Ignorar"), ico: I.recusar, fazer: () => feito(() => NUVEM.explorar.ignorar(x.id), "Ignorada")});
-    acoes(x.titulo || T("Lista compartilhada"), itens);
+    acoes(x.titulo || ((comunidade.ok || []).find(y => y.c === c) || {}).titulo || T("Lista compartilhada"), itens);
   }
 
   /* abrir um link recebido: mostra a apresentação; "+ Minha lista" ou "Começar" grava uma cópia (aut-lk-<código>) */
