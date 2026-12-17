@@ -319,6 +319,10 @@ dialog input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);
 .top .busca{margin-left:auto}
 body.com-nav .top{flex-wrap:wrap}
 /* explorar */
+.cnt{display:inline-flex;align-items:center;gap:2px}
+.cnt .ico{width:12px;height:12px}
+#inEst{display:inline-flex;align-items:center;gap:6px}
+#inEst[aria-pressed="true"] .ico{fill:currentColor}
 .exp-chips{margin:6px 0 4px}
 .exp-chips:empty{display:none}
 /* Explorar estilo Netflix: uma fileira por categoria, rolando para os lados */
@@ -846,7 +850,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <p class="intro-d" id="inD"></p>
   <div class="intro-p" id="inP"></div>
   <ul class="intro-temas" id="inTemas"></ul>
-  <div class="dlg-acoes"><button class="btn" type="button" data-fechar data-t>Fechar</button><button class="btn" type="button" id="inAtu" hidden data-t>Atualizar</button><button class="btn" type="button" id="inAdd"></button><button class="btn primary" type="button" id="inIr">Começar</button></div>
+  <div class="dlg-acoes"><button class="btn" type="button" id="inEst" hidden aria-pressed="false"></button><button class="btn" type="button" data-fechar data-t>Fechar</button><button class="btn" type="button" id="inAtu" hidden data-t>Atualizar</button><button class="btn" type="button" id="inAdd"></button><button class="btn primary" type="button" id="inIr">Começar</button></div>
 </dialog>
 <dialog id="dlgEsc" aria-labelledby="escT">
   <div class="esc-topo"><h2 id="escT" data-t>Listas</h2><input type="search" id="escFiltro" placeholder="Buscar lista" aria-label="Buscar lista" autocomplete="off"></div>
@@ -966,7 +970,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     despublicar: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/><path d="M3 3l18 18"/>',
     bandeira: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
     aprovar: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
-    recusar: '<path d="M6 6l12 12M18 6 6 18"/>'
+    recusar: '<path d="M6 6l12 12M18 6 6 18"/>',
+    estrela: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>'
   });
 
   function aviso(txt){
@@ -1440,6 +1445,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const atu = $("#inAtu"); atu.hidden = true;
     const ol = e.origemLink;
     if (ol && ol.c && NUVEM.usuario() && NUVEM.link) NUVEM.link.meta(ol.c).then(m => { if (introId === id && m && m.v !== ol.v) atu.hidden = false; }).catch(() => {});
+    mostrarEstrela(ol && ol.c);
     $("#dlgIntro").showModal(); $("#inIr").focus();
   }
   $("#inIr").onclick = async () => { if (linkRec){ const id = await guardarLink(); $("#dlgIntro").close(); location.href = "prova.html?p=" + encodeURIComponent(id); return; } const e = acha(introId); if (e && !naMinha(e)) QI.minhas.por(e.id); $("#dlgIntro").close(); location.href = "prova.html?p=" + encodeURIComponent(introId); };
@@ -2100,7 +2106,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       const adm = NUVEM.explorar.admin();
       const [ok, fila, den] = await Promise.all([NUVEM.explorar.listar("ok"), adm ? NUVEM.explorar.listar("fila") : [], adm ? NUVEM.explorar.denuncias() : []]);
       const porEm = (a, b) => (b.em || 0) - (a.em || 0);
-      comunidade = {ok: ok.sort(porEm), fila: fila.sort(porEm), den: den.sort(porEm)};
+      const porFama = (a, b) => ((b.estrelas || 0) * 2 + (b.adicoes || 0)) - ((a.estrelas || 0) * 2 + (a.adicoes || 0)) || porEm(a, b);
+      comunidade = {ok: ok.sort(porFama), fila: fila.sort(porEm), den: den.sort(porEm)};
     } catch(e){ comunidade = {ok: [], fila: [], den: []}; }
     finally { carregandoCom = false; }
     if (aba() === "explorar") desenhar();
@@ -2108,8 +2115,31 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   const cartaoCom = (x, extra) => `<div class="card-w exp"><button class="card" type="button" data-lk="${esc(x.c)}"${extra ? ` data-adm="${esc(extra)}"` : ""}>
       <span class="logo" aria-hidden="true">${svgI(BI.livro)}</span>
       <span class="t">${esc(x.titulo || "")}</span>
-      <span class="m">${esc([x.autor ? "@" + x.autor : "", x.area || x.disciplina, x.banca, qtdQ(x.n || 0)].filter(Boolean).join(" · "))}</span>
+      <span class="m">${esc([x.autor ? "@" + x.autor : "", x.area || x.disciplina, x.banca, qtdQ(x.n || 0)].filter(Boolean).join(" · "))}${contadores(x)}</span>
       ${x.motivo ? `<span class="etq">${esc(T((MOTIVOS.find(m => m[0] === x.motivo) || [, "Outro"])[1]))}</span>` : ""}</button></div>`;
+  const contadores = x => (x.estrelas > 0 ? ` · <span class="cnt" title="${esc(T("Estrelas"))}">${svgI(I.estrela)}${x.estrelas}</span>` : "")
+    + (x.adicoes > 0 ? ` · <span class="cnt" title="${esc(T("Adicionaram"))}">${svgI(I.add)}${x.adicoes}</span>` : "");
+  /* estrela na apresentação de uma lista do Explorar (de outra pessoa): 2 leituras ao abrir */
+  let estC = "";
+  function mostrarEstrela(c){
+    const b = $("#inEst"); b.hidden = true; estC = c || "";
+    if (!c || !NUVEM.usuario() || !NUVEM.explorar) return;
+    NUVEM.explorar.estrela(c).then(s => { if (estC !== c || !s || s.meu) return; pintarEstrela(s.tem, s.n); b.hidden = false; }).catch(() => {});
+  }
+  function pintarEstrela(tem, n){
+    const b = $("#inEst"); b.setAttribute("aria-pressed", String(tem));
+    b.innerHTML = svgI(I.estrela) + (n > 0 ? `<span>${n}</span>` : ""); b.title = tem ? T("Tirar estrela") : T("Dar estrela");
+    b.setAttribute("aria-label", b.title);
+  }
+  $("#inEst").onclick = async () => {
+    const b = $("#inEst"), c = estC, dar = b.getAttribute("aria-pressed") !== "true"; if (!c) return;
+    b.disabled = true;
+    try {
+      const n = await NUVEM.explorar.estrelar(c, dar); pintarEstrela(dar, Math.max(0, n));
+      const x = comunidade && (comunidade.ok || []).find(y => y.c === c); if (x){ x.estrelas = Math.max(0, n); if (aba() === "explorar") desenhar(); }
+    } catch(e){ aviso(T("Sem conexão")); }
+    finally { b.disabled = false; }
+  };
   function abrirCom(c){ try { sessionStorage.setItem(LS_LINK, c); } catch(e){} abrirLinkPend(); }
   function decidirCom(btn){
     const c = btn.dataset.lk, tipo = btn.dataset.adm, x = (tipo === "den" ? comunidade.den : comunidade.fila).find(y => y.c === c) || {};
@@ -2158,11 +2188,13 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     $("#inTemas").hidden = blocos.length < 2;
     $("#inIr").textContent = T("Começar");
     const add = $("#inAdd"); add.hidden = false; add.textContent = T("+ Minha lista"); $("#inAtu").hidden = true;
+    mostrarEstrela(c);
     $("#dlgIntro").showModal(); $("#inIr").focus();
   }
   async function guardarLink(){
     const rec = linkRec; linkRec = null; if (!rec) return null;
     await QI.importadas.gravar(rec);
+    if (rec.origemLink && NUVEM.explorar) NUVEM.explorar.adicionei(rec.origemLink.c);   /* "quantos adicionaram" (só conta em lista do Explorar) */
     NUVEM.listaMudou && NUVEM.listaMudou(rec.id);
     QI.ocultas.mostrar(rec.id);
     await carregarImportadas();

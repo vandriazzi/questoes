@@ -276,7 +276,7 @@
     await emLote(ops);
     await emLote([l => l.set(docC(c), {dono: uid, titulo: String((rec.prova && rec.prova.titulo) || "").slice(0, 120), n, v, em: Date.now(), autor})]);
     /* publicada no Explorar: o conteúdo mudou, volta para a fila de aprovação */
-    if (ant.pub) await emLote([l => l.set(docE(c), metaExp(rec, autor))]);
+    if (ant.pub) await emLote([l => l.set(docE(c), metaExp(rec, autor), {merge: true})]);   /* merge: mantém estrelas e adições */
     return ant.pub ? {c, n, v, h, pub: true} : {c, n, v, h};
   }
   const autorAtual = async () => { try { const p = await perfil.ler(); return (p && p.usuario) || ""; } catch(_){ return ""; } };
@@ -305,7 +305,7 @@
       const imp = window.QI.importadas, rec = await imp.ler(id); if (!rec) throw new Error("lista não encontrada");
       if (rec.origemLink) throw new Error("lista de outra pessoa");
       const l = await enviarLink(rec), autor = await autorAtual();
-      await emLote([b => b.set(docE(l.c), metaExp(rec, autor))]);
+      await emLote([b => b.set(docE(l.c), metaExp(rec, autor), {merge: true})]);
       rec.link = Object.assign({}, l, {pub: true}); await imp.gravar(rec); listaMudou(id);
       return l.c;
     },
@@ -342,8 +342,40 @@
       const r = await fb.fs.getDocs(fb.fs.query(fb.fs.collection(fb.D, "denuncias"), fb.fs.limit(200))); usar(Math.max(1, r.size || 0), 0);
       return emLista(r, "id");
     },
-    async ignorar(id){ await carregar(); if (!explorar.admin()) return; await emLote([b => b.delete(fb.fs.doc(fb.D, "denuncias", id))]); }
+    async ignorar(id){ await carregar(); if (!explorar.admin()) return; await emLote([b => b.delete(fb.fs.doc(fb.D, "denuncias", id))]); },
+    /* estrela, como no GitHub (2026-12-17): explorar/{c}/estrelas/{uid} e o contador "estrelas" da lista mudam na mesma gravação;
+       as regras conferem que o contador sobe ou desce exatamente 1 junto com o documento da pessoa. {tem, n, meu} ou null (2 leituras) */
+    async estrela(c){
+      await carregar(); if (!fb || !usuario || !CODIGO.test(c || "")) return null;
+      let m; try { m = await fb.fs.getDoc(docE(c)); } catch(_){ return null; } usar(1, 0);
+      if (!m.exists() || m.data().status !== "ok") return null;
+      const e = await fb.fs.getDoc(fb.fs.doc(fb.D, "explorar", c, "estrelas", usuario.uid)); usar(1, 0);
+      return {tem: e.exists(), n: m.data().estrelas || 0, meu: m.data().dono === usuario.uid};
+    },
+    /* dá (dar = true) ou tira a estrela; devolve o novo total. Se outra pessoa mexeu ao mesmo tempo, relê e tenta de novo */
+    async estrelar(c, dar){
+      await carregar(); if (!fb || !usuario || !CODIGO.test(c || "")) throw new Error("sem conta");
+      return contar(c, "estrelas", dar ? 1 : -1);
+    },
+    /* "quantos adicionaram": cada conta conta uma vez (explorar/{c}/adicoes/{uid}); só para listas aprovadas. Sem erro se já contou */
+    async adicionei(c){
+      try {
+        await carregar(); if (!fb || !usuario || !CODIGO.test(c || "")) return;
+        const ja = await fb.fs.getDoc(fb.fs.doc(fb.D, "explorar", c, "adicoes", usuario.uid)); usar(1, 0);
+        if (!ja.exists()) await contar(c, "adicoes", 1);
+      } catch(_){}
+    }
   };
+  async function contar(c, campo, d){
+    const ref = fb.fs.doc(fb.D, "explorar", c, campo, usuario.uid);
+    for (let tentativa = 0; ; tentativa++){
+      const m = await fb.fs.getDoc(docE(c)); usar(1, 0);
+      if (!m.exists() || m.data().status !== "ok") throw new Error("lista fora do Explorar");
+      const n = (m.data()[campo] || 0) + d;
+      try { await emLote([b => d > 0 ? b.set(ref, {em: Date.now()}) : b.delete(ref), b => b.update(docE(c), {[campo]: n})]); return n; }
+      catch(e){ if (tentativa >= 2) throw e; }
+    }
+  }
   const link = {
     codigo: c => CODIGO.test(c || ""),
     /* liga (ou atualiza) o link da lista id; devolve o código */
