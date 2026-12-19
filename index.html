@@ -891,7 +891,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 <script src="idioma.js?v=cadb638c2b"></script>
 <script src="site.js?v=5d8b35b4d4"></script>
 <script src="nuvem-config.js?v=ce016325d5"></script>
-<script src="nuvem.js?v=7bd86975cc"></script>
+<script src="nuvem.js?v=c52ae16601"></script>
 <script>
 (function(){
   "use strict";
@@ -1027,13 +1027,15 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     if (!ja && Date.now() - (m._em || 0) < 30 * 60e3) return;
     conferindoExp = true;
     const msgs = []; let mudou = false;
+    const dia = ja || Date.now() - (m._dia || 0) > 864e5;   /* economia: aprovadas e recusadas só uma vez por dia; na fila, a cada 30 min */
     try {
       for (const e of minhas){
+        if (!dia && m[e.link] && m[e.link] !== "fila") continue;
         const x = await NUVEM.explorar.estado(e.link), st = x ? x.status : "fora";
         if (m[e.link] === "fila" && (st === "ok" || st === "nao")) msgs.push(T(st === "ok" ? "Aprovada" : "Recusada") + ": " + nomeDe(e));
         if (m[e.link] !== st){ m[e.link] = st; mudou = true; }
       }
-      m._em = Date.now(); gravarExpSt(m);
+      m._em = Date.now(); if (dia) m._dia = Date.now(); gravarExpSt(m);
     } catch(e){}
     finally { conferindoExp = false; }
     if (msgs.length) aviso(msgs.join(" · "));
@@ -1800,7 +1802,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       catch(e){ if (e && (e.code === "ocupado" || e.code === "cedo")){ gravarEu({...loc, usuario: loc.usAntes || "", pend: false}); aviso(e.code === "cedo" ? T("Troca do @ liberada em {d}", {d: new Date(e.libera).toLocaleDateString(T.locale(), {day: "numeric", month: "short"})}) : T("Esse usuário já existe")); } }
       if (aba() === "perfil") desenharPerfil(); return;
     }
-    try { const p = await NUVEM.perfil.ler(); if (p){ gravarEu({usuario: p.usuario || "", nome: p.nome || "", bio: p.bio || "", foto: p.foto || "", links: Array.isArray(p.links) ? p.links : []}); if (aba() === "perfil") desenharPerfil(); } } catch(e){}
+    /* economia: o perfil só muda quando a própria pessoa edita; relê no máximo a cada 12 h (não a cada abertura da página) */
+    if (loc._lido && Date.now() - loc._lido < 12 * 36e5) return;
+    try { const p = await NUVEM.perfil.ler(); if (p){ gravarEu({usuario: p.usuario || "", nome: p.nome || "", bio: p.bio || "", foto: p.foto || "", links: Array.isArray(p.links) ? p.links : [], _lido: Date.now()}); if (aba() === "perfil") desenharPerfil(); } else gravarEu({...euLocal(), _lido: Date.now()}); } catch(e){}
   }
   async function salvarEu(novo){
     const antes = euLocal(), p = Object.assign({}, antes, novo);
@@ -2172,6 +2176,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       const adm = NUVEM.explorar.admin();
       const [ok, fila, den] = await Promise.all([NUVEM.explorar.listar("ok"), adm ? NUVEM.explorar.listar("fila") : [], adm ? NUVEM.explorar.denuncias() : []]);
       const porEm = (a, b) => (b.em || 0) - (a.em || 0);
+      /* autores que vieram na vitrine (nome, @ e foto pequena): não lê um perfil por autor */
+      const va = NUVEM.explorar.autores ? NUVEM.explorar.autores() : {};
+      for (const [d, p] of Object.entries(va)) if (!porUid.has(d)) porUid.set(d, Object.assign({uid: d}, p));
       comunidade = {ok: ok.sort(porFama), fila: fila.sort(porEm), den: den.sort(porEm)};
     } catch(e){ comunidade = {ok: [], fila: [], den: []}; }
     finally { carregandoCom = false; }

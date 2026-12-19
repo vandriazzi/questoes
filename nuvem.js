@@ -183,7 +183,7 @@
     const U = await lerUsuario();
     const naNuvem = U.chave || null, aqui = QI.chaveTexto();
     if (aqui && (await QI.chaveValida())){
-      if (naNuvem !== aqui){ await fb.fs.setDoc(ref, {chave: aqui}, {merge: true}); usar(0, 1); U.chave = aqui; }
+      if (naNuvem !== aqui){ await fb.fs.setDoc(ref, {chave: aqui}, {merge: true}); usar(0, 1); U.chave = aqui; guardarU(); }
       return false;
     }
     return naNuvem ? QI.usarChave(naNuvem) : false;
@@ -201,10 +201,17 @@
   /* documento da conta (usuarios/{uid}): chave das provas e índice de mudanças. Lido uma vez e reaproveitado por 5 s
      (abrir o app pede a chave e logo depois sincroniza: uma leitura só) */
   let docU = null;
+  /* economia: também guardado na aba (sessionStorage) por 2 min, para ir da página inicial à lista e voltar sem reler.
+     Voltar ao app (outra aba, celular desbloqueado) e a internet voltar sempre releem (esquecerU) */
+  const SS = (() => { try { return window.sessionStorage || null; } catch(_){ return null; } })(), SS_U = "qi-sync:docU", U_VALE = 120000;
+  const guardarU = () => { if (SS && docU) try { SS.setItem(SS_U, JSON.stringify(docU)); } catch(_){} };
+  const esquecerU = () => { docU = null; if (SS) try { SS.removeItem(SS_U); } catch(_){} };
   async function lerUsuario(){
     if (docU && docU.uid === usuario.uid && Date.now() - docU.em < 5000) return docU.dados;
+    if (!docU && SS) try { const c = JSON.parse(SS.getItem(SS_U) || "null"); if (c && c.uid === usuario.uid && Date.now() - c.em < U_VALE){ docU = c; return c.dados; } } catch(_){}
     const s = await fb.fs.getDoc(fb.fs.doc(fb.D, "usuarios", usuario.uid)); usar(1, 0);
     docU = {uid: usuario.uid, em: Date.now(), dados: s.exists() ? s.data() : {}};
+    guardarU();
     return docU.dados;
   }
 
@@ -215,12 +222,14 @@
     formato: u => USUARIO.test(u) && !/^[.]|[.]$|\.\./.test(u),
     async ler(uid){
       await carregar(); if (!fb || !usuario) return null;
-      const d = await fb.fs.getDoc(fb.fs.doc(fb.D, "perfis", uid || usuario.uid));
+      const d = await fb.fs.getDoc(fb.fs.doc(fb.D, "perfis", uid || usuario.uid)); usar(1, 0);
       return d.exists() ? d.data() : null;
     },
     /* perfil de outra pessoa (2026-12-17): pelo @ (nomes/{u} → perfis/{uid}, 2 leituras) ou pelo uid (1 leitura); volta com uid */
     async porNome(u){
       await carregar(); if (!fb || !usuario || !perfil.formato(u || "")) return null;
+      const va = autoresVitrine(), daVit = Object.keys(va).find(d => va[d].usuario === u);   /* @ que está na vitrine: pula nomes/ */
+      if (daVit){ const p = await perfil.deUid(daVit); if (p && p.usuario === u) return p; }
       const n = await fb.fs.getDoc(fb.fs.doc(fb.D, "nomes", u)); usar(1, 0);
       return n.exists() ? perfil.deUid(n.data().uid) : null;
     },
@@ -319,8 +328,55 @@
       em: Date.now(), status: direto ? "ok" : "fila"};
   }
   const emLista = (docs, chave) => { const r = []; docs.forEach(d => r.push(Object.assign(d.data(), {[chave]: d.id}))); return r; };
+  /* vitrine do Explorar (economia): publico/vitrine = {em, itens: [cartões aprovados], autores: {uid: {usuario, nome, foto de 64 px}}}.
+     Montada só pelo administrador (ao aprovar, recusar ou confiar, e ao abrir o Explorar com ela velha); os outros leem 1 documento,
+     guardado no aparelho por 1 h (qi-sync:vitrine). Sem vitrine (ainda não montada ou sem permissão), cai na consulta antiga. */
+  const LS_VIT = "qi-sync:vitrine", LS_VITSUJA = "qi-sync:vitSuja", VIT_VALE = 36e5, VIT_VELHA = 6 * 36e5;
+  const CAMPOS_VIT = ["c", "dono", "titulo", "autor", "n", "area", "disciplina", "banca", "idioma", "em", "estrelas", "adicoes"];
+  function vitrineGuardada(){ const c = lerJ(LS_VIT, null); return c && c.d && Date.now() - (c.lida || 0) < VIT_VALE ? c.d : null; }
+  async function lerVitrine(){
+    const c = vitrineGuardada(); if (c) return c;
+    const d = await fb.fs.getDoc(fb.fs.doc(fb.D, "publico", "vitrine")); usar(1, 0);
+    const v = d.exists() ? d.data() : null;
+    if (v) gravarJ(LS_VIT, {lida: Date.now(), d: v});
+    return v;
+  }
+  /* foto do perfil (até ~80 KB) reduzida a 64 px (~3 KB) para caber na vitrine; sem tela (testes), sem foto */
+  function miniFoto(src){
+    return new Promise(ok => {
+      if (!src || typeof document === "undefined" || !document.createElement || typeof Image === "undefined") return ok("");
+      const im = new Image(); im.onerror = () => ok("");
+      im.onload = () => { try { const cv = document.createElement("canvas"), s = 64, r = Math.max(s / im.width, s / im.height);
+        cv.width = cv.height = s; cv.getContext("2d").drawImage(im, (s - im.width * r) / 2, (s - im.height * r) / 2, im.width * r, im.height * r);
+        ok(cv.toDataURL("image/jpeg", 0.7)); } catch(_){ ok(""); } };
+      im.src = src;
+    });
+  }
+  async function montarVitrine(){
+    const q = fb.fs.query(fb.fs.collection(fb.D, "explorar"), fb.fs.where("status", "==", "ok"), fb.fs.limit(300));
+    const r = await fb.fs.getDocs(q); usar(Math.max(1, r.size || 0), 0);
+    const itens = emLista(r, "c").map(x => CAMPOS_VIT.reduce((o, k) => (x[k] !== undefined && (o[k] = x[k]), o), {}));
+    const antes = (lerJ(LS_VIT, null) || {}).d || {}, autores = {};
+    for (const uid of [...new Set(itens.map(x => x.dono))].slice(0, 60)){
+      let p = null; try { p = await perfil.deUid(uid); } catch(_){}
+      if (!p || !p.usuario) continue;
+      const velho = (antes.autores || {})[uid];
+      autores[uid] = {usuario: p.usuario, nome: String(p.nome || "").slice(0, 40), pe: p.em || 0,
+        foto: velho && velho.pe === (p.em || 0) && velho.foto ? velho.foto : await miniFoto(p.foto)};
+    }
+    const dados = {em: Date.now(), itens, autores};
+    await fb.fs.setDoc(fb.fs.doc(fb.D, "publico", "vitrine"), dados); usar(0, 1);
+    gravarJ(LS_VIT, {lida: Date.now(), d: dados}); try { remOrig.call(ls, LS_VITSUJA); } catch(_){}
+    return dados;
+  }
+  /* o administrador mexeu no Explorar: remonta daqui a 10 s (várias decisões seguidas = uma remontagem) */
+  let vitT = null;
+  function vitrineSuja(){ gravarJ(LS_VITSUJA, 1); clearTimeout(vitT); vitT = setTimeout(() => { montarVitrine().catch(e => console.warn("vitrine:", e)); }, 10000); }
+  const LS_EST = "qi-sync:estrelas";   /* {uid:código: {tem, n, em}}: a sua estrela em cada lista, guardada no aparelho */
+  const autoresVitrine = () => (((lerJ(LS_VIT, null) || {}).d || {}).autores) || {};
   const explorar = {
     admin: () => !!usuario && ADMINS.includes(usuario.uid),
+    autores: () => autoresVitrine(),
     confiavel: async () => { await carregar(); return fb ? souConfiavel() : false; },
     /* administrador: ver e mudar se alguém é autor de confiança */
     async ehConfiavel(uid){
@@ -331,6 +387,7 @@
       await carregar(); if (!fb || !usuario || !uid) throw new Error("sem conta");
       const ref = fb.fs.doc(fb.D, "confiaveis", uid);
       await emLote([b => sim ? b.set(ref, {em: Date.now()}) : b.delete(ref)]);
+      vitrineSuja();
     },
     /* manda a lista id para a fila (liga o link, se ainda não tiver) */
     async publicar(id){
@@ -359,6 +416,12 @@
     /* listas aprovadas (ou, para o administrador, a fila) */
     async listar(status = "ok"){
       await carregar(); if (!fb || !usuario) return [];
+      if (status === "ok"){
+        let v = null; try { v = await lerVitrine(); } catch(_){}
+        if (explorar.admin() && (!v || getOrig.call(ls, LS_VITSUJA) || Date.now() - (v.em || 0) > VIT_VELHA))
+          try { v = await montarVitrine(); } catch(e){ console.warn("vitrine:", e); }
+        if (v && Array.isArray(v.itens)) return v.itens.map(x => Object.assign({}, x));
+      }
       const q = fb.fs.query(fb.fs.collection(fb.D, "explorar"), fb.fs.where("status", "==", status), fb.fs.limit(200));
       const r = await fb.fs.getDocs(q); usar(Math.max(1, r.size || 0), 0);
       return emLista(r, "c");
@@ -366,6 +429,8 @@
     /* listas aprovadas de uma pessoa (página do perfil) */
     async doAutor(uid){
       await carregar(); if (!fb || !usuario || !uid) return [];
+      const v = vitrineGuardada();   /* autor que já está na vitrine guardada: 0 leituras */
+      if (v && v.autores && v.autores[uid] && Array.isArray(v.itens)) return v.itens.filter(x => x.dono === uid).map(x => Object.assign({}, x));
       const q = fb.fs.query(fb.fs.collection(fb.D, "explorar"), fb.fs.where("dono", "==", uid), fb.fs.where("status", "==", "ok"), fb.fs.limit(100));
       const r = await fb.fs.getDocs(q); usar(Math.max(1, r.size || 0), 0);
       return emLista(r, "c");
@@ -373,6 +438,7 @@
     async decidir(c, status){
       await carregar(); if (!explorar.admin() || !["ok", "nao"].includes(status)) throw new Error("sem permissão");
       await emLote([b => b.update(docE(c), {status})]);
+      vitrineSuja();
     },
     async denunciar(c, motivo){
       await carregar(); if (!fb || !usuario || !CODIGO.test(c || "") || !MOTIVOS.includes(motivo)) throw new Error("denúncia inválida");
@@ -390,6 +456,17 @@
        as regras conferem que o contador sobe ou desce exatamente 1 junto com o documento da pessoa. {tem, n, meu} ou null (2 leituras) */
     async estrela(c){
       await carregar(); if (!fb || !usuario || !CODIGO.test(c || "")) return null;
+      /* economia: lista que está na vitrine guardada: o total vem dela e a sua estrela fica guardada no aparelho (0 ou 1 leitura) */
+      const v = vitrineGuardada(), it = v && Array.isArray(v.itens) && v.itens.find(x => x.c === c);
+      if (it){
+        const g = lerJ(LS_EST, {}), mk = usuario.uid + ":" + c, x = g[mk], meu = it.dono === usuario.uid;
+        if (x && x.em >= (v.em || 0)) return {tem: x.tem, n: x.n, meu};
+        if (meu) return {tem: false, n: it.estrelas || 0, meu};
+        const e = await fb.fs.getDoc(fb.fs.doc(fb.D, "explorar", c, "estrelas", usuario.uid)); usar(1, 0);
+        const r = {tem: e.exists(), n: Math.max(it.estrelas || 0, e.exists() ? 1 : 0), meu};
+        g[mk] = {tem: r.tem, n: r.n, em: Date.now()}; gravarJ(LS_EST, g);
+        return r;
+      }
       let m; try { m = await fb.fs.getDoc(docE(c)); } catch(_){ return null; } usar(1, 0);
       if (!m.exists() || m.data().status !== "ok") return null;
       const e = await fb.fs.getDoc(fb.fs.doc(fb.D, "explorar", c, "estrelas", usuario.uid)); usar(1, 0);
@@ -398,7 +475,9 @@
     /* dá (dar = true) ou tira a estrela; devolve o novo total. Se outra pessoa mexeu ao mesmo tempo, relê e tenta de novo */
     async estrelar(c, dar){
       await carregar(); if (!fb || !usuario || !CODIGO.test(c || "")) throw new Error("sem conta");
-      return contar(c, "estrelas", dar ? 1 : -1);
+      const n = await contar(c, "estrelas", dar ? 1 : -1);
+      const g = lerJ(LS_EST, {}); g[usuario.uid + ":" + c] = {tem: !!dar, n, em: Date.now()}; gravarJ(LS_EST, g);
+      return n;
     },
     /* "quantos adicionaram": cada conta conta uma vez (explorar/{c}/adicoes/{uid}); só para listas aprovadas. Sem erro se já contou */
     async adicionei(c){
@@ -587,7 +666,8 @@
       const uid = usuario.uid, U = await lerUsuario(), indice = U.indice || null;
       const vistoTodos = lerJ(LS_VISTO, {}), visto = vistoTodos[uid] || {};
       const cheia = lerJ(LS_CHEIA, {});
-      const completa = !indice || (!grupos && Date.now() - (cheia[uid] || 0) > 864e5);
+      /* varredura completa (lê todos os grupos): sem índice, ou uma vez por semana como garantia (antes: por dia; economia) */
+      const completa = !indice || (!grupos && Date.now() - (cheia[uid] || 0) > 7 * 864e5);
       const remotos = new Map();
       let lista;
       if (completa){
@@ -633,6 +713,7 @@
       vistoTodos[uid] = visto; gravarJ(LS_VISTO, vistoTodos);
       if (completa && !grupos){ cheia[uid] = Date.now(); gravarJ(LS_CHEIA, cheia); }
       try { mudaram += await sincListas(uid, U, !grupos); } catch(e){ console.warn("listas na nuvem:", e); }
+      guardarU();   /* índice e listas atualizados por este envio */
       if (trocou) recarregar();                             // a tela ainda mostra a conta anterior
       return mudaram;
     });
@@ -640,19 +721,25 @@
     return tarefa;
   }
 
-  /* depois de mexer: espera 20 s sem mudanças e envia tudo de uma vez (quem responde várias questões seguidas faz
+  /* depois de mexer: espera 60 s sem mudanças (antes 20 s; economia) e envia tudo de uma vez (quem responde várias questões seguidas faz
      poucos envios); ao sair da página ou trocar de aba, envia na hora */
-  let espera = null;
-  aoSujar = () => { if (!usuario) return; clearTimeout(espera); espera = setTimeout(() => sincronizar([...sujos]).catch(() => {}), 20000); };
+  /* teto (2026-12-19): com o cronômetro ligado a prova grava a cada 5 s e a espera nunca terminava (só enviava ao sair);
+     agora envia no máximo 3 min depois da primeira mudança pendente */
+  let espera = null, sujoDesde = 0;
+  aoSujar = () => {
+    if (!usuario) return; clearTimeout(espera);
+    const agora = Date.now(); if (!sujoDesde) sujoDesde = agora;
+    espera = setTimeout(() => { sujoDesde = 0; sincronizar([...sujos]).catch(() => {}); }, Math.max(0, Math.min(60000, sujoDesde + 180000 - agora)));
+  };
   /* ao sair: envia na hora. Ao voltar (outra aba, outro app, celular desbloqueado) e quando a internet
      volta: envia e traz, para continuar de onde parou no outro aparelho.
      Ouvido na janela (depois da página): a prova grava o que estava pendente antes de enviar. */
   let saiuEm = 0;
-  const trazer = () => { if (!usuario) return; clearTimeout(espera); sincronizar().then(n => { if (n) window.dispatchEvent(new Event("qi-nuvem")); }).catch(() => {}); };
+  const trazer = () => { if (!usuario) return; clearTimeout(espera); sujoDesde = 0; esquecerU(); sincronizar().then(n => { if (n) window.dispatchEvent(new Event("qi-nuvem")); }).catch(() => {}); };
   window.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden"){
       saiuEm = Date.now();
-      if (usuario && (sujos.size || Object.keys(lerLPend()).length)){ clearTimeout(espera); sincronizar([...sujos]).catch(() => {}); }
+      if (usuario && (sujos.size || Object.keys(lerLPend()).length)){ clearTimeout(espera); sujoDesde = 0; sincronizar([...sujos]).catch(() => {}); }
     } else if (Date.now() - saiuEm > 3000) trazer();
   });
   window.addEventListener("online", trazer);
