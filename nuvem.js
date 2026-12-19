@@ -283,11 +283,12 @@
     for (let k = 0; k < n; k++){ const t = txt.slice(k * PEDACO, (k + 1) * PEDACO); ops.push(l => l.set(docC(c, k), {t, v, k, dono: uid})); }
     for (let k = n; k < (ant.n || 0); k++) ops.push(l => l.delete(docC(c, k)));
     const autor = await autorAtual();
+    /* publicada no Explorar: volta para a fila ANTES do conteúdo novo (as regras negam mudar o conteúdo de uma lista aprovada,
+       a não ser de autor de confiança); merge mantém estrelas e adições */
+    if (ant.pub){ const direto = await souConfiavel(); await emLote([l => l.set(docE(c), metaExp(rec, autor, direto), {merge: true})]); }
     /* o documento principal vai por último, sozinho: quem abrir no meio do envio ainda vê a versão velha inteira */
     await emLote(ops);
     await emLote([l => l.set(docC(c), {dono: uid, titulo: String((rec.prova && rec.prova.titulo) || "").slice(0, 120), n, v, em: Date.now(), autor})]);
-    /* publicada no Explorar: o conteúdo mudou, volta para a fila de aprovação */
-    if (ant.pub){ const direto = await souConfiavel(); await emLote([l => l.set(docE(c), metaExp(rec, autor, direto), {merge: true})]); }   /* merge: mantém estrelas e adições */
     return ant.pub ? {c, n, v, h, pub: true} : {c, n, v, h};
   }
   const autorAtual = async () => { try { const p = await perfil.ler(); return (p && p.usuario) || ""; } catch(_){ return ""; } };
@@ -375,7 +376,9 @@
     },
     async denunciar(c, motivo){
       await carregar(); if (!fb || !usuario || !CODIGO.test(c || "") || !MOTIVOS.includes(motivo)) throw new Error("denúncia inválida");
-      await emLote([b => b.set(fb.fs.doc(fb.fs.collection(fb.D, "denuncias")), {c, uid: usuario.uid, motivo, em: Date.now()})]);
+      /* uma por conta por lista (id = código_uid); denunciar de novo a mesma é negado pelas regras e conta como já enviada */
+      try { await emLote([b => b.set(fb.fs.doc(fb.D, "denuncias", c + "_" + usuario.uid), {c, uid: usuario.uid, motivo, em: Date.now()})]); }
+      catch(e){ if (!/permission/i.test(e.code || e.message || "")) throw e; }
     },
     async denuncias(){
       await carregar(); if (!explorar.admin()) return [];

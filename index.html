@@ -889,9 +889,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
 <script src="idioma.js?v=cadb638c2b"></script>
-<script src="site.js?v=5af54468a0"></script>
+<script src="site.js?v=5d8b35b4d4"></script>
 <script src="nuvem-config.js?v=ce016325d5"></script>
-<script src="nuvem.js?v=6815f3f662"></script>
+<script src="nuvem.js?v=7bd86975cc"></script>
 <script>
 (function(){
   "use strict";
@@ -1485,7 +1485,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       const antigo = await QI.importadas.ler(id), d = r.dados || {};
       let rec;
       if (d.fonte){ const fonte = Object.assign({}, d.fonte, {id}); rec = {id, prova: QI.deSimples(fonte), fonte}; }
-      else { const P = Object.assign({}, d.prova, {id}); delete P.saida; if (QI.validar(P)) throw new Error("lista"); rec = {id, prova: P}; }
+      else { const P = QI.limpar(Object.assign({}, d.prova, {id})); delete P.saida; if (QI.validar(P)) throw new Error("lista"); rec = {id, prova: P}; }
       rec.importadaEm = (antigo && antigo.importadaEm) || Date.now(); rec.origemLink = {c, v: r.meta.v, autor: r.meta.autor || ""}; rec.link = null;
       await QI.importadas.gravar(rec); NUVEM.listaMudou && NUVEM.listaMudou(id);
       await carregarImportadas(); desenhar();
@@ -1780,7 +1780,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* normaliza: sem esquema vira https://; só https e com domínio; "" = vazio, null = inválido */
   const normLink = v => { v = String(v || "").trim(); if (!v) return ""; if (!/^[a-z]+:\/\//i.test(v)) v = "https://" + v.replace(/^\/+/, "");
     try { const u = new URL(v); return u.protocol === "https:" && u.hostname.includes(".") ? u.href.slice(0, 200) : null; } catch(e){ return null; } };
-  const linksHTML = ls => (Array.isArray(ls) ? ls : []).slice(0, 3).map(l => { let h = ""; try { h = new URL(l).hostname.replace(/^www\.|^m\./, ""); } catch(e){ return ""; }
+  const linksHTML = ls => (Array.isArray(ls) ? ls : []).slice(0, 3).map(l => { let h = ""; try { const u = new URL(l); if (u.protocol !== "https:") return ""; h = u.hostname.replace(/^www\.|^m\./, ""); } catch(e){ return ""; }
     const s = SITES.find(x => x[0].test(h)), nome = s ? s[1] : h;
     return `<a href="${esc(l)}" target="_blank" rel="noopener noreferrer nofollow" title="${esc(nome)}" aria-label="${esc(nome)}">${svgI(s ? s[2] : LINK_GERAL)}</a>`; }).join("");
   const LS_EU = "qi-site:eu";
@@ -2240,7 +2240,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     let rec;
     try {
       if (d.fonte){ const fonte = Object.assign({}, d.fonte, {id}); rec = {id, prova: QI.deSimples(fonte), fonte}; }
-      else if (d.prova){ const P = Object.assign({}, d.prova, {id}); delete P.saida; const prob = QI.validar(P); if (prob) throw new Error(prob); rec = {id, prova: P}; }
+      else if (d.prova){ const P = QI.limpar(Object.assign({}, d.prova, {id})); delete P.saida; const prob = QI.validar(P); if (prob) throw new Error(prob); rec = {id, prova: P}; }
       else throw new Error("vazio");
     } catch(e){ aviso(T("Lista com problema")); return; }
     rec.importadaEm = Date.now(); rec.origemLink = {c, v: r.meta.v, autor: r.meta.autor || ""}; rec.link = null;
@@ -2333,7 +2333,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   const SEPT = /\s+[—–]\s+/;
   const blocoQ = q => (q.bloco || String(q.tema || "").split(SEPT)[0] || "Geral").trim();
   const subQ = q => { const t = String(q.tema || ""), b = blocoQ(q), pts = t.split(SEPT); return pts.length > 1 && pts[0].trim() === b ? pts.slice(1).join(" — ") : t === b ? "" : t; };
-  const txtQ = h => { const d = document.createElement("div"); d.innerHTML = String(h || "").replace(/<(svg|style|script)[\s\S]*?<\/\1>/gi, " "); return d.textContent.replace(/\s+/g, " ").trim(); };
+  const txtQ = h => new DOMParser().parseFromString(String(h || "").replace(/<(svg|style|script)[\s\S]*?<\/\1>/gi, " "), "text/html").body.textContent.replace(/\s+/g, " ").trim();   /* sem executar nada */
   let mos = null;
   const refK = (pid, qid) => pid + "|" + qid;
   async function abrirMosaico(id){

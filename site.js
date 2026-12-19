@@ -97,6 +97,45 @@
     },
     apagar: id => tx("readwrite", s => s.delete(id))
   };
+  /* limpeza de lista que vem de outra pessoa (link, Explorar), antes de chegar ao motor (auditoria de 2026-12-19).
+     HTML: só tags de texto, tabela e imagem; atributos só alt/class/colspan/rowspan e src de imagem (data: ou https:); script, style,
+     svg e iframe saem inteiros. Campos que o motor põe dentro de atributos (id, correta, cor, img, vídeo) só com caracteres seguros. */
+  const TAGS_OK = new Set(["P", "BR", "B", "I", "STRONG", "EM", "U", "S", "SUB", "SUP", "UL", "OL", "LI", "TABLE", "THEAD", "TBODY", "TFOOT", "TR", "TH", "TD",
+    "IMG", "SPAN", "DIV", "FIGURE", "FIGCAPTION", "SMALL", "MARK", "H3", "H4", "H5", "BLOCKQUOTE", "CODE", "PRE", "HR", "CAPTION"]);
+  const TAGS_FORA = new Set(["SCRIPT", "STYLE", "SVG", "MATH", "IFRAME", "OBJECT", "EMBED", "TEMPLATE", "NOSCRIPT", "LINK", "META", "BASE", "FORM", "INPUT", "BUTTON", "TEXTAREA", "SELECT"]);
+  const imgOk = s => /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/.test(s) || /^https:\/\/[^\s"'<>`]+$/.test(s);
+  function limparHTML(t){
+    t = String(t ?? ""); if (!/[<>]/.test(t)) return t;
+    const doc = new DOMParser().parseFromString("<body>" + t, "text/html");
+    (function anda(n){
+      for (const e of [...n.children]){
+        const tag = e.tagName.toUpperCase();
+        if (TAGS_FORA.has(tag)){ e.remove(); continue; }
+        anda(e);
+        if (!TAGS_OK.has(tag)){ e.replaceWith(...e.childNodes); continue; }
+        for (const a of [...e.attributes]){
+          const nome = a.name.toLowerCase();
+          if (!((nome === "src" && tag === "IMG" && imgOk(a.value)) || ["alt", "class", "colspan", "rowspan"].includes(nome))) e.removeAttribute(a.name);
+        }
+      }
+    })(doc.body);
+    return doc.body.innerHTML;
+  }
+  function limpar(P){
+    const anda = (v, k) => {
+      if (Array.isArray(v)) return v.map(x => anda(x, k));
+      if (v && typeof v === "object"){ const o = {}; for (const [kk, vv] of Object.entries(v)) o[kk] = anda(vv, kk); return o; }
+      if (typeof v !== "string") return v;
+      if (k === "id" || k === "correta") return v.replace(/[^\w.-]/g, "");
+      if (k === "img" || k === "src") return imgOk(v) ? v : "";
+      if (k === "cor") return /^#[0-9a-f]{3,8}$/i.test(v) ? v : "";
+      if (k === "video") return /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\/[\w?=&/.-]+$/.test(v) ? v : "";
+      return limparHTML(v);
+    };
+    const R = {};
+    for (const [k, v] of Object.entries(P || {})) R[k] = typeof v === "string" && k !== "id" ? v : anda(v, k);
+    return R;
+  }
   /* confere o mínimo para o motor abrir; devolve o texto do problema ou "" */
   function validar(P){
     if (!P || typeof P !== "object" || Array.isArray(P)) return "o arquivo não tem uma prova";
@@ -122,9 +161,9 @@
   /* árvore das grandes áreas e subáreas: cópia de ferramentas/areas.json (montar.js avisa se divergir) */
   const AREAS = {"Clínica Médica":["Cardiologia","Pneumologia","Gastroenterologia","Hepatologia","Nefrologia","Endocrinologia","Reumatologia","Hematologia","Oncologia","Infectologia","Neurologia","Psiquiatria","Dermatologia","Geriatria","Emergência","Terapia intensiva","Alergia e imunologia","Distúrbios hidroeletrolíticos e acidobásicos","Clínica geral"],"Cirurgia":["Trauma","Cirurgia geral","Aparelho digestivo","Coloproctologia","Vascular","Urologia","Cirurgia pediátrica","Torácica","Plástica e queimados","Ortopedia","Otorrinolaringologia","Oftalmologia","Neurocirurgia","Cabeça e pescoço","Anestesiologia","Perioperatório"],"Ginecologia e Obstetrícia":["Obstetrícia","Ginecologia","Mastologia","Reprodução humana"],"Pediatria":["Neonatologia","Puericultura","Desenvolvimento","Imunizações","Infectologia pediátrica","Emergência pediátrica","Pneumologia pediátrica","Gastroenterologia pediátrica","Nefrologia pediátrica","Cardiologia pediátrica","Endocrinologia pediátrica","Neurologia pediátrica","Hematologia e oncologia pediátrica","Psiquiatria da infância","Adolescência","Proteção da criança"],"Medicina Preventiva":["Epidemiologia","Bioestatística","Medicina baseada em evidências","Vigilância em saúde","SUS e políticas de saúde","Atenção primária","Saúde do trabalhador","Ética médica","Medicina legal","Rastreamento"]};
   function deSimples(S){
-    const L = "ABCDEFGH", h = t => String(t ?? "").replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]));
+    const L = "ABCDEFGH", h = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
     const par = t => String(t ?? "").trim() ? String(t).trim().split(/\n\s*\n/).map(p => "<p>" + h(p.trim()).replace(/\n/g, "<br>") + "</p>").join("") : "";
-    const okImg = s => /^data:image\/(png|jpe?g|webp|gif);base64,/.test(s) || /^https:\/\//.test(s);
+    const okImg = imgOk;
     const imgTag = s => `<img src="${h(s)}" alt="Imagem da alternativa" style="max-width:100%;height:auto;border-radius:6px">`;
     const lista = v => (Array.isArray(v) ? v : String(v ?? "").split("\n")).map(x => String(x ?? "").trim()).filter(Boolean);
     const titulo = String(S.titulo || "").trim();
@@ -137,7 +176,7 @@
       let id = typeof q.id === "string" && /^[\w-]{1,40}$/.test(q.id) ? q.id : "q" + n;
       while (usados.has(id)) id += "x";
       usados.add(id);
-      const bloco = String(q.tema || "").trim().slice(0, 60) || "Geral";
+      const bloco = h(String(q.tema || "").trim().slice(0, 60)) || "Geral";
       let alts = Array.isArray(q.alternativas) ? q.alternativas : q.alternativas && typeof q.alternativas === "object" ? Object.keys(q.alternativas).sort().map(k => q.alternativas[k]) : [];
       alts = alts.map(a => a && typeof a === "object" ? {texto: String(a.texto ?? "").trim(), imagem: okImg(String(a.imagem || "")) ? String(a.imagem) : ""} : {texto: String(a ?? "").trim(), imagem: ""})
         .filter(a => a.texto || a.imagem);
@@ -171,7 +210,7 @@
       if (vid.length) Q.video = vid.length > 1 ? vid : vid[0];
       /* uma imagem ou várias (imagens: [...]); várias vão empilhadas na mesma figura */
       const imgs = (Array.isArray(q.imagens) ? q.imagens : [q.imagem]).map(s => String(s || "")).filter(okImg).slice(0, 6);
-      if (imgs.length === 1) Q.figura = {legenda: "", nota: "", img: imgs[0], alt: "Imagem da questão"};
+      if (imgs.length === 1) Q.figura = {legenda: "", nota: "", img: h(imgs[0]), alt: "Imagem da questão"};
       else if (imgs.length > 1) Q.figura = {legenda: "", nota: "", svg: '<div style="display:grid;gap:10px">' + imgs.map((s, k) => `<img src="${h(s)}" alt="Imagem ${k + 1} da questão">`).join("") + "</div>"};
       return Q;
     });
@@ -506,7 +545,7 @@
   if ("serviceWorker" in navigator && location.protocol !== "file:")
     navigator.serviceWorker.register("sw.js").catch(() => {});
 
-  window.QI = {chaveValida, entrar, esquecerSenha, catalogo, lerBin, importadas, validar, ehSimples, deSimples, PROMPT_IA, AREAS, itensDe,
+  window.QI = {chaveValida, entrar, esquecerSenha, catalogo, lerBin, importadas, validar, limpar, ehSimples, deSimples, PROMPT_IA, AREAS, itensDe,
     progresso, apagarResultados, ocultas, minhas, recentes, chaveTexto, usarChave, org,
     catalogoCache, provaInteira, qsDe, blocosDe, situacao, geral, montarVirtual, mosaicos, indiceBusca, semAcento, srs, assuntos};
 })();
