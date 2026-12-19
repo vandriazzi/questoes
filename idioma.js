@@ -668,7 +668,14 @@
     ["adicionaram", "added", "añadieron"],
     ["Abra no navegador", "Open in your browser", "Ábrelo en el navegador"],
     ["Abrir no Chrome", "Open in Chrome", "Abrir en Chrome"],
-    ["Abrir no Safari", "Open in Safari", "Abrir en Safari"]
+    ["Abrir no Safari", "Open in Safari", "Abrir en Safari"],
+    ["No Explorar", "In Explore", "En Explorar"],
+    ["Aprovar e confiar", "Approve and trust", "Aprobar y confiar"],
+    ["Autor de confiança", "Trusted author", "Autor de confianza"],
+    ["Confiança retirada", "Trust removed", "Confianza retirada"],
+    ["Tirar confiança", "Remove trust", "Quitar confianza"],
+    ["Confiar", "Trust", "Confiar"],
+    ["Confiável", "Trusted", "De confianza"]
   ];
   for (const [pt, en, es] of DIC){ D.en[pt] = en; D.es[pt] = es; }
   const preencher = (s, v) => v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m) : s;

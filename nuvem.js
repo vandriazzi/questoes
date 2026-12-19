@@ -287,7 +287,7 @@
     await emLote(ops);
     await emLote([l => l.set(docC(c), {dono: uid, titulo: String((rec.prova && rec.prova.titulo) || "").slice(0, 120), n, v, em: Date.now(), autor})]);
     /* publicada no Explorar: o conteúdo mudou, volta para a fila de aprovação */
-    if (ant.pub) await emLote([l => l.set(docE(c), metaExp(rec, autor), {merge: true})]);   /* merge: mantém estrelas e adições */
+    if (ant.pub){ const direto = await souConfiavel(); await emLote([l => l.set(docE(c), metaExp(rec, autor, direto), {merge: true})]); }   /* merge: mantém estrelas e adições */
     return ant.pub ? {c, n, v, h, pub: true} : {c, n, v, h};
   }
   const autorAtual = async () => { try { const p = await perfil.ler(); return (p && p.usuario) || ""; } catch(_){ return ""; } };
@@ -299,24 +299,46 @@
   const ADMINS = Array.isArray(window.DARCY_ADMINS) ? window.DARCY_ADMINS : [];
   const docE = c => fb.fs.doc(fb.D, "explorar", c);
   const MOTIVOS = ["gabarito", "improprio", "autoral", "outro"];
-  function metaExp(rec, autor){
+  /* autores de confiança (2026-12-19): confiaveis/{uid} existe = publica direto, sem fila. Só o administrador grava;
+     a pessoa só lê o próprio (1 leitura por visita). */
+  let confio = null;
+  async function souConfiavel(){
+    if (!usuario) return false;
+    if (confio && confio.uid === usuario.uid) return confio.v;
+    let v = false;
+    try { const d = await fb.fs.getDoc(fb.fs.doc(fb.D, "confiaveis", usuario.uid)); usar(1, 0); v = d.exists(); } catch(_){}
+    confio = {uid: usuario.uid, v}; return v;
+  }
+  function metaExp(rec, autor, direto){
     const P = rec.prova || {}, qs = P.questoes || [], conta = {}, s = (x, m) => String(x || "").slice(0, m);
     for (const q of qs){ const a = q && (q.area || q.bloco); if (a) conta[a] = (conta[a] || 0) + 1; }
     const area = Object.entries(conta).sort((a, b) => b[1] - a[1])[0];
     return {dono: usuario.uid, titulo: s(P.titulo, 120), autor: s(autor, 30), n: qs.length, area: s(area && area[0], 40),
       disciplina: s((P.disciplina || {}).nome, 40), banca: s(P.banca, 40), idioma: ["pt", "en", "es"].includes(P.idioma) ? P.idioma : "pt",
-      em: Date.now(), status: "fila"};
+      em: Date.now(), status: direto ? "ok" : "fila"};
   }
   const emLista = (docs, chave) => { const r = []; docs.forEach(d => r.push(Object.assign(d.data(), {[chave]: d.id}))); return r; };
   const explorar = {
     admin: () => !!usuario && ADMINS.includes(usuario.uid),
+    confiavel: async () => { await carregar(); return fb ? souConfiavel() : false; },
+    /* administrador: ver e mudar se alguém é autor de confiança */
+    async ehConfiavel(uid){
+      await carregar(); if (!fb || !usuario || !uid) return false;
+      const d = await fb.fs.getDoc(fb.fs.doc(fb.D, "confiaveis", uid)); usar(1, 0); return d.exists();
+    },
+    async confiar(uid, sim){
+      await carregar(); if (!fb || !usuario || !uid) throw new Error("sem conta");
+      const ref = fb.fs.doc(fb.D, "confiaveis", uid);
+      await emLote([b => sim ? b.set(ref, {em: Date.now()}) : b.delete(ref)]);
+    },
     /* manda a lista id para a fila (liga o link, se ainda não tiver) */
     async publicar(id){
       await carregar(); if (!fb || !usuario) throw new Error("sem conta");
       const imp = window.QI.importadas, rec = await imp.ler(id); if (!rec) throw new Error("lista não encontrada");
       if (rec.origemLink) throw new Error("lista de outra pessoa");
       const l = await enviarLink(rec), autor = await autorAtual();
-      await emLote([b => b.set(docE(l.c), metaExp(rec, autor), {merge: true})]);
+      const direto = await souConfiavel();
+      await emLote([b => b.set(docE(l.c), metaExp(rec, autor, direto), {merge: true})]);
       rec.link = Object.assign({}, l, {pub: true}); await imp.gravar(rec); listaMudou(id);
       return l.c;
     },

@@ -888,10 +888,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=4a645776c9"></script>
+<script src="idioma.js?v=cadb638c2b"></script>
 <script src="site.js?v=5af54468a0"></script>
 <script src="nuvem-config.js?v=ce016325d5"></script>
-<script src="nuvem.js?v=3231d95e80"></script>
+<script src="nuvem.js?v=6815f3f662"></script>
 <script>
 (function(){
   "use strict";
@@ -1620,7 +1620,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     try {
       await NUVEM.carregar();
       if (!NUVEM.usuario()) v = {sem: 1};
-      else { const p = await NUVEM.perfil.porNome(u); if (p){ porUid.set(p.uid, p); v = {p, ls: (await NUVEM.explorar.doAutor(p.uid)).sort(porFama)}; } }
+      else { const p = await NUVEM.perfil.porNome(u); if (p){ porUid.set(p.uid, p); v = {p, ls: (await NUVEM.explorar.doAutor(p.uid)).sort(porFama)};
+        if (NUVEM.explorar.admin() && NUVEM.explorar.ehConfiavel && p.uid !== NUVEM.usuario().uid) v.conf = await NUVEM.explorar.ehConfiavel(p.uid); } }
     } catch(e){ v = {erro: 1}; }
     pessoas.set(u, v);
     if (perfilAberto() === u && aba() === "explorar") desenhar();
@@ -1648,11 +1649,17 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       const b = $("#tpEntrar"); if (b) b.onclick = async () => { await entrarGoogle(); pessoas.delete(u); desenhar(); };
       return;
     }
+    requestAnimationFrame(() => { const b = $("#tpConf"); if (b) b.onclick = async () => {
+      b.disabled = true;
+      try { await NUVEM.explorar.confiar(v.p.uid, !v.conf); v.conf = !v.conf; aviso(T(v.conf ? "Autor de confiança" : "Confiança retirada")); desenhar(); }
+      catch(e){ aviso(T("Sem conexão")); b.disabled = false; }
+    }; });
     const {p, ls} = v, eu = (NUVEM.usuario() || {}).uid === p.uid, seg = sigo(p.usuario);
     const nums = [[ls.length, T("listas")], [ls.reduce((s, x) => s + (x.estrelas || 0), 0), T("estrelas")], [ls.reduce((s, x) => s + (x.adicoes || 0), 0), T("adicionaram")]];
     $("#expL").innerHTML = `<div class="perfil-topo">${avatar(p)}<div class="perfil-id"><h2>${esc(p.nome || p.usuario)}</h2><span class="m">@${esc(p.usuario)}</span></div></div>
       ${p.bio ? `<p class="perfil-bio">${esc(p.bio)}</p>` : ""}${p.links && p.links.length ? `<div class="perfil-links">${linksHTML(p.links)}</div>` : ""}
-      ${eu ? "" : `<div class="perfil-acoes"><button class="btn${seg ? " seguindo" : " primary"}" type="button" data-seguir="${esc(p.usuario)}">${seg ? T("Seguindo") : T("Seguir")}</button></div>`}
+      ${eu ? "" : `<div class="perfil-acoes"><button class="btn${seg ? " seguindo" : " primary"}" type="button" data-seguir="${esc(p.usuario)}">${seg ? T("Seguindo") : T("Seguir")}</button>${"conf" in v
+        ? `<button class="btn${v.conf ? " seguindo" : ""}" type="button" id="tpConf" aria-pressed="${!!v.conf}" title="${esc(T(v.conf ? "Tirar confiança" : "Autor de confiança"))}">${svgI(I.aprovar)}${T(v.conf ? "Confiável" : "Confiar")}</button>` : ""}</div>`}
       <div class="perfil-nums">${nums.map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join("")}</div>
       ${ls.length ? `<div class="grade exp-grade">${ls.map(x => cartaoCom(x, "", true)).join("")}</div>` : `<div class="vazio"><p>${T("Nenhuma lista")}</p></div>`}`;
   }
@@ -2137,7 +2144,11 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* ---------- Explorar da comunidade (2026-12-17): publicar manda para a fila; só o administrador aprova ---------- */
   async function publicarExp(id){
     if (precisaConta()) return;
-    try { const c = await NUVEM.explorar.publicar(id); const m = expSt(); m[c] = "fila"; gravarExpSt(m); await carregarImportadas(); desenhar(); aviso(T("Enviada para aprovação")); }
+    try {
+      const c = await NUVEM.explorar.publicar(id), direto = NUVEM.explorar.confiavel ? await NUVEM.explorar.confiavel() : false;   /* autor de confiança: entra direto */
+      const m = expSt(); m[c] = direto ? "ok" : "fila"; gravarExpSt(m); if (direto) comunidade = null;
+      await carregarImportadas(); desenhar(); aviso(T(direto ? "No Explorar" : "Enviada para aprovação"));
+    }
     catch(e){ aviso(T("Sem conexão")); }
   }
   async function despublicar(id){
@@ -2202,6 +2213,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const feito = async (f, msg) => { try { await f(); aviso(T(msg)); comunidade = null; desenhar(); } catch(e){ aviso(T("Sem conexão")); } };
     const itens = [{txt: T("Abrir"), ico: I.link, fazer: () => abrirCom(c)}];
     if (tipo === "fila") itens.push({txt: T("Aprovar"), ico: I.aprovar, fazer: () => feito(() => NUVEM.explorar.decidir(c, "ok"), "Aprovada")},
+      {txt: T("Aprovar e confiar"), ico: I.aprovar, fazer: () => feito(async () => { await NUVEM.explorar.decidir(c, "ok"); await NUVEM.explorar.confiar(x.dono, true); pessoas.clear(); }, "Autor de confiança")},
       {txt: T("Recusar"), ico: I.recusar, perigo: true, fazer: () => feito(() => NUVEM.explorar.decidir(c, "nao"), "Recusada")});
     else itens.push({txt: T("Tirar do Explorar"), ico: I.despublicar, perigo: true, fazer: () => feito(async () => { await NUVEM.explorar.decidir(c, "nao"); await NUVEM.explorar.ignorar(x.id); }, "Fora do Explorar")},
       {txt: T("Ignorar"), ico: I.recusar, fazer: () => feito(() => NUVEM.explorar.ignorar(x.id), "Ignorada")});
