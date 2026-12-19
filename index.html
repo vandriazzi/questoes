@@ -888,7 +888,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=8dfd27ed0b"></script>
+<script src="idioma.js?v=4a645776c9"></script>
 <script src="site.js?v=5af54468a0"></script>
 <script src="nuvem-config.js?v=ce016325d5"></script>
 <script src="nuvem.js?v=3231d95e80"></script>
@@ -1985,8 +1985,20 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     if ($("#senhaErro").hidden){ $("#senhaErro").textContent = T("Senha errada"); $("#senhaErro").hidden = false; }
     tremer($("#entrada")); $("#senhaTxt").select();
   });
+  /* navegador dentro de app (Instagram, Facebook, TikTok…): o Google não deixa entrar ali e o caminho reserva volta sem conta
+     (teste de 2026-12-16). Em vez de tentar, oferece abrir no navegador do celular, levando junto o link de lista recebido (2026-12-19). */
+  const NO_APP = /FBAN|FBAV|FB_IAB|Instagram|Messenger|TikTok|musical_ly|Bytedance|LinkedInApp|Snapchat|Line\/|; wv\)/i.test(navigator.userAgent);
+  function abrirFora(){
+    let c = null; try { c = sessionStorage.getItem(LS_LINK); } catch(e){}
+    const ua = navigator.userAgent, url = location.origin + location.pathname + (c ? "?l=" + encodeURIComponent(c) : "") + location.hash, itens = [];
+    if (/Android/i.test(ua)) itens.push({txt: T("Abrir no Chrome"), ico: I.link, fazer: () => { location.href = "intent://" + url.replace(/^https?:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;end"; }});
+    if (/iPhone|iPad|iPod/i.test(ua)) itens.push({txt: T("Abrir no Safari"), ico: I.link, fazer: () => { location.href = "x-safari-" + url; }});
+    itens.push({txt: T("Copiar link"), ico: I.link, fazer: async () => { try { await navigator.clipboard.writeText(url); aviso(T("Link copiado")); } catch(e){ await pedirTexto(T("Link"), url, T("OK")); } }});
+    acoes(T("Abra no navegador"), itens);
+  }
   async function entrarGoogle(){
     fecharMenu();
+    if (NO_APP){ abrirFora(); return; }
     try {
       const u = await NUVEM.entrar(); if (!u) return;
       aviso(T("Conectado"));

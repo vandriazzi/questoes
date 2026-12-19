@@ -665,7 +665,10 @@
     ["Nenhuma lista", "No lists", "Ninguna lista"],
     ["Perfil não encontrado", "Profile not found", "Perfil no encontrado"],
     ["estrelas", "stars", "estrellas"],
-    ["adicionaram", "added", "añadieron"]
+    ["adicionaram", "added", "añadieron"],
+    ["Abra no navegador", "Open in your browser", "Ábrelo en el navegador"],
+    ["Abrir no Chrome", "Open in Chrome", "Abrir en Chrome"],
+    ["Abrir no Safari", "Open in Safari", "Abrir en Safari"]
   ];
   for (const [pt, en, es] of DIC){ D.en[pt] = en; D.es[pt] = es; }
   const preencher = (s, v) => v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m) : s;
