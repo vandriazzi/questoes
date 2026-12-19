@@ -1014,6 +1014,32 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     return {feitos, total, acerto: validos ? pontos / validos : null};
   }
 
+  /* ---------- situação das suas listas no Explorar (2026-12-19) ----------
+     qi-site:expst = {código: "fila" | "ok" | "nao" | "fora", _em}. Lida da nuvem no máximo a cada 30 min (1 leitura por lista publicada);
+     quando sai da fila, avisa "Aprovada" ou "Recusada". O cartão mostra "Na fila" ou "Recusada". */
+  const LS_EXP = "qi-site:expst", ST_EXP = {fila: "Na fila", nao: "Recusada"};
+  const expSt = () => lsJ(LS_EXP) || {};
+  const gravarExpSt = m => { try { localStorage.setItem(LS_EXP, JSON.stringify(m)); } catch(e){} };
+  let conferindoExp = false;
+  async function conferirExplorar(ja){
+    const minhas = (doAparelho || []).filter(e => e.pub && e.link && !e.origemLink), m = expSt();
+    if (conferindoExp || !minhas.length || !NUVEM.usuario() || !NUVEM.explorar || !NUVEM.explorar.estado) return;
+    if (!ja && Date.now() - (m._em || 0) < 30 * 60e3) return;
+    conferindoExp = true;
+    const msgs = []; let mudou = false;
+    try {
+      for (const e of minhas){
+        const x = await NUVEM.explorar.estado(e.link), st = x ? x.status : "fora";
+        if (m[e.link] === "fila" && (st === "ok" || st === "nao")) msgs.push(T(st === "ok" ? "Aprovada" : "Recusada") + ": " + nomeDe(e));
+        if (m[e.link] !== st){ m[e.link] = st; mudou = true; }
+      }
+      m._em = Date.now(); gravarExpSt(m);
+    } catch(e){}
+    finally { conferindoExp = false; }
+    if (msgs.length) aviso(msgs.join(" · "));
+    if (mudou) desenhar();
+  }
+
   /* ---------- cartões ---------- */
   function corpoCartao(e, onde){
     const D = e.mosaico ? {icone: "camadas"} : e.disciplina || {}, cor = /^#[0-9a-f]{6}$/i.test(D.cor || "") ? D.cor : "";
@@ -1021,7 +1047,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const pct = pr.total ? Math.round(100 * pr.feitos / pr.total) : 0;
     const meta = [e.mosaico ? T("Mosaico") : e.origem, qtdQ(e.n)].filter(Boolean).join(" · ");
     return `<span class="logo" style="${cor ? "--dc:" + cor : ""}" aria-hidden="true">${svgI(BI[D.icone] || BI.livro)}</span>
-        <span class="t">${esc(nomeDe(e))}${e.importada ? `<span class="etq">${T("Importada")}</span>` : ""}</span>
+        <span class="t">${esc(nomeDe(e))}${e.importada ? `<span class="etq">${T("Importada")}</span>` : ""}${e.pub && ST_EXP[expSt()[e.link]] ? `<span class="etq">${T(ST_EXP[expSt()[e.link]])}</span>` : ""}</span>
         <span class="m">${onde ? `<span class="onde">${esc(onde)}</span> · ` : ""}${esc(meta)}</span>
         ${pr.feitos ? `<span class="p"><span class="barra"><i style="width:${pct}%"></i></span><span class="m">${txtAcerto(pr)}</span></span>` : ""}`;
   }
@@ -2047,6 +2073,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       try { await NUVEM.trocarChave(); } catch(e){}
       await sincronizarAgora(true);
       if (!tinha && !chave) iniciar();
+      conferirExplorar();
     }).catch(() => {});
   }
 
@@ -2110,7 +2137,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* ---------- Explorar da comunidade (2026-12-17): publicar manda para a fila; só o administrador aprova ---------- */
   async function publicarExp(id){
     if (precisaConta()) return;
-    try { await NUVEM.explorar.publicar(id); await carregarImportadas(); desenhar(); aviso(T("Enviada para aprovação")); }
+    try { const c = await NUVEM.explorar.publicar(id); const m = expSt(); m[c] = "fila"; gravarExpSt(m); await carregarImportadas(); desenhar(); aviso(T("Enviada para aprovação")); }
     catch(e){ aviso(T("Sem conexão")); }
   }
   async function despublicar(id){
@@ -2842,7 +2869,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     });
   }
   /* volta à lista: atualiza o progresso (e traz o que mudou em outro aparelho) */
-  window.addEventListener("pageshow", ev => { if (ev.persisted && !$("#principal").hidden){ desenhar(); sincronizarAgora(true); } });
+  window.addEventListener("pageshow", ev => { if (ev.persisted && !$("#principal").hidden){ desenhar(); sincronizarAgora(true); conferirExplorar(); } });
   /* a nuvem trouxe algo ao voltar para o app */
   /* chegou (ou saiu) uma lista criada em outro aparelho */
   window.addEventListener("qi-listas", async () => { await carregarImportadas(); if (!$("#principal").hidden) desenhar(); });
