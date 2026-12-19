@@ -233,7 +233,7 @@
     const tit = {a: T("Assunto"), f: T("Fontes"), s: T("Siglas"), af: T("Assunto e fontes"), as: T("Assunto e siglas"),
       fs: T("Fontes e siglas"), afs: T("Assunto, fontes e siglas")}[(ass.length ? "a" : "") + (fon.length ? "f" : "") + (sig.length ? "s" : "")];
     return `<details class="fontes"><summary>${tit}</summary>`
-      + (ass.length ? `<p class="assunto">${ass.map(esc).join(" <span aria-hidden='true'>›</span> ")}</p>` : "")
+      + [ass, ...(q.caminhos || [])].filter(c => c.length).map(c => `<p class="assunto">${c.map(esc).join(" <span aria-hidden='true'>›</span> ")}</p>`).join("")
       + (sig.length ? `<dl>${sig.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>` : "")
       + (fon.length ? `<ol>${fon.map(f => `<li>${f}</li>`).join("")}</ol>` : "") + `</details>`;
   }

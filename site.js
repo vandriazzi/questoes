@@ -330,7 +330,7 @@
   }
   /* questões e itens de uma prova: [[idDaQuestão, [ids dos itens]], …] */
   const blocosDe = P => { const r = []; for (const q of P.questoes){ const b = q.bloco || ""; const x = r.find(y => y[0] === b); if (x) x[1]++; else if (b) r.push([b, 1]); } return r; };
-  const qsDe = P => P.questoes.map(q => { const r = [q.id, q.itens.map(i => i.id), q.banca || 0, q.area || 0, q.etiquetas && q.etiquetas.length ? q.etiquetas : 0, ({facil: "f", media: "m", dificil: "d"})[(q.itens[0] || {}).dificuldade] || 0]; while (r.length > 2 && !r[r.length - 1]) r.pop(); return r; });
+  const qsDe = P => P.questoes.map(q => { const r = [q.id, q.itens.map(i => i.id), q.banca || 0, q.area || 0, q.etiquetas && q.etiquetas.length ? q.etiquetas : 0, ({facil: "f", media: "m", dificil: "d"})[(q.itens[0] || {}).dificuldade] || 0, q.caminhos && q.caminhos.length ? q.caminhos : 0]; while (r.length > 2 && !r[r.length - 1]) r.pop(); return r; });
 
   /* ---------- situação de cada questão: vale a resposta mais recente (Questões, Revisão ou última tentativa) ----------
      A hora de cada resposta vem do registro da sincronização (qi-sync:meta). Uma resposta em Questões ou na Revisão
@@ -428,14 +428,27 @@
     }
   };
 
-  /* ---------- assuntos: árvore área › subárea › assunto com as questões de cada um ---------- */
+  /* ---------- assuntos: área › especialidade › tema (› subtema), com as questões de cada um ----------
+     Cada questão do catálogo tem o caminho principal (x[3] área, x[4] = [especialidade, tema, subtema?]) e até 2 extras (x[6]).
+     O Map do tema guarda todas as questões dele (com as dos subtemas); a lista do tema traz .subs = Map subtema → questões. */
+  function caminhos(x){
+    const r = [], et = Array.isArray(x[4]) ? x[4] : [];
+    if (x[3]) r.push([x[3], ...et]);
+    if (Array.isArray(x[6])) for (const c of x[6]) if (Array.isArray(c) && c[0]) r.push(c);
+    return r;
+  }
   function assuntos(lista){
     const A = new Map();
     for (const e of lista) for (const x of (e.qs || [])){
-      const area = x[3] || "", et = Array.isArray(x[4]) ? x[4] : []; if (!area) continue;
-      const sub = et[0] || "Outros", ass = et[1] || sub;
-      const a = A.get(area) || A.set(area, new Map()).get(area), s = a.get(sub) || a.set(sub, new Map()).get(sub);
-      (s.get(ass) || s.set(ass, []).get(ass)).push([e.id, x[0]]);
+      const vistos = new Set();
+      for (const [area, sub0, tema0, st] of caminhos(x)){
+        const sub = sub0 || "Outros", ass = tema0 || sub;
+        const a = A.get(area) || A.set(area, new Map()).get(area), s = a.get(sub) || a.set(sub, new Map()).get(sub);
+        let t = s.get(ass); if (!t){ t = []; t.subs = new Map(); s.set(ass, t); }
+        const k = area + "|" + sub + "|" + ass;
+        if (!vistos.has(k)){ vistos.add(k); t.push([e.id, x[0]]); }
+        if (st && !vistos.has(k + "|" + st)){ vistos.add(k + "|" + st); (t.subs.get(st) || t.subs.set(st, []).get(st)).push([e.id, x[0]]); }
+      }
     }
     return A;
   }
@@ -547,5 +560,5 @@
 
   window.QI = {chaveValida, entrar, esquecerSenha, catalogo, lerBin, importadas, validar, limpar, ehSimples, deSimples, PROMPT_IA, AREAS, itensDe,
     progresso, apagarResultados, ocultas, minhas, recentes, chaveTexto, usarChave, org,
-    catalogoCache, provaInteira, qsDe, blocosDe, situacao, geral, montarVirtual, mosaicos, indiceBusca, semAcento, srs, assuntos};
+    catalogoCache, provaInteira, qsDe, blocosDe, situacao, geral, montarVirtual, mosaicos, indiceBusca, semAcento, srs, assuntos, caminhos};
 })();

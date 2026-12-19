@@ -489,6 +489,7 @@ body.com-nav .top{flex-wrap:wrap}
 .ass-l{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:14.5px;cursor:pointer}
 .ass-l input,.ass-sub h3 input{width:18px;height:18px;margin:0;accent-color:var(--accent);flex:none}
 .ass-l .n{margin-left:auto;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.ass-st{padding-left:28px;font-size:13.5px;color:var(--muted)}
 .ass-pe{display:flex;gap:8px;align-items:center;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
 .ass-pe .n{flex:1;color:var(--muted);font-size:14px}
 /* desempenho */
@@ -889,7 +890,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
 <script src="idioma.js?v=cadb638c2b"></script>
-<script src="site.js?v=5d8b35b4d4"></script>
+<script src="site.js?v=ebb117700c"></script>
 <script src="nuvem-config.js?v=ce016325d5"></script>
 <script src="nuvem.js?v=c52ae16601"></script>
 <script>
@@ -1279,13 +1280,15 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       let corpo = "", nArea = 0;
       for (const [sub, M] of subs){
         const linhas = [...M.entries()].sort((a, b) => cmp(a[0], b[0]))
-          .map(([ass, refs]) => [ass, filtraRefs(refs, Sit, assQuais)])
-          .filter(([ass, refs]) => refs.length && (!termo || sem(area + " " + sub + " " + ass).includes(termo)));
+          .map(([ass, refs]) => [ass, filtraRefs(refs, Sit, assQuais), [...(refs.subs || new Map()).entries()].sort((a, b) => cmp(a[0], b[0]))
+            .map(([st, r2]) => [st, filtraRefs(r2, Sit, assQuais)]).filter(([st, r2]) => r2.length)])
+          .filter(([ass, refs, subs]) => refs.length && (!termo || sem(area + " " + sub + " " + ass + " " + subs.map(x => x[0]).join(" ")).includes(termo)));
         if (!linhas.length) continue;
         const nSub = linhas.reduce((a, x) => a + x[1].length, 0); nArea += nSub;
         corpo += `<div class="ass-sub"><h3><input type="checkbox" data-sub="${esc(area + "|" + sub)}" aria-label="${esc(T("Todos de {x}", {x: sub}))}">${esc(sub)}</h3>`
-          + linhas.map(([ass, refs]) => { const k = area + "|" + sub + "|" + ass;
-            return `<label class="ass-l"><input type="checkbox" data-k="${esc(k)}"${marcados.has(k) ? " checked" : ""}>${esc(ass)}<span class="n">${refs.length}</span></label>`; }).join("") + `</div>`;
+          + linhas.map(([ass, refs, subs]) => { const k = area + "|" + sub + "|" + ass;
+            return `<label class="ass-l"><input type="checkbox" data-k="${esc(k)}"${marcados.has(k) ? " checked" : ""}>${esc(ass)}<span class="n">${refs.length}</span></label>`
+              + subs.map(([st, r2]) => `<label class="ass-l ass-st"><input type="checkbox" data-k="${esc(k + "|" + st)}"${marcados.has(k + "|" + st) ? " checked" : ""}>${esc(st)}<span class="n">${r2.length}</span></label>`).join(""); }).join("") + `</div>`;
       }
       if (!nArea) continue;
       html += `<details class="ass-area"${termo || ordem.length === 1 ? " open" : ""}><summary>${esc(area)}<span class="n">${nArea}</span>${svgI(I.seta)}</summary>${corpo}</details>`;
@@ -1296,10 +1299,12 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function refsMarcadas(){
     const L = listaGeral(), A = QI.assuntos(L), Sit = situacoes(L), r = [], nomes = [];
     $("#assLista").querySelectorAll("input[data-k]:checked").forEach(i => {
-      const [area, sub, ass] = i.dataset.k.split("|"), refs = ((A.get(area) || new Map()).get(sub) || new Map()).get(ass) || [];
-      r.push(...filtraRefs(refs, Sit, assQuais)); nomes.push(ass);
+      const [area, sub, ass, st] = i.dataset.k.split("|"), t = ((A.get(area) || new Map()).get(sub) || new Map()).get(ass) || [];
+      const refs = st ? (t.subs && t.subs.get(st)) || [] : t;
+      r.push(...filtraRefs(refs, Sit, assQuais)); nomes.push(st || ass);
     });
-    return {refs: r, nomes};
+    const vistos = new Set();
+    return {refs: r.filter(x => { const k = x[0] + "|" + x[1]; return !vistos.has(k) && vistos.add(k); }), nomes};
   }
   function contaAss(){
     const {refs} = refsMarcadas();
@@ -1327,6 +1332,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* ---------- aba Desempenho ---------- */
   const IC_PLAY = '<path d="M8 5.5v13l10-6.5z"/>';
   let desDim = "area", desCaminho = [], desOrdem = "feitas";
+  /* área › especialidade › tema › subtema: chaves do nível seguinte ao caminho aberto, por todos os caminhos da questão */
+  const desChaves = (x, cam) => x.cams.filter(c => cam.every((v, i) => c[i] === v)).map(c => c[cam.length]).filter(Boolean);
   /* uma linha por questão: de onde é e como foi */
   function dadosDes(){
     const L = listaGeral(), r = [];
@@ -1335,7 +1342,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       const disc = (e.disciplina && e.disciplina.nome) || nomeDe(e);
       QI.situacao(e.id, e.qs).forEach((x, k) => {
         const q = e.qs[k], et = Array.isArray(q[4]) ? q[4] : [];
-        r.push({ref: [e.id, x.q], st: x.st, banca: q[2] || "", area: q[3] || "", sub: et[0] || "", ass: et[1] || et[0] || "", disc, lista: nomeDe(e)});
+        const cams = QI.caminhos(q).map(([a, s, t, u]) => [a, s || "", t || s || "", u || ""]);
+        r.push({ref: [e.id, x.q], st: x.st, banca: q[2] || "", area: q[3] || "", sub: et[0] || "", ass: et[1] || et[0] || "", cams, disc, lista: nomeDe(e)});
       });
     }
     return r;
@@ -1343,10 +1351,13 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function soma(linhas, chave){
     const M = new Map();
     for (const x of linhas){
-      const k = chave(x); if (!k) continue;
-      const o = M.get(k) || M.set(k, {k, n: 0, c: 0, p: 0, e: 0, refs: []}).get(k);
-      o.refs.push(x.ref);
-      for (const s of x.st){ o.n++; if (s === "certa") o.c++; else if (s === "parcial") o.p++; else if (s === "errada") o.e++; }
+      const ks = chave(x);
+      for (const k of new Set(Array.isArray(ks) ? ks : [ks])){
+        if (!k) continue;
+        const o = M.get(k) || M.set(k, {k, n: 0, c: 0, p: 0, e: 0, refs: []}).get(k);
+        o.refs.push(x.ref);
+        for (const s of x.st){ o.n++; if (s === "certa") o.c++; else if (s === "parcial") o.p++; else if (s === "errada") o.e++; }
+      }
     }
     return [...M.values()].map(o => Object.assign(o, {f: o.c + o.p + o.e, ac: o.c + o.p + o.e ? (o.c + .5 * o.p) / (o.c + o.p + o.e) : null}));
   }
@@ -1378,17 +1389,16 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const dataDe = i => new Date(ini + i * DIA).toLocaleDateString(T.locale(), {day: "numeric", month: "short"}).replace(".", "");
 
     /* barras da dimensão escolhida (com aprofundamento por área › subárea › assunto) */
-    const nivel = desDim === "area" ? ["area", "sub", "ass"][desCaminho.length] : desDim;
-    let base = D;
-    if (desDim === "area") { if (desCaminho[0]) base = base.filter(x => x.area === desCaminho[0]); if (desCaminho[1]) base = base.filter(x => x.sub === desCaminho[1]); }
-    let linhas = soma(base, x => x[nivel] || (nivel === "banca" ? "" : ""));
+    const nivel = desDim === "area" ? ["area", "sub", "ass", "st"][desCaminho.length] : desDim;
+    let linhas = desDim === "area" ? soma(D, x => desChaves(x, desCaminho)) : soma(D, x => x[nivel] || "");
     linhas.sort(desOrdem === "piores" ? (a, b) => (a.ac == null) - (b.ac == null) || a.ac - b.ac || b.f - a.f : (a, b) => b.f - a.f || b.n - a.n || cmp(a.k, b.k));
-    const clica = desDim === "area" && nivel !== "ass", treina = desDim === "area";
+    const temSub = desDim === "area" && desCaminho.length === 2 && D.some(x => x.cams.some(c => c[0] === desCaminho[0] && c[1] === desCaminho[1] && c[3]));
+    const clica = desDim === "area" && (nivel === "area" || nivel === "sub" || (nivel === "ass" && temSub)), treina = desDim === "area";
     const trilha = desDim === "area" && desCaminho.length ? `<div class="d-trilha"><button type="button" data-desvolta="0">${T("Áreas")}</button>${desCaminho.map((c, i) =>
       ` › ${i === desCaminho.length - 1 ? `<span>${esc(c)}</span>` : `<button type="button" data-desvolta="${i + 1}">${esc(c)}</button>`}`).join("")}</div>` : "";
 
     /* pontos fracos: assuntos com pelo menos 3 itens feitos, pior acerto primeiro */
-    const fracos = soma(D, x => x.ass && x.area ? x.area + "|" + x.sub + "|" + x.ass : "").filter(o => o.f >= 3 && o.ac < .75)
+    const fracos = soma(D, x => x.cams.map(c => c[2] ? c[0] + "|" + c[1] + "|" + c[2] : "")).filter(o => o.f >= 3 && o.ac < .75)
       .sort((a, b) => a.ac - b.ac || b.f - a.f).slice(0, 6);
 
     $("#vDes").innerHTML = `
@@ -1439,13 +1449,13 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const od = t.closest("[data-desord]"); if (od){ desOrdem = od.dataset.desord; desenharDesempenho(); return; }
     const vt = t.closest("[data-desvolta]"); if (vt){ desCaminho = desCaminho.slice(0, +vt.dataset.desvolta); desenharDesempenho(); return; }
     const tr = t.closest("[data-destreinar]"); if (tr){
-      const k = tr.dataset.destreinar, D = desCache || dadosDes(), nivel = ["area", "sub", "ass"][desCaminho.length];
-      const refs = D.filter(x => (!desCaminho[0] || x.area === desCaminho[0]) && (!desCaminho[1] || x.sub === desCaminho[1]) && x[nivel] === k).map(x => x.ref);
+      const k = tr.dataset.destreinar, D = desCache || dadosDes();
+      const refs = D.filter(x => desChaves(x, desCaminho).includes(k)).map(x => x.ref);
       abrirLista(k, refs); return; }
     const fr = t.closest("[data-desfraco]"); if (fr){
       const [area, sub, ass] = fr.dataset.desfraco.split("|"), D = desCache || dadosDes();
-      abrirLista(ass, D.filter(x => x.area === area && x.sub === sub && x.ass === ass).map(x => x.ref)); return; }
-    const ir = t.closest("[data-desir]"); if (ir && desDim === "area"){ desCaminho = [...desCaminho, ir.dataset.desir]; desenharDesempenho(); }
+      abrirLista(ass, D.filter(x => desChaves(x, [area, sub]).includes(ass)).map(x => x.ref)); return; }
+    const ir = t.closest("[data-desir]"); if (ir && desDim === "area" && desCaminho.length < 3){ desCaminho = [...desCaminho, ir.dataset.desir]; desenharDesempenho(); }
   });
   document.addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches && ev.target.matches("[data-desir]")){ ev.preventDefault(); ev.target.click(); } });
 
