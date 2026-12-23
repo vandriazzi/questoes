@@ -239,7 +239,7 @@
   }
   function questaoHTML(q, o){
     return `<section class="q" id="${q.id}" data-q="${q.id}" style="--o:${o}">
-      <div class="q-head"><h3>${T("Questão {n}", {n: `<span data-qn>${q.numero}</span>`})}</h3><span class="pts">${T("{n} pontos", {n: num(q.pontos,1)})}</span><span class="chip">${q.tema}</span><span class="qbts"><button class="qflag" type="button" data-flag="${q.id}" aria-pressed="false" title="${T("Marcar para revisar (M)")}">${svgI(BI_FLAG)}<span class="ql">${T("Marcar")}</span></button>${window.QI_ERRO && window.QI_ERRO.tem(q.id) ? `<button class="qflag qerro" type="button" data-erro="${q.id}" title="${T("Avisar erro")}" aria-label="${T("Avisar erro")}">${svgI('<path d="M12 4 2.8 19.5h18.4z" fill="none"/><path d="M12 10v4.2M12 16.9v.1"/>')}</button>` : ""}</span></div>
+      <div class="q-head"><h3>${T("Questão {n}", {n: `<span data-qn>${q.numero}</span>`})}</h3><span class="pts">${T("{n} pontos", {n: num(q.pontos,1)})}</span><span class="chip">${q.tema}</span><span class="qbts"><button class="qflag" type="button" data-flag="${q.id}" aria-pressed="false" title="${T("Marcar para revisar (M)")}">${svgI(BI_FLAG)}<span class="ql">${T("Marcar")}</span></button>${window.QI_NOTA ? `<button class="qflag qerro" type="button" data-nota="${q.id}" aria-pressed="${window.QI_NOTA.tem(q.id)}" title="${T("Anotação")} (N)" aria-label="${T("Anotação")}">${svgI('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>')}</button>` : ""}${window.QI_ERRO && window.QI_ERRO.tem(q.id) ? `<button class="qflag qerro" type="button" data-erro="${q.id}" title="${T("Avisar erro")}" aria-label="${T("Avisar erro")}">${svgI('<path d="M12 4 2.8 19.5h18.4z" fill="none"/><path d="M12 10v4.2M12 16.9v.1"/>')}</button>` : ""}</span></div>
       <div class="stem">${q.enunciado}</div>
       ${q.figura ? `<figure><figcaption>${q.figura.legenda}</figcaption><div class="figbox">${q.figura.svg || `<img src="${q.figura.img}" alt="${esc(q.figura.alt||q.figura.legenda)}">`}</div>${q.figura.nota?`<div class="note">${q.figura.nota}</div>`:""}</figure>` : ""}
       ${q.itens.map(itemHTML).join("")}
@@ -1407,6 +1407,8 @@
     }
   });
   mainEl.addEventListener("click", e=>{
+    const nt = e.target.closest("[data-nota]");
+    if (nt){ window.QI_NOTA.abrir(nt.dataset.nota); return; }
     const er = e.target.closest("[data-erro]");
     if (er){ window.QI_ERRO.abrir(er.dataset.erro); return; }
     const fl = e.target.closest("[data-flag]");
@@ -1522,6 +1524,7 @@
       toast(oc ? T("Gabarito oculto") : T("Gabarito visível")); return;
     }
     if ((k === "m" || k === "M") && ativo){ marcar(ativo, !marcada(ativo)); toast(marcada(ativo) ? T("Questão marcada para revisar") : T("Marcação removida")); return; }
+    if ((k === "n" || k === "N") && ativo && window.QI_NOTA){ e.preventDefault(); window.QI_NOTA.abrir(ativo); return; }
     const it = itemAtual(); if (!it) return;
     const s = st(it.id);
     if (k === "Enter"){

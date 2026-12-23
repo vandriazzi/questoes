@@ -414,6 +414,18 @@
      (erradas, parciais, certas, marcadas), 1º intervalo por dificuldade, multiplicador ao acertar, máximo e ordem.
      Primeira vez: o intervalo depende da dificuldade (padrão: fácil 7 dias, média 3, difícil 1); errou, 1 dia.
      Respondeu de novo (em qualquer lugar): acertou, o intervalo cresce (×2,5); parcial, ×1,2; errou, volta a 1 dia. */
+  /* anotações da pessoa, uma por questão: qi:_notas = {"prova|questão": {x: texto, n: número, t: título da lista, em}}. Grupo próprio
+     na sincronização (só sobe quando muda) e fora de qi:<prova>, para "Nova tentativa" e "Apagar respostas" não levarem a anotação */
+  const LS_NOTAS = "qi:_notas";
+  const notas = {
+    MAX: 1000,
+    todas(){ const o = lsLer(LS_NOTAS, {}) || {}; return Object.keys(o).filter(k => o[k] && o[k].x && k.includes("|")).map(k => { const i = k.indexOf("|"); return Object.assign({p: k.slice(0, i), q: k.slice(i + 1)}, o[k]); }); },
+    ler: (p, q) => ((lsLer(LS_NOTAS, {}) || {})[p + "|" + q] || {}).x || "",
+    gravar(p, q, texto, n, t){ const o = lsLer(LS_NOTAS, {}) || {}, k = p + "|" + q, x = String(texto || "").trim().slice(0, notas.MAX);
+      if (x === ((o[k] || {}).x || "")) return;
+      if (x) o[k] = {x, n: +n || 0, t: String(t || "").slice(0, 120), em: Date.now()}; else delete o[k];
+      lsGravar(LS_NOTAS, o); }
+  };
   const LS_SRS = "qi:_srs", LS_REVAJ = "qi:_revaj", DIA = 864e5;
   const REVAJ = {on: 0, lim: 30, e: 1, p: 1, c: 1, m: 1, f1: 7, m1: 3, d1: 1, mult: 2.5, max: 365, ordem: "atraso"};
   const srs = {
@@ -606,5 +618,5 @@
 
   window.QI = {chaveValida, entrar, esquecerSenha, catalogo, lerBin, importadas, validar, limpar, ehSimples, deSimples, PROMPT_IA, AREAS, ASSUNTOS, FINALIDADES, BANCAS, acharBanca, acharCaminho, textoCaminho, indiceAssuntos, itensDe,
     progresso, apagarResultados, ocultas, minhas, recentes, chaveTexto, usarChave, org,
-    catalogoCache, provaInteira, qsDe, blocosDe, situacao, geral, montarVirtual, mosaicos, indiceBusca, semAcento, srs, assuntos, caminhos};
+    catalogoCache, provaInteira, qsDe, blocosDe, situacao, geral, montarVirtual, mosaicos, indiceBusca, semAcento, srs, notas, assuntos, caminhos};
 })();

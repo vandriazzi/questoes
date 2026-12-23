@@ -477,8 +477,13 @@ body.com-nav .top{flex-wrap:wrap}
 .agenda i{flex:1;max-width:18px;min-height:3px;border-radius:3px;background:color-mix(in srgb,var(--accent) 35%,var(--surface-2))}
 .agenda i:first-child{background:var(--accent)}
 /* por assunto */
-#dlgAss{width:min(620px,calc(100vw - 24px));padding:0;display:none;flex-direction:column;max-height:min(760px,calc(100dvh - 24px))}
-#dlgAss[open]{display:flex}
+#dlgAss,#dlgNot{width:min(620px,calc(100vw - 24px));padding:0;display:none;flex-direction:column;max-height:min(760px,calc(100dvh - 24px))}
+#dlgAss[open],#dlgNot[open]{display:flex}
+.not-l{display:flex;align-items:flex-start;gap:4px;border-bottom:1px solid var(--line)}
+.not-l > button:first-child{flex:1;min-width:0;display:grid;gap:4px;border:0;background:transparent;color:var(--ink);text-align:left;padding:10px 0;font:inherit;font-size:14.5px;cursor:pointer}
+.not-l > button:first-child:disabled{cursor:default}
+.not-l .x{white-space:pre-wrap;overflow-wrap:anywhere}.not-l .m{color:var(--muted);font-size:13px}
+.not-l .mais{position:static;flex:none;width:40px;height:40px;border:0;background:transparent;color:var(--muted);display:grid;place-items:center}.not-l .mais svg{width:18px;height:18px}
 .ass-topo{padding:18px 18px 10px;display:grid;gap:10px;border-bottom:1px solid var(--line)}
 .ass-topo h2{margin:0}
 .ass-topo input{min-height:42px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--ink);padding:0 12px;font-size:15px}
@@ -897,6 +902,11 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <div class="esc-lista" id="escLista"></div>
   <div class="esc-pe"><span class="n" id="escN"></span><button class="btn ghost" type="button" id="escTodas">Todas</button><button class="btn" type="button" data-fechar data-t>Cancelar</button><button class="btn primary" type="button" id="escOk">OK</button></div>
 </dialog>
+<dialog id="dlgNot" aria-labelledby="notT">
+  <div class="ass-topo"><h2 id="notT" data-t>Anotações</h2><input type="search" id="notFiltro" placeholder="Filtrar" aria-label="Filtrar" autocomplete="off"></div>
+  <div class="ass-lista" id="notLista"></div>
+  <div class="ass-pe"><span class="n"></span><button class="btn" type="button" data-fechar data-t>Fechar</button></div>
+</dialog>
 <dialog id="dlgAss" aria-labelledby="assT">
   <div class="ass-topo">
     <h2 id="assT" data-t>Por assunto</h2>
@@ -927,8 +937,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=c7191c401e"></script>
-<script src="site.js?v=1c5c34fcdf"></script>
+<script src="idioma.js?v=b80d956ad9"></script>
+<script src="site.js?v=efc63068fe"></script>
 <script src="nuvem-config.js?v=ce016325d5"></script>
 <script src="nuvem.js?v=da41b73591"></script>
 <script>
@@ -1239,13 +1249,20 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function desenharRevisao(){
     const L = listaGeral();
     const nAss = (() => { let n = 0; QI.assuntos(L).forEach(a => a.forEach(s => n += s.size)); return n; })();
+    const nNot = QI.notas.todas().length;
     $("#gRev").innerHTML = cartaoDia(L) + cartaoGeral(contaGeral()) + `<div class="card-w">
         <button class="card" type="button" data-ass>
           <span class="logo" style="--dc:#653f24" aria-hidden="true">${svgI(IC_ASS)}</span>
           <span class="t">${T("Por assunto")}</span>
           <span class="m">${nAss ? T.n(nAss, "assunto", "assuntos") : T("Nenhum assunto")}</span>
         </button>
-      </div>`;
+      </div>` + (nNot ? `<div class="card-w">
+        <button class="card" type="button" data-notas>
+          <span class="logo" style="--dc:#b7791f" aria-hidden="true">${svgI(I.lapis)}</span>
+          <span class="t">${T("Anotações")}</span>
+          <span class="m">${nNot}</span>
+        </button>
+      </div>` : "");
   }
   /* ajustes da revisão do dia (como as opções de um baralho no Anki) */
   const RA = [
@@ -1306,6 +1323,25 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     return refs.filter(([p, q]) => { const x = Sit.get(p + "|" + q); if (!x) return quais === "novas";
       return quais === "novas" ? !x.st.some(Boolean) : x.st.some(s => s === "errada" || s === "parcial"); });
   }
+  /* Anotações: todas as da pessoa, por área; tocar abre a questão */
+  function abrirNotas(){ $("#notFiltro").value = ""; pintaNotas(); $("#dlgNot").showModal(); }
+  function pintaNotas(){
+    const termo = sem($("#notFiltro").value), P = new Map(provasSo().map(e => [e.id, e])), G = new Map();
+    for (const x of QI.notas.todas().sort((a, b) => (b.em || 0) - (a.em || 0))){
+      const e = P.get(x.p), r = e && (e.qs || []).find(y => y[0] === x.q), c = r ? QI.caminhos(r)[0] || [] : [];
+      const tit = e ? nomeDe(e) : x.t || x.p, ass = c[2] || c[1] || "", area = c[0] || T("Outras");
+      if (termo && !sem([x.x, tit, ...c].join(" ")).includes(termo)) continue;
+      (G.get(area) || G.set(area, []).get(area)).push(`<div class="not-l"><button type="button" data-nir="${esc(x.p)}" data-nq="${esc(x.q)}"${r ? "" : " disabled"}><span class="x">${esc(x.x)}</span><span class="m">${esc([tit, T("Questão {n}", {n: x.n}), ass].filter(Boolean).join(" · "))}</span></button><button class="mais" type="button" data-ntira="${esc(x.p)}" data-nq="${esc(x.q)}" title="${esc(T("Excluir"))}" aria-label="${esc(T("Excluir"))}">${svgI(I.lixo)}</button></div>`);
+    }
+    $("#notLista").innerHTML = [...G.keys()].sort(cmp).map(a => `<div class="ass-sub"><h3>${esc(a)}</h3>${G.get(a).join("")}</div>`).join("") || `<p class="des-vazio">${T("Nada encontrado")}</p>`;
+  }
+  $("#notFiltro").addEventListener("input", pintaNotas);
+  $("#dlgNot").addEventListener("click", ev => {
+    const d = ev.currentTarget; if (ev.target === d || ev.target.closest("[data-fechar]")){ d.close(); return; }
+    const ir = ev.target.closest("[data-nir]"); if (ir){ location.href = "prova.html?p=" + encodeURIComponent(ir.dataset.nir) + "&q=" + encodeURIComponent(ir.dataset.nq); return; }
+    const x = ev.target.closest("[data-ntira]"); if (x) acoes(T("Excluir a anotação?"), [{txt: T("Excluir"), ico: I.lixo, perigo: true, fazer: () => {
+      QI.notas.gravar(x.dataset.ntira, x.dataset.nq, ""); desenhar(); if (QI.notas.todas().length) pintaNotas(); else d.close(); }}]);
+  });
   function abrirAss(){ $("#assFiltro").value = ""; pintaAss(); $("#dlgAss").showModal(); }
   function pintaAss(){
     const L = listaGeral(), A = QI.assuntos(L), Sit = situacoes(L), termo = sem($("#assFiltro").value);
@@ -2799,6 +2835,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       try { localStorage.setItem("qi:_perfil", JSON.stringify(P)); } catch(e){} desenharPerfil(); aviso(+P[k] ? T("Público") : T("Privado")); return; }
     if (t.closest("[data-dia]")){ abrirDia(); return; }
     if (t.closest("[data-ass]")){ abrirAss(); return; }
+    if (t.closest("[data-notas]")){ abrirNotas(); return; }
     if (t.closest("[data-geralopc]")){ abrirGeral(); return; }
     if (t.closest("[data-geral]")){ if (contaGeral()) location.href = "prova.html?p=_geral"; else abrirGeral(); return; }
     const iq = t.closest("[data-irq]"); if (iq){ location.href = "prova.html?p=" + encodeURIComponent(iq.dataset.irq) + "&q=" + encodeURIComponent(iq.dataset.q); return; }

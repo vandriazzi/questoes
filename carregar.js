@@ -77,34 +77,53 @@
   /* ---------- avisar erro numa questão (2026-12-23) ----------
      O motor desenha o botão quando window.QI_ERRO existe. Vale para as listas do site e as recebidas por link (aut-lk-…);
      nas que a pessoa mesma fez, não aparece. Vai para avisos/ na nuvem; só o administrador lê. */
-  const doErro = q => { if (origem) return origem[q]; const x = P.questoes.find(y => y.id === q); return x && {l: id, q, n: +x.numero || 0, t: P.titulo}; };
+  const daQuestao = q => { if (origem) return origem[q]; const x = P.questoes.find(y => y.id === q); return x && {l: id, q, n: +x.numero || 0, t: P.titulo}; };
   if (window.QI_NUVEM && QI_NUVEM.configurada && QI_NUVEM.avisos) window.QI_ERRO = {
-    tem(q){ const o = doErro(q); return !!o && (!proprias.has(o.l) || o.l.startsWith("aut-lk-")); },
+    tem(q){ const o = daQuestao(q); return !!o && (!proprias.has(o.l) || o.l.startsWith("aut-lk-")); },
     abrir(q){
-      const o = doErro(q); if (!o) return;
+      const o = daQuestao(q); if (!o) return;
       const recado = m => { const d = document.createElement("div"); d.className = "toast"; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); };
-      const d = document.createElement("dialog"); d.className = "erro-dlg"; d.setAttribute("aria-label", T("Avisar erro"));
-      d.innerHTML = `<form method="dialog"><h2>${esc(T("Avisar erro"))}</h2>
-        <div class="erro-tipos">${[["gabarito", "Gabarito"], ["texto", "Texto"], ["imagem", "Imagem"], ["comentario", "Comentário"]].map(([v, t]) =>
+      const d = caixa(T("Avisar erro"), `<div class="erro-tipos">${[["gabarito", "Gabarito"], ["texto", "Texto"], ["imagem", "Imagem"], ["comentario", "Comentário"]].map(([v, t]) =>
           `<label><input type="radio" name="erroT" value="${v}"><span>${esc(T(t))}</span></label>`).join("")}</div>
         <textarea maxlength="200" rows="3" placeholder="${esc(T("Opcional"))}" aria-label="${esc(T("Avisar erro"))}"></textarea>
-        <div class="erro-pe"><button class="btn" type="button" data-nao>${esc(T("Cancelar"))}</button><button class="btn primary" type="button" data-sim disabled>${esc(T("Enviar"))}</button></div></form>`;
+        <div class="erro-pe"><button class="btn" type="button" data-nao>${esc(T("Cancelar"))}</button><button class="btn primary" type="button" data-sim disabled>${esc(T("Enviar"))}</button></div>`);
       const sim = d.querySelector("[data-sim]"), tipo = () => (d.querySelector("input:checked") || {}).value;
-      d.addEventListener("keydown", ev => ev.stopPropagation());   /* as letras não podem marcar a alternativa atrás */
       d.addEventListener("change", () => { sim.disabled = !tipo(); });
-      d.addEventListener("click", ev => { if (ev.target === d) d.close(); });
-      d.addEventListener("close", () => d.remove());
-      d.querySelector("form").addEventListener("submit", ev => ev.preventDefault());
-      d.querySelector("[data-nao]").onclick = () => d.close();
       sim.onclick = async () => {
         sim.disabled = true;
         try { const r = await QI_NUVEM.avisos.mandar({...o, tipo: tipo(), txt: d.querySelector("textarea").value}); d.close(); recado(T(r === "ja" ? "Já avisado" : "Enviado")); }
         catch(e){ sim.disabled = false; recado(T(e && e.message === "sem conta" ? "Entre na sua conta" : "Sem conexão")); if (e && e.message === "sem conta") d.close(); }
       };
-      document.body.appendChild(d); d.showModal();
+      d.showModal();
     }
   };
-  if (window.QI_ERRO){ const st = document.createElement("style");
+  /* ---------- anotação da pessoa na questão (2026-12-23): fica em qi:_notas (QI.notas), sempre na questão da prova de origem ---------- */
+  window.QI_NOTA = {
+    tem(q){ const o = daQuestao(q); return !!o && !!QI.notas.ler(o.l, o.q); },
+    abrir(q){
+      const o = daQuestao(q); if (!o || document.querySelector(".erro-dlg")) return;
+      const d = caixa(T("Anotação"), `<textarea maxlength="${QI.notas.MAX}" rows="6" aria-label="${esc(T("Anotação"))}"></textarea>
+        <div class="erro-pe"><button class="btn" type="button" data-nao>${esc(T("Cancelar"))}</button><button class="btn primary" type="button" data-sim>${esc(T("Salvar"))}</button></div>`);
+      const tx = d.querySelector("textarea"); tx.value = QI.notas.ler(o.l, o.q);
+      const salvar = () => { QI.notas.gravar(o.l, o.q, tx.value, o.n, o.t); d.close();
+        const b = document.querySelector(`[data-nota="${CSS.escape(q)}"]`); if (b) b.setAttribute("aria-pressed", String(window.QI_NOTA.tem(q))); };
+      d.querySelector("[data-sim]").onclick = salvar;
+      tx.addEventListener("keydown", ev => { if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)){ ev.preventDefault(); salvar(); } });
+      d.showModal(); tx.focus(); tx.setSelectionRange(tx.value.length, tx.value.length);
+    }
+  };
+  /* caixa das duas: fecha no Cancelar, no Esc e tocando fora; as letras digitadas não chegam aos atalhos da prova */
+  function caixa(titulo, corpo){
+    const d = document.createElement("dialog"); d.className = "erro-dlg"; d.setAttribute("aria-label", titulo);
+    d.innerHTML = `<h2>${esc(titulo)}</h2>${corpo}`;
+    d.addEventListener("keydown", ev => ev.stopPropagation());
+    d.addEventListener("mousedown", ev => { d._fora = ev.target === d; });
+    d.addEventListener("click", ev => { const t = d.querySelector("textarea"); if (ev.target === d && d._fora && !(t && t.value !== t.defaultValue && t.value.trim())) d.close(); });   /* com texto escrito, tocar fora não perde nada */
+    d.addEventListener("close", () => d.remove());
+    d.querySelector("[data-nao]").onclick = () => d.close();
+    document.body.appendChild(d); return d;
+  }
+  { const st = document.createElement("style");
     st.textContent = `.erro-dlg{border:1px solid var(--line);border-radius:16px;padding:20px;width:min(400px,calc(100vw - 24px));background:var(--bg);color:var(--ink)}
 .erro-dlg::backdrop{background:rgba(0,0,0,.55)}.erro-dlg h2{font-size:18px;margin:0 0 14px}
 .erro-tipos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
@@ -129,6 +148,6 @@
     barra.prepend(b);
   }
   const s = document.createElement("script");
-  s.src = "motor.js?v=6d374f229e";
+  s.src = "motor.js?v=2599dd4d6c";
   document.body.appendChild(s);
 })();
