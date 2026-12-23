@@ -239,7 +239,7 @@
   }
   function questaoHTML(q, o){
     return `<section class="q" id="${q.id}" data-q="${q.id}" style="--o:${o}">
-      <div class="q-head"><h3>${T("Questão {n}", {n: `<span data-qn>${q.numero}</span>`})}</h3><span class="pts">${T("{n} pontos", {n: num(q.pontos,1)})}</span><span class="chip">${q.tema}</span><button class="qflag" type="button" data-flag="${q.id}" aria-pressed="false" title="${T("Marcar para revisar (M)")}">${svgI(BI_FLAG)}<span class="ql">${T("Marcar")}</span></button></div>
+      <div class="q-head"><h3>${T("Questão {n}", {n: `<span data-qn>${q.numero}</span>`})}</h3><span class="pts">${T("{n} pontos", {n: num(q.pontos,1)})}</span><span class="chip">${q.tema}</span><span class="qbts"><button class="qflag" type="button" data-flag="${q.id}" aria-pressed="false" title="${T("Marcar para revisar (M)")}">${svgI(BI_FLAG)}<span class="ql">${T("Marcar")}</span></button>${window.QI_ERRO && window.QI_ERRO.tem(q.id) ? `<button class="qflag qerro" type="button" data-erro="${q.id}" title="${T("Avisar erro")}" aria-label="${T("Avisar erro")}">${svgI('<path d="M12 4 2.8 19.5h18.4z" fill="none"/><path d="M12 10v4.2M12 16.9v.1"/>')}</button>` : ""}</span></div>
       <div class="stem">${q.enunciado}</div>
       ${q.figura ? `<figure><figcaption>${q.figura.legenda}</figcaption><div class="figbox">${q.figura.svg || `<img src="${q.figura.img}" alt="${esc(q.figura.alt||q.figura.legenda)}">`}</div>${q.figura.nota?`<div class="note">${q.figura.nota}</div>`:""}</figure>` : ""}
       ${q.itens.map(itemHTML).join("")}
@@ -1407,6 +1407,8 @@
     }
   });
   mainEl.addEventListener("click", e=>{
+    const er = e.target.closest("[data-erro]");
+    if (er){ window.QI_ERRO.abrir(er.dataset.erro); return; }
     const fl = e.target.closest("[data-flag]");
     if (fl){ marcar(fl.dataset.flag, !marcada(fl.dataset.flag)); return; }
     const b = e.target.closest("button"); if(!b) return;

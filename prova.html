@@ -164,7 +164,9 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    a 1ª vez (o erro fica), e a resposta nova aparece na tela como revisão. Refazer não infla mais o acerto.
    v5.24: assunto em 4 níveis fixos (área › especialidade › tema › subtema, ferramentas/assuntos.json): etiquetas =
    [especialidade, tema, subtema?]; caminhos = até 2 caminhos a mais [área, especialidade, tema, subtema?], mostrados
-   no recolhível do fim, um por linha. */
+   no recolhível do fim, um por linha.
+   v5.25: no site, cada questão tem o botão "Avisar erro" (só o ícone, ao lado de Marcar). O motor só desenha o botão quando
+   existe window.QI_ERRO = {tem(id), abrir(id)}, criado pelo carregar.js; na página avulsa ele não aparece. */
 /* Paleta: --hue = destaque no tema claro, --hue-d = no escuro. Fundos e linhas recebem um toque da cor. */
 /* Paletas: 4 cores cada (uma linha de cartela). --hue = cor principal (botões, destaques) no claro;
    --hue-d = a principal no escuro; --t2..--t4 = cores de apoio: alternam nos ícones dos temas e tingem os painéis.
@@ -656,6 +658,8 @@ nav.idx .qa:hover,.grp > summary:hover{background:color-mix(in srgb,var(--accent
 .qflag[aria-pressed="true"] svg path{fill:currentColor}
 html[data-layout="m"] .qflag .ql{display:none}
 html[data-layout="m"] .qflag{padding:6px 8px}
+.qbts{margin-left:auto;align-self:center;display:inline-flex;gap:6px;flex:none}.qbts .qflag{margin-left:0}
+.qflag.qerro{padding:6px 8px}
 /* canto da marcada: preto no claro, branco no escuro (a cor da paleta sumia sobre as respondidas) */
 :root{--marc:#000}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--marc:#fff}}
@@ -866,10 +870,10 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
 <div class="scrim" id="scrim" hidden></div>
 <div id="tut" hidden><div id="tut-spot" hidden></div><div id="tut-bal" role="dialog" aria-modal="true" aria-label="Tutorial"></div></div>
 
-<script src="idioma.js?v=cb00485a33"></script>
-<script src="site.js?v=7896c5f655"></script>
+<script src="idioma.js?v=c7191c401e"></script>
+<script src="site.js?v=1c5c34fcdf"></script>
 <script src="nuvem-config.js?v=ce016325d5"></script>
-<script src="nuvem.js?v=6f4dc1d535"></script>
-<script src="carregar.js?v=e43a44933e"></script>
+<script src="nuvem.js?v=da41b73591"></script>
+<script src="carregar.js?v=e48563ba54"></script>
 </body>
 </html>

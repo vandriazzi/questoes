@@ -510,6 +510,27 @@
       catch(e){ if (tentativa >= 2) throw e; }
     }
   }
+  /* avisos de erro numa questão (2026-12-23): avisos/{lista~questão_uid} = {l, q, n, t, tipo, txt, uid, em}. Um por conta por questão;
+     só o administrador lê e apaga (ao resolver). 1 gravação por aviso */
+  const TIPOS_AV = ["gabarito", "texto", "imagem", "comentario"];
+  const avisos = {
+    async mandar({l, q, n, t, tipo, txt}){
+      await carregar(); if (!fb || !usuario) throw new Error("sem conta");
+      if (!TIPOS_AV.includes(tipo)) throw new Error("aviso inválido");
+      const ref = fb.fs.doc(fb.D, "avisos", l + "~" + q + "_" + usuario.uid);
+      try { await emLote([b => b.set(ref, {l, q, n: Math.max(0, Math.round(+n) || 0), t: String(t || "").slice(0, 120), tipo, txt: String(txt || "").trim().slice(0, 200), uid: usuario.uid, em: Date.now()})]); return "ok"; }
+      catch(e){   /* as regras não deixam trocar um aviso já mandado: confere se é isso mesmo */
+        if (!/permission/i.test(e.code || e.message || "")) throw e;
+        const d = await fb.fs.getDoc(ref); usar(1, 0); if (d.exists()) return "ja"; throw e;
+      }
+    },
+    async listar(){
+      await carregar(); if (!explorar.admin()) return [];
+      const r = await fb.fs.getDocs(fb.fs.query(fb.fs.collection(fb.D, "avisos"), fb.fs.limit(200))); usar(Math.max(1, r.size || 0), 0);
+      return emLista(r, "id");
+    },
+    async resolver(ids){ await carregar(); if (!explorar.admin()) return; await emLote(ids.map(id => b => b.delete(fb.fs.doc(fb.D, "avisos", id)))); }
+  };
   const link = {
     codigo: c => CODIGO.test(c || ""),
     /* liga (ou atualiza) o link da lista id; devolve o código */
@@ -759,7 +780,7 @@
 
   window.QI_NUVEM = {
     configurada: !!CFG,
-    carregar, entrar, sair, sincronizar, trocarChave, perfil, listaMudou, link, explorar,
+    carregar, entrar, sair, sincronizar, trocarChave, perfil, listaMudou, link, avisos, explorar,
     usuario: () => usuario,
     uso: () => { const u = lerJ(LS_USO, null); return u && u.d === new Date().toLocaleDateString("sv") ? u : {l: 0, g: 0}; },
     aoMudarUsuario: f => { ouvintes.add(f); return () => ouvintes.delete(f); },

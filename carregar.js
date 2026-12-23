@@ -23,16 +23,18 @@
     try { await Promise.race([QI_NUVEM.sincronizar(virtual ? undefined : ["_org", id]), new Promise(ok => setTimeout(ok, 4000))]); } catch(e){}
   }
 
-  let P = null;
+  let P = null, origem = null, proprias = new Set();   /* origem: questão da lista montada → [prova, questão]; proprias: listas que a pessoa mesma fez */
   try {
     const k = await QI.chaveValida();
     if (!virtual){
       P = await QI.provaInteira(id, k);
       if (!P){ if (!k){ location.replace("./"); return; } return falha(T("Removida do site")); }
+      if (await QI.importadas.ler(id)) proprias.add(id);
       P.titulo = QI.org.nome(id, P.titulo);   /* nome que você deu à prova, se deu */
     } else {
       const imp = (await QI.importadas.listar()).map(r => ({id: r.prova.id, titulo: r.prova.titulo, qs: QI.qsDe(r.prova)}));
       const pub = k ? (await QI.catalogoCache(k)) : [];
+      imp.forEach(e => proprias.add(e.id));
       const ids = new Set(imp.map(e => e.id)), lista = [...imp, ...pub.filter(e => !ids.has(e.id))];
       const nome = e => QI.org.nome(e.id, e.titulo);
       let partes = [], titulo, disciplina, tipo;
@@ -67,8 +69,51 @@
       }
       const v = QI.montarVirtual({id, titulo, disciplina, tipo, partes, desde});
       P = v.prova; window.QI_ARMAZEM = v.armazem;
+      origem = {};
+      for (const [q, [pid, qid]] of Object.entries(v.origem)){ const Po = partes.find(x => x.P.id === pid).P, q0 = Po.questoes.find(x => x.id === qid); origem[q] = {l: pid, q: qid, n: +q0.numero || 0, t: Po.titulo}; }
     }
   } catch(e){ return falha(e && e.message || String(e)); }
+
+  /* ---------- avisar erro numa questão (2026-12-23) ----------
+     O motor desenha o botão quando window.QI_ERRO existe. Vale para as listas do site e as recebidas por link (aut-lk-…);
+     nas que a pessoa mesma fez, não aparece. Vai para avisos/ na nuvem; só o administrador lê. */
+  const doErro = q => { if (origem) return origem[q]; const x = P.questoes.find(y => y.id === q); return x && {l: id, q, n: +x.numero || 0, t: P.titulo}; };
+  if (window.QI_NUVEM && QI_NUVEM.configurada && QI_NUVEM.avisos) window.QI_ERRO = {
+    tem(q){ const o = doErro(q); return !!o && (!proprias.has(o.l) || o.l.startsWith("aut-lk-")); },
+    abrir(q){
+      const o = doErro(q); if (!o) return;
+      const recado = m => { const d = document.createElement("div"); d.className = "toast"; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); };
+      const d = document.createElement("dialog"); d.className = "erro-dlg"; d.setAttribute("aria-label", T("Avisar erro"));
+      d.innerHTML = `<form method="dialog"><h2>${esc(T("Avisar erro"))}</h2>
+        <div class="erro-tipos">${[["gabarito", "Gabarito"], ["texto", "Texto"], ["imagem", "Imagem"], ["comentario", "Comentário"]].map(([v, t]) =>
+          `<label><input type="radio" name="erroT" value="${v}"><span>${esc(T(t))}</span></label>`).join("")}</div>
+        <textarea maxlength="200" rows="3" placeholder="${esc(T("Opcional"))}" aria-label="${esc(T("Avisar erro"))}"></textarea>
+        <div class="erro-pe"><button class="btn" type="button" data-nao>${esc(T("Cancelar"))}</button><button class="btn primary" type="button" data-sim disabled>${esc(T("Enviar"))}</button></div></form>`;
+      const sim = d.querySelector("[data-sim]"), tipo = () => (d.querySelector("input:checked") || {}).value;
+      d.addEventListener("keydown", ev => ev.stopPropagation());   /* as letras não podem marcar a alternativa atrás */
+      d.addEventListener("change", () => { sim.disabled = !tipo(); });
+      d.addEventListener("click", ev => { if (ev.target === d) d.close(); });
+      d.addEventListener("close", () => d.remove());
+      d.querySelector("form").addEventListener("submit", ev => ev.preventDefault());
+      d.querySelector("[data-nao]").onclick = () => d.close();
+      sim.onclick = async () => {
+        sim.disabled = true;
+        try { const r = await QI_NUVEM.avisos.mandar({...o, tipo: tipo(), txt: d.querySelector("textarea").value}); d.close(); recado(T(r === "ja" ? "Já avisado" : "Enviado")); }
+        catch(e){ sim.disabled = false; recado(T(e && e.message === "sem conta" ? "Entre na sua conta" : "Sem conexão")); if (e && e.message === "sem conta") d.close(); }
+      };
+      document.body.appendChild(d); d.showModal();
+    }
+  };
+  if (window.QI_ERRO){ const st = document.createElement("style");
+    st.textContent = `.erro-dlg{border:1px solid var(--line);border-radius:16px;padding:20px;width:min(400px,calc(100vw - 24px));background:var(--bg);color:var(--ink)}
+.erro-dlg::backdrop{background:rgba(0,0,0,.55)}.erro-dlg h2{font-size:18px;margin:0 0 14px}
+.erro-tipos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.erro-tipos label{position:relative;cursor:pointer}.erro-tipos input{position:absolute;opacity:0;inset:0;margin:0}
+.erro-tipos span{display:grid;place-items:center;min-height:44px;border:1px solid var(--line);border-radius:var(--r);font-size:14.5px}
+.erro-tipos input:checked+span{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}.erro-tipos input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.erro-dlg textarea{width:100%;box-sizing:border-box;min-height:0;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;background:var(--surface);color:var(--ink);font:inherit;font-size:16px;resize:vertical}
+.erro-pe{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}`;
+    document.head.appendChild(st); }
 
   window.PROVA = P;
   window.QI_IR = pars.get("q");
@@ -84,6 +129,6 @@
     barra.prepend(b);
   }
   const s = document.createElement("script");
-  s.src = "motor.js?v=45d3b8cb11";
+  s.src = "motor.js?v=6d374f229e";
   document.body.appendChild(s);
 })();

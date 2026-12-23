@@ -560,7 +560,7 @@
         mud.forEach(k => lsGravar(k, cache[k]));
       }
     };
-    return {prova: {id, titulo, disciplina, ordem: "original", virtual: tipo, icones, questoes: Q}, armazem};
+    return {prova: {id, titulo, disciplina, ordem: "original", virtual: tipo, icones, questoes: Q}, armazem, origem: mapaQ};
   }
 
   /* ---------- mosaicos: listas montadas com questões de outras (só referências: prova + questão) ----------

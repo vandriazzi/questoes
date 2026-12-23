@@ -252,7 +252,8 @@ dialog input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);
 .lista-acoes button.perigo{color:var(--bad)}
 .lista-acoes button.perigo svg{color:var(--bad)}
 .lista-acoes button[aria-current="true"]{background:var(--accent-soft);font-weight:600}
-.lista-acoes button:disabled{opacity:.45;cursor:default;background:transparent}
+.lista-acoes button.nota:disabled{opacity:1;color:var(--muted)}
+.lista-acoes button:disabled:not(.nota){opacity:.45;cursor:default;background:transparent}
 .arvore{max-height:min(55vh,420px);overflow:auto}
 
 /* ajustes padrão */
@@ -926,10 +927,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=cb00485a33"></script>
-<script src="site.js?v=7896c5f655"></script>
+<script src="idioma.js?v=c7191c401e"></script>
+<script src="site.js?v=1c5c34fcdf"></script>
 <script src="nuvem-config.js?v=ce016325d5"></script>
-<script src="nuvem.js?v=6f4dc1d535"></script>
+<script src="nuvem.js?v=da41b73591"></script>
 <script>
 (function(){
   "use strict";
@@ -1771,7 +1772,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       const C = comunidade || {}, filaCom = (nome, xs, tipo) => xs && xs.length ? `<section class="fila"><h2 class="fila-t" style="cursor:default">${esc(nome)}${tipo ? ` <span class="m">${xs.length}</span>` : ""}</h2><div class="fila-c"><div class="trilho">${xs.map(x => cartaoCom(x, tipo)).join("")}</div></div></section>` : "";
       const corte = html.indexOf('<section class="fila"', 1);
       html = corte > 0 ? html.slice(0, corte) + filaP + html.slice(corte) : html + filaP;
-      html = filaCom(T("Na fila"), C.fila, "fila") + filaCom(T("Denúncias"), (C.den || []).map(d => Object.assign({}, (C.ok || []).find(x => x.c === d.c) || {titulo: d.c}, d)), "den") + filaCom(T("Da comunidade"), C.ok) + html;
+      html = filaCom(T("Na fila"), C.fila, "fila") + filaCom(T("Denúncias"), (C.den || []).map(d => Object.assign({}, (C.ok || []).find(x => x.c === d.c) || {titulo: d.c}, d)), "den")
+        + (C.avs && C.avs.length ? `<section class="fila"><h2 class="fila-t" style="cursor:default">${T("Avisos de erro")} <span class="m">${C.avs.length}</span></h2><div class="fila-c"><div class="trilho">${C.avs.map(cartaoAviso).join("")}</div></div></section>` : "")
+        + filaCom(T("Da comunidade"), C.ok) + html;
     }
     $("#expL").innerHTML = html || `<div class="vazio"><p>${L.length ? T("Nada encontrado") : T("Nenhuma lista publicada")}</p></div>`;
     /* setas (só com mouse) e carregar mais cartões perto do fim */
@@ -2142,7 +2145,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function acoes(titulo, itens){
     const d = $("#dlgAcoes");
     $("#acT").textContent = titulo;
-    $("#acL").innerHTML = itens.map((it, i) => `<button type="button" data-i="${i}"${it.perigo ? ' class="perigo"' : ""}${it.atual ? ' aria-current="true"' : ""}${it.desligado ? " disabled" : ""} style="${it.nivel ? "padding-left:" + (12 + 20 * it.nivel) + "px" : ""}">${it.cor !== undefined ? `<span class="bola" style="background:${it.cor || "transparent"}"></span>` : svgI(it.ico || "")}${esc(it.txt)}</button>`).join("");
+    $("#acL").innerHTML = itens.map((it, i) => `<button type="button" data-i="${i}"${it.perigo ? ' class="perigo"' : it.nota ? ' class="nota"' : ""}${it.atual ? ' aria-current="true"' : ""}${it.desligado ? " disabled" : ""} style="${it.nivel ? "padding-left:" + (12 + 20 * it.nivel) + "px" : ""}">${it.cor !== undefined ? `<span class="bola" style="background:${it.cor || "transparent"}"></span>` : svgI(it.ico || "")}${esc(it.txt)}</button>`).join("");
     $("#acL").classList.toggle("arvore", itens.length > 7);
     $("#acL").onclick = ev => { const b = ev.target.closest("[data-i]"); if (!b || b.disabled) return; d.close(); itens[+b.dataset.i].fazer(); };
     d.querySelector("[data-fechar]").onclick = () => d.close();
@@ -2224,15 +2227,35 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       await NUVEM.carregar();
       if (!NUVEM.usuario()){ comunidade = {ok: [], fila: [], den: []}; return; }
       const adm = NUVEM.explorar.admin();
-      const [ok, fila, den] = await Promise.all([NUVEM.explorar.listar("ok"), adm ? NUVEM.explorar.listar("fila") : [], adm ? NUVEM.explorar.denuncias() : []]);
+      const [ok, fila, den, avs] = await Promise.all([NUVEM.explorar.listar("ok"), adm ? NUVEM.explorar.listar("fila") : [], adm ? NUVEM.explorar.denuncias() : [],
+        adm && NUVEM.avisos ? NUVEM.avisos.listar().catch(() => []) : []]);
       const porEm = (a, b) => (b.em || 0) - (a.em || 0);
       /* autores que vieram na vitrine (nome, @ e foto pequena): não lê um perfil por autor */
       const va = NUVEM.explorar.autores ? NUVEM.explorar.autores() : {};
       for (const [d, p] of Object.entries(va)) if (!porUid.has(d)) porUid.set(d, Object.assign({uid: d}, p));
-      comunidade = {ok: ok.sort(porFama), fila: fila.sort(porEm), den: den.sort(porEm)};
+      comunidade = {ok: ok.sort(porFama), fila: fila.sort(porEm), den: den.sort(porEm), avs: agruparAvisos(avs)};
     } catch(e){ comunidade = {ok: [], fila: [], den: []}; }
     finally { carregandoCom = false; }
     if (aba() === "explorar") desenhar();
+  }
+  /* avisos de erro (só o administrador): um cartão por questão, com os avisos dela juntos; as mais avisadas primeiro */
+  const TIPOS_AV = {gabarito: "Gabarito", texto: "Texto", imagem: "Imagem", comentario: "Comentário"};
+  function agruparAvisos(L){
+    const M = new Map(); for (const a of L){ const k = a.l + "~" + a.q; (M.get(k) || M.set(k, {k, l: a.l, q: a.q, n: a.n, t: a.t, as: []}).get(k)).as.push(a); }
+    return [...M.values()].sort((a, b) => b.as.length - a.as.length || Math.max(...b.as.map(x => x.em)) - Math.max(...a.as.map(x => x.em)));
+  }
+  const cartaoAviso = x => `<div class="card-w exp"><button class="card" type="button" data-av="${esc(x.k)}">
+      <span class="logo" aria-hidden="true">${svgI(I.bandeira)}</span>
+      <span class="t">${esc(x.t || x.l)}</span>
+      <span class="m">${esc(T("Questão {n}", {n: x.n}))} · ${esc([...new Set(x.as.map(a => T(TIPOS_AV[a.tipo] || "Outro")))].join(", "))}${x.as.length > 1 ? " · " + x.as.length + "×" : ""}</span></button></div>`;
+  function abrirAviso(k){
+    const x = (comunidade.avs || []).find(y => y.k === k); if (!x) return;
+    const lk = /^aut-lk-([a-z0-9]{12})$/.exec(x.l);
+    acoes((x.t || x.l) + " · " + T("Questão {n}", {n: x.n}), [
+      ...x.as.filter(a => a.txt).slice(0, 10).map(a => ({txt: T(TIPOS_AV[a.tipo] || "Outro") + ": " + a.txt, nota: true, desligado: true, fazer(){}})),
+      {txt: T("Abrir"), ico: I.link, fazer: () => lk ? abrirCom(lk[1]) : (location.href = "prova.html?p=" + encodeURIComponent(x.l) + "&q=" + encodeURIComponent(x.q))},
+      {txt: T("Resolvido"), ico: I.aprovar, fazer: async () => {
+        try { await NUVEM.avisos.resolver(x.as.map(a => a.id)); comunidade.avs = comunidade.avs.filter(y => y !== x); desenhar(); aviso(T("Resolvido")); } catch(e){ aviso(T("Sem conexão")); } }}]);
   }
   /* @autor tocável: abre a página da pessoa (no cartão é um span, porque o cartão inteiro já é um botão) */
   const autorHTML = (u, tag = "span") => u ? `<${tag} class="aut"${tag === "button" ? ' type="button"' : ""} data-pessoa="${esc(u)}">@${esc(u)}</${tag}>` : "";
@@ -2764,6 +2787,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const ps = t.closest("[data-pessoa]"); if (ps){ const dl = ps.closest("dialog"); if (dl){ linkRec = null; dl.close(); }
       location.hash = "u=" + encodeURIComponent(ps.dataset.pessoa); window.scrollTo(0, 0); return; }
     const lk = t.closest("[data-lk]"); if (lk){ if (lk.dataset.adm) decidirCom(lk); else abrirCom(lk.dataset.lk); return; }
+    const av = t.closest("[data-av]"); if (av){ abrirAviso(av.dataset.av); return; }
     const sg = t.closest("[data-seguir]"); if (sg){ const u = sg.dataset.seguir, L = seguindoLista(), j = L.indexOf(u); if (j < 0) L.push(u); else L.splice(j, 1);
       try { localStorage.setItem(LS_SEG, JSON.stringify(L)); } catch(e){} desenhar(); return; }
     const vexp = t.closest("#expVolta"); if (vexp && perfilAberto()){ history.length > 1 ? history.back() : (location.hash = "explorar"); return; }
