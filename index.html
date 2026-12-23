@@ -1057,10 +1057,11 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=304c169715"></script>
+<script src="idioma.js?v=b5dc98029a"></script>
 <script src="site.js?v=6ca26b2279"></script>
 <script src="nuvem-config.js?v=6620788a73"></script>
-<script src="nuvem.js?v=2f9d3ffbf2"></script>
+<script src="nuvem.js?v=4da9f17c6c"></script>
+<script src="copia.js?v=ce42752782"></script>
 <script>
 (function(){
   "use strict";
@@ -2372,6 +2373,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     QI.minhas.iniciar(publicadas);
     desenhar();
     abrirLinkPend(); abrirListaPend();
+    setTimeout(() => QI_COPIA.sozinha(), 8000);   /* cópia da semana, depois da sincronização da abertura */
   }
 
   /* ---------- entrada: Google ou senha ---------- */
@@ -3616,6 +3618,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       if (k === "paleta" && !ajMais) ops = ops.filter(([o]) => o === v || o === "propria");
       return `<div class="aj-l"><span>${T(rot)}</span><div class="seg" role="radiogroup" aria-label="${esc(T(rot))}">${ops.map(([o, n, cs]) =>
         `<button type="button" role="radio" aria-checked="${o === v}" data-aj="${k}" data-v="${o}">${(cs = cs || (o === "propria" ? coresMinha() : null)) ? `<span class="sws">${cs.map(c => `<span class="sw" style="background:${c}"></span>`).join("")}</span>` : ""}${T(n)}</button>`).join("")}${k === "paleta" && !ajMais ? `<button type="button" data-aj-mais title="${esc(T("Mais paletas"))}" aria-label="${esc(T("Mais paletas"))}">+</button>` : ""}</div></div>`; }).join("")
+      + `<div class="aj-l"><span>${T("Cópia de segurança")}</span><div class="aj-conta"><button class="btn" type="button" data-copia-baixar>${T("Baixar")}</button><button class="btn" type="button" data-copia-voltar>${T("Restaurar")}</button></div></div>`
       + `<div class="aj-l"><span>${T("Conta")}</span><div class="aj-conta"><a class="btn" href="privacidade.html">${T("Privacidade")}</a>${NUVEM.usuario() ? `<button class="btn apagar" type="button" data-apagar-conta>${T("Apagar a conta")}</button>` : ""}</div></div>`;
   }
   $("#btAjustes").onclick = () => { fecharMenu(); ajMais = false; pintaAjustes(); $("#dlgAjustes").showModal(); };
@@ -3627,8 +3630,33 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     aviso(T(f === "login" ? "Dados apagados. Entre e repita para apagar o login" : "Conta apagada"));
     setTimeout(() => location.replace("./"), f === "login" ? 3200 : 1500);
   }
+  /* cópia de segurança (copia.js): baixar o arquivo; restaurar do aparelho ou de um arquivo */
+  async function baixarCopia(){
+    aviso(T("Preparando…")); clearTimeout(aviso.t);
+    try {
+      const f = await QI_COPIA.arquivo(), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([f.texto], {type: "application/json"})); a.download = f.nome;
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); aviso(T("Cópia baixada"));
+    } catch(e){ aviso(T("Não deu certo")); }
+  }
+  async function voltarCopia(c){
+    try {
+      QI_COPIA.conferir(c);
+      const fazer = async () => {
+        try { const r = await QI_COPIA.restaurar(c); await carregarImportadas(); desenhar(); aviso(T(r.itens || r.listas ? "Restaurado" : "Nada a restaurar")); if (NUVEM.usuario()) NUVEM.sincronizar().catch(() => {}); }
+        catch(e){ aviso(T("Não deu certo")); }
+      };
+      if (c.conta && c.conta !== QI_COPIA.conta()) return acoes(T("Cópia de outra conta"), [{txt: T("Restaurar aqui"), ico: I.pasta, perigo: true, fazer}]);
+      await fazer();
+    } catch(e){ aviso(T("Não é uma cópia do Darcy")); }
+  }
+  async function escolherCopia(){
+    const cs = await QI_COPIA.guardadas(), abrir = () => { const i = document.createElement("input"); i.type = "file"; i.accept = ".json,application/json"; i.onchange = async () => { let c = null; try { c = JSON.parse(await i.files[0].text()); } catch(e){} voltarCopia(c); }; i.click(); };
+    acoes(T("Restaurar"), [...cs.map(c => ({txt: new Date(c.em).toLocaleDateString(T.idioma ? T.idioma() : "pt-BR", {day: "numeric", month: "short"}) + " · " + T("{n} respostas", {n: c.n}), ico: I.pasta, fazer: () => voltarCopia(c)})), {txt: T("Abrir arquivo"), ico: I.pasta, fazer: abrir}]);
+  }
   $("#dlgAjustes").addEventListener("click", ev => {
     const d = ev.currentTarget;
+    if (ev.target.closest("[data-copia-baixar]")){ d.close(); return baixarCopia(); }
+    if (ev.target.closest("[data-copia-voltar]")){ d.close(); return escolherCopia(); }
     if (ev.target.closest("[data-apagar-conta]")){ d.close(); return acoes(T("Apagar a conta?"), [{txt: T("Apagar tudo"), ico: I.lixo, perigo: true, fazer: apagarConta}]); }
     if (ev.target === d || ev.target.closest("[data-fechar]")) return d.close();
     if (ev.target.closest("[data-aj-mais]")){ ajMais = true; return pintaAjustes(); }

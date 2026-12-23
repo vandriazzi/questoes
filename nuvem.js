@@ -492,6 +492,17 @@
   const explorar = {
     admin: () => !!usuario && ADMINS.includes(usuario.uid),
     autores: () => autoresVitrine(),
+    /* administrador, cópia de segurança em arquivo: o Explorar inteiro (cartões e conteúdo). 1 leitura por cartão + 1 por pedaço */
+    async copiar(){
+      const r = {explorar: {}, compartilhadas: {}}, S = await fb.fs.getDocs(fb.fs.query(fb.fs.collection(fb.D, "explorar"), fb.fs.limit(1000)));
+      usar(Math.max(1, S.size), 0); S.forEach(d => { r.explorar[d.id] = d.data(); });
+      for (const c of Object.keys(r.explorar)){
+        const d = await fb.fs.getDoc(docC(c)); usar(1, 0); if (!d.exists()) continue;
+        r.compartilhadas[c] = d.data();
+        for (let k = 0; k < (d.data().n || 0); k++){ const p = await fb.fs.getDoc(docC(c, k)); usar(1, 0); if (p.exists()) r.compartilhadas[c + "~" + k] = p.data(); }
+      }
+      return r;
+    },
     confiavel: async () => { await carregar(); return fb ? souConfiavel() : false; },
     /* administrador: ver e mudar se alguém é autor de confiança */
     async ehConfiavel(uid){
@@ -870,6 +881,7 @@
     gravarMeta({}); sujos = new Set(); gravarPend(); geracao.clear(); gravarJ(LS_LPEND, {}); gravarJ(LS_CPEND, {}); esquecerSocial();
     const imp = window.QI && window.QI.importadas;
     if (imp && imp.ids) for (const id of await imp.ids()) await imp.apagar(id);
+    if (window.QI_COPIA) await window.QI_COPIA.esquecer();   /* cópias de segurança guardadas aqui são da conta que saiu */
   }
 
   let correndo = Promise.resolve();
