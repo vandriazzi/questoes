@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Darcy</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="icone-192.png">
+<meta name="theme-color" content="#193d5f">
+<script>
+/* Preferências globais (valem para todas as provas):
+   qi:layout = "auto" | "mobile" | "desktop"  → visualização celular (m) × notebook (d)
+   qi:tema   = "auto" | "claro"  | "escuro"   → tema claro ou escuro
+   qi:paleta = "oceano" | "floresta" | "lavanda" | "goiaba" | "nanquim" | "pergaminho" | "propria" → paleta de cores
+   qi:paleta-cores = {"p", "a", "c", "d": "#rrggbb"} → as 4 cores da paleta "propria" (Minha; a 1ª é a principal), para todas as provas
+   (também qi:relogio, qi:nav:m, qi:nav:d e qi:ordem). Esse é o padrão, escolhido nos Ajustes da página inicial do site.
+   v5.13: o que se muda dentro de uma prova vale só para ela (qi-pref:<id da prova>, fica no aparelho). */
+window.qiPrefId = function(){ var id = window.QI_PROVA_ID; if (!id) try { id = new URLSearchParams(location.search).get("p"); } catch(e){} return id || ""; };
+window.qiPrefsDaProva = function(){ var id = window.qiPrefId(), o = null; if (id) try { o = JSON.parse(localStorage.getItem("qi-pref:" + id) || "null"); } catch(e){} return o && typeof o === "object" ? o : {}; };
+window.qiPrefLer = function(k){
+  var o = window.qiPrefsDaProva(); if (o[k] != null) return String(o[k]);
+  try { return localStorage.getItem("qi:" + k); } catch(e){ return null; }
+};
+window.qiPrefGravar = function(k, v){
+  var id = window.qiPrefId();
+  try {
+    if (!id) return localStorage.setItem("qi:" + k, v);
+    var o = window.qiPrefsDaProva(); o[k] = v; localStorage.setItem("qi-pref:" + id, JSON.stringify(o));
+  } catch(e){}
+};
+window.qiLayout = function(){
+  var p = window.qiPrefLer("layout") || "auto";
+  var html = document.documentElement, meta = document.querySelector('meta[name="viewport"]');
+  var small = (screen.width || 9999) < 1080;
+  var want = (p === "desktop" && small) ? "width=1280" : "width=device-width, initial-scale=1, viewport-fit=cover";
+  if (meta && meta.content !== want) meta.content = want;
+  var w = Math.min(window.innerWidth || 9999, screen.width || 9999);
+  html.setAttribute("data-layout", p === "mobile" ? "m" : p === "desktop" ? "d" : (w < 1080 ? "m" : "d"));
+  html.setAttribute("data-pref", p);
+  return p;
+};
+window.qiTema = function(){
+  var t = window.qiPrefLer("tema") || "auto";
+  var html = document.documentElement;
+  if (t === "claro") html.setAttribute("data-theme", "light");
+  else if (t === "escuro") html.setAttribute("data-theme", "dark");
+  else html.removeAttribute("data-theme");
+  html.setAttribute("data-tema", t);
+  return t;
+};
+window.qiPaleta = function(){
+  var p = window.qiPrefLer("paleta") || "oceano";
+  if (["oceano","floresta","lavanda","goiaba","nanquim","pergaminho","propria"].indexOf(p) < 0) p = "oceano";
+  var html = document.documentElement;
+  html.setAttribute("data-paleta", p);
+  if (p === "propria"){ var c = window.qiCores(); html.style.setProperty("--pp1", c.p); html.style.setProperty("--pp2", c.a); html.style.setProperty("--pp3", c.c); html.style.setProperty("--pp4", c.d); }
+  return p;
+};
+/* v5.22: cores da paleta Minha (globais, valem para todas as provas) */
+window.qiCores = function(){
+  var o = null; try { o = JSON.parse(localStorage.getItem("qi:paleta-cores") || "null"); } catch(e){}
+  var hex = function(x, d){ return /^#[0-9a-f]{6}$/i.test(x || "") ? x : d; };
+  /* sem a 3ª e a 4ª cor (paleta feita antes da v5.29): misturas das duas primeiras, como era */
+  var mix = function(x, y, k){ var r = "#"; for (var i = 1; i < 7; i += 2) r += ("0" + Math.round(parseInt(x.substr(i, 2), 16) * k + parseInt(y.substr(i, 2), 16) * (1 - k)).toString(16)).slice(-2); return r; };
+  var p = hex(o && o.p, "#1c5fa8"), a = hex(o && o.a, "#c46a3c");
+  return {p: p, a: a, c: hex(o && o.c, mix(p, a, .5)), d: hex(o && o.d, mix(a, "#3d4552", .7))};
+};
+window.qiLayout(); window.qiTema(); window.qiPaleta();
+</script>
+<script>
+document.documentElement.setAttribute("data-paleta", "darcy");
+window.qiPaleta = function(){ document.documentElement.setAttribute("data-paleta", "darcy"); };
+</script>
+<!-- Cada frase daqui foi conferida no nuvem.js, no site.js e nas regras (2026-12-23). Mudou o que o app grava, muda esta página. -->
+<style>
+:root{--hue:#1c5fa8; --hue-d:#7fb3ee; --t2:#3a3f95; --t3:#0e8a9c; --t4:#2b3a5c}
+:root[data-paleta="floresta"]{--hue:#2f7468; --hue-d:#74c7b4; --t2:#2b8aa0; --t3:#55803a; --t4:#6f7f2a}
+:root[data-paleta="lavanda"]{--hue:#5a52a8; --hue-d:#b2a8f0; --t2:#7d4fa8; --t3:#6b3f7f; --t4:#7a6fc4}
+:root[data-paleta="goiaba"]{--hue:#b02f68; --hue-d:#f39abf; --t2:#c9575a; --t3:#9a4777; --t4:#c46a3c}
+:root[data-paleta="nanquim"]{--hue:#3d4552; --hue-d:#cbd2dc; --t2:#5a6472; --t3:#4b5873; --t4:#6e6862}
+:root[data-paleta="pergaminho"]{--hue:#8a5a2b; --hue-d:#d9a86a; --t2:#a0522d; --t3:#7a6a2f; --t4:#6b4f3a}
+/* v5.22: Minha (cores escolhidas pela pessoa, em --pp1 a --pp4) */
+:root[data-paleta="propria"]{--hue:var(--pp1,#1c5fa8); --hue-d:color-mix(in srgb,var(--pp1,#1c5fa8) 55%,#fff);
+  --t2:var(--pp2,#c46a3c); --t3:var(--pp3,#706572); --t4:var(--pp4,#9c5f43)}
+/* tom de cada ícone de tema (--tn), legível no claro e no escuro */
+.tn1{--tn:var(--hue)} .tn2{--tn:var(--t2)} .tn3{--tn:var(--t3)} .tn4{--tn:var(--t4)}
+:root{
+  /* v5.15: no claro, o fundo também leva a cor da paleta (antes era branco puro e as paletas quase não se distinguiam) */
+  --bg:color-mix(in srgb,var(--hue) 8%,#ffffff); --caixa:color-mix(in srgb,var(--bg),#ffffff 65%);
+  --surface:color-mix(in srgb,var(--hue) 13%,#f6f7f9); --surface-2:color-mix(in srgb,var(--hue) 19%,#eceef2);
+  --ink:color-mix(in srgb,var(--hue) 14%,#14171c); --muted:color-mix(in srgb,var(--hue) 22%,#5b626e);
+  --line:color-mix(in srgb,var(--hue) 24%,#dcdfe5);
+  --accent:var(--hue); --accent-ink:#ffffff; --accent-soft:color-mix(in srgb,var(--hue) 18%,#ffffff);
+  --ok:#1b7148; --ok-soft:#e3f2ea; --mid:#9a6200; --mid-soft:#fbf0dc; --bad:#b1291f; --bad-soft:#fae6e4;
+  --scrim:rgba(15,20,30,.45); --shadow:0 1px 2px rgba(15,20,30,.05);
+  --f-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-display:var(--f-body); --f-num:var(--f-body);
+  --f-mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --r:10px; --barh:64px; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:color-mix(in srgb,var(--hue) 10%,#0b0d11); --caixa:color-mix(in srgb,var(--bg),#ffffff 3%);
+  --surface:color-mix(in srgb,var(--hue) 13%,#12151a); --surface-2:color-mix(in srgb,var(--hue) 17%,#191d24);
+  --ink:#e8ebf0; --muted:color-mix(in srgb,var(--hue-d) 22%,#9aa1ac); --line:color-mix(in srgb,var(--hue) 24%,#262b33);
+  --accent:var(--hue-d); --accent-ink:#0b0d11; --accent-soft:color-mix(in srgb,var(--hue-d) 18%,#0f1216);
+  --ok:#6fcf9c; --ok-soft:#143326; --mid:#e7b45c; --mid-soft:#36290f; --bad:#f08b82; --bad-soft:#3a1916;
+  --scrim:rgba(0,0,0,.6); --shadow:none; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:color-mix(in srgb,var(--hue) 10%,#0b0d11); --caixa:color-mix(in srgb,var(--bg),#ffffff 3%);
+  --surface:color-mix(in srgb,var(--hue) 13%,#12151a); --surface-2:color-mix(in srgb,var(--hue) 17%,#191d24);
+  --ink:#e8ebf0; --muted:color-mix(in srgb,var(--hue-d) 22%,#9aa1ac); --line:color-mix(in srgb,var(--hue) 24%,#262b33);
+  --accent:var(--hue-d); --accent-ink:#0b0d11; --accent-soft:color-mix(in srgb,var(--hue-d) 18%,#0f1216);
+  --ok:#6fcf9c; --ok-soft:#143326; --mid:#e7b45c; --mid-soft:#36290f; --bad:#f08b82; --bad-soft:#3a1916;
+  --scrim:rgba(0,0,0,.6); --shadow:none; color-scheme:dark}
+/* v5.14: Pergaminho, para descansar a vista: fundo bege no claro e marrom no escuro (as outras paletas só tingem o branco e o preto) */
+:root[data-paleta="pergaminho"]{
+  --bg:#f5eee1; --surface:#eee4d2; --surface-2:#e5d8c1; --ink:#3a2e23; --muted:#7a6957; --line:#dccdb4;
+  --accent-soft:#eddcc2; --ok-soft:#e1ecd6; --mid-soft:#f3e4c6; --bad-soft:#f3dcd4; --scrim:rgba(40,28,18,.45)}
+:root[data-paleta="pergaminho"][data-theme="dark"]{
+  --bg:#1d1611; --surface:#261d16; --surface-2:#30251c; --ink:#efe3d1; --muted:#b4a28b; --line:#41321f;
+  --accent-ink:#1d1611; --accent-soft:#3b2b1c; --ok-soft:#1f2d1c; --mid-soft:#3a2b12; --bad-soft:#3d1d17; --scrim:rgba(0,0,0,.6)}
+@media (prefers-color-scheme: dark){:root[data-paleta="pergaminho"]:not([data-theme="light"]){
+  --bg:#1d1611; --surface:#261d16; --surface-2:#30251c; --ink:#efe3d1; --muted:#b4a28b; --line:#41321f;
+  --accent-ink:#1d1611; --accent-soft:#3b2b1c; --ok-soft:#1f2d1c; --mid-soft:#3a2b12; --bad-soft:#3d1d17; --scrim:rgba(0,0,0,.6)}}
+/* paleta do app (cores da logo): verde #26705b, marinho #193d5f, marrom #653f24, bege #ddcbaf.
+   Claro: branco esverdeado com painéis em verde suave (antes bege, que puxava para o laranja); escuro: fundo marinho. Vem depois das cores do motor para valer por cima delas. */
+:root[data-paleta="darcy"]{--hue:#26705b; --hue-d:#74c7ab; --t2:#193d5f; --t3:#653f24; --t4:#a87a3e;
+  --bg:#f7faf7; --caixa:#ffffff; --surface:#e8f1eb; --surface-2:#d7e6dc; --ink:#16261f; --muted:#54645b; --line:#c8dace;
+  --accent-soft:#cfe6da; --scrim:rgba(25,38,48,.45);
+  /* controles (abas de escolha, etiquetas, filtros) em verde mais escuro que os painéis; --trk = parte vazia das barras, que tem de aparecer também com a linha destacada */
+  --az:#a3ccb7; --az-ink:#0f3d2f; --az-bg:#f7faf7; --az-line:#b3cabd; --trk:#b3cabd}
+:root[data-paleta="darcy"][data-theme="dark"]{
+  --bg:#0c1620; --caixa:#101c27; --surface:#122130; --surface-2:#182a3b; --ink:#e7ece8; --muted:#98a8b2; --line:#22364a;
+  --accent-ink:#0c1620; --accent-soft:#143229; --scrim:rgba(0,0,0,.6);
+  --az:var(--accent-soft); --az-ink:var(--accent); --az-bg:var(--bg); --az-line:var(--line); --trk:#2b4560}
+@media (prefers-color-scheme: dark){:root[data-paleta="darcy"]:not([data-theme="light"]){
+  --bg:#0c1620; --caixa:#101c27; --surface:#122130; --surface-2:#182a3b; --ink:#e7ece8; --muted:#98a8b2; --line:#22364a;
+  --accent-ink:#0c1620; --accent-soft:#143229; --scrim:rgba(0,0,0,.6);
+  --az:var(--accent-soft); --az-ink:var(--accent); --az-bg:var(--bg); --az-line:var(--line); --trk:#2b4560}}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
+main{max-width:640px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) 18px calc(48px + env(safe-area-inset-bottom,0px))}
+header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+h1{font-size:24px;margin:0}
+h2{font-size:17px;margin:28px 0 6px}
+ul{margin:0;padding-left:20px;display:grid;gap:6px}
+li::marker{color:var(--accent)}
+p{margin:0}
+a{color:var(--accent)}
+.volta{display:grid;place-items:center;width:44px;height:44px;margin-left:-10px;border-radius:var(--r);color:var(--ink)}
+.volta:hover{background:var(--surface)}
+.volta svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <header><a class="volta" href="./" title="Voltar" aria-label="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1 data-t>Privacidade</h1></header>
+
+  <h2 data-t>O que fica guardado</h2>
+  <ul>
+    <li data-t>Da conta Google: nome, e-mail e foto.</li>
+    <li data-t>Suas respostas, revisões, anotações, grifos, pastas e listas.</li>
+    <li data-t>Seu perfil, se você preencher: nome, @, bio, foto, links e WhatsApp.</li>
+    <li data-t>Quem você segue, quem segue você, quem você bloqueou, as listas recebidas e para quem você mandou.</li>
+    <li data-t>O que você envia: links de listas, estrelas, denúncias e avisos de erro.</li>
+    <li data-t>Não há anúncios nem rastreadores.</li>
+    <li data-t id="recap" hidden>O reCAPTCHA, do Google, confere se o acesso vem mesmo do app.</li>
+  </ul>
+
+  <h2 data-t>Onde</h2>
+  <ul>
+    <li data-t>No seu aparelho e no Firebase, o banco de dados do Google.</li>
+    <li data-t>O site fica no GitHub. Como em qualquer site, Google e GitHub recebem o seu IP.</li>
+    <li data-t>Vídeos e imagens de fora, dentro de uma lista, vêm do site de origem.</li>
+  </ul>
+
+  <h2 data-t>Quem vê</h2>
+  <ul>
+    <li data-t>Respostas, revisões, anotações, grifos, pastas e listas não compartilhadas: só você, no app.</li>
+    <li data-t>Números, desempenho e revisões no perfil: só você. Se deixar público, todos os convidados veem um resumo: totais e acerto por área.</li>
+    <li data-t>Perfil, com o WhatsApp: todos os convidados.</li>
+    <li data-t>Seguidores e seguindo: todos os convidados. Dá para esconder, mas o seu @ continua nas listas das outras pessoas.</li>
+    <li data-t>Lista mandada: quem recebe vê o título e o seu @.</li>
+    <li data-t>Bloqueados: só você vê quem são. Quem você bloqueia não segue você nem manda listas, mas ainda vê o seu perfil.</li>
+    <li data-t>Esconder as listas do perfil não tira nenhuma do Explorar.</li>
+    <li data-t>Lista com link: o convidado que tiver o link. No Explorar: todos os convidados.</li>
+    <li data-t>Estrelas: os outros veem só o total.</li>
+    <li data-t>Denúncias e avisos de erro: você e o administrador.</li>
+    <li data-t>O administrador do Darcy tem acesso técnico ao banco de dados.</li>
+  </ul>
+
+  <h2 data-t>Estatística “No Darcy”</h2>
+  <ul>
+    <li data-t>Sua primeira resposta em cada questão das listas do Darcy e do Explorar entra num total sem nomes.</li>
+    <li data-t>O total de uma questão só aparece com 10 respostas ou mais.</li>
+    <li data-t>As respostas enviadas para esse total ficam ligadas à sua conta: só você e o administrador têm acesso.</li>
+    <li data-t>Para não participar: Ajustes, “Minhas respostas na estatística”. O que já foi enviado é apagado.</li>
+  </ul>
+
+  <h2 data-t>Apagar a conta</h2>
+  <ul>
+    <li data-t>Perfil, menu, Ajustes, “Apagar a conta”.</li>
+    <li data-t>Na hora: respostas, anotações, grifos, listas, perfil, @, links, seguidores, resumo, listas mandadas e recebidas, estrelas, denúncias, avisos, login e os dados deste aparelho.</li>
+    <li data-t>Na próxima atualização feita pelo administrador: o cartão das suas listas no Explorar e os totais da estatística.</li>
+    <li data-t>Não some: a cópia das suas listas que outra pessoa já adicionou, com o seu @, e o seu @ nos bloqueados de quem bloqueou você. Quem seguiu você ou mandou lista pode guardar o código da sua conta, sem nome.</li>
+    <li data-t>Nos seus outros aparelhos a conta sai, mas as respostas gravadas neles ficam até você limpar os dados do site no navegador.</li>
+  </ul>
+
+  <h2 data-t>Contato</h2>
+  <p id="contato"></p>
+</main>
+<script src="idioma.js?v=304c169715"></script>
+<script src="nuvem-config.js?v=6620788a73"></script>
+<script>
+T.pagina();
+document.title = T("Privacidade") + " · Darcy";
+document.getElementById("recap").hidden = !window.DARCY_APPCHECK;
+(function(){   /* o e-mail vem de DARCY_CONTATO, em nuvem-config.js */
+  const c = String(window.DARCY_CONTATO || "").trim(), p = document.getElementById("contato");
+  if (!c){ p.textContent = T("E-mail a definir"); return; }
+  const a = document.createElement("a"); a.href = "mailto:" + c; a.textContent = c; p.append(a);
+})();
+</script>
+</body>
+</html>

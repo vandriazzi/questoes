@@ -186,7 +186,10 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    v5.29: ajustes agrupados: Aparência (tela, tema, cores, padrão) e Cronômetro (com o olho). Paleta Minha com 4 cores
    (qi:paleta-cores = {p, a, c, d}); as prontas ficam atrás do botão "+".
    v5.30: estatística "No Darcy" (quem usa o app), sempre separada da "Prova oficial": window.QI_ESTAT = {de(questão, item): [A, B, C…] | null,
-   n(): pessoas que fizeram a lista}, posto pela página do site; o evento "qi-estat" redesenha. Só vem questão com 10 respostas ou mais. */
+   n(): pessoas que fizeram a lista}, posto pela página do site; o evento "qi-estat" redesenha. Só vem questão com 10 respostas ou mais.
+   v5.31: grifar o enunciado, o caso e as alternativas (window.QI_GRIFO, veja "grifar" no motor); cronômetro regressivo com o tempo
+   oficial da prova (PROVA.tempo e tempoDe), e a recarga da página não perde mais segundos; dificuldade pelo acerto real quando há
+   estatística oficial (q.estat.d guarda a nossa estimativa). */
 /* Paleta: --hue = destaque no tema claro, --hue-d = no escuro. Fundos e linhas recebem um toque da cor. */
 /* Paletas: 4 cores cada (uma linha de cartela). --hue = cor principal (botões, destaques) no claro;
    --hue-d = a principal no escuro; --t2..--t4 = cores de apoio: alternam nos ícones dos temas e tingem os painéis.
@@ -515,6 +518,16 @@ html[data-layout="m"] .risca{width:32px;height:32px;margin-top:6px}
 .alt .cm{grid-column:2;font-size:13.5px;color:var(--muted);margin-top:4px}
 .locked .alt{cursor:default}
 
+/* grifo (v5.31): marca-texto; o botão aparece junto da seleção */
+mark.gf{background:color-mix(in srgb,#ffd21f 52%,transparent);color:inherit;border-radius:2px;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+:root[data-theme="dark"] body:not(.caderno) mark.gf{background:color-mix(in srgb,#ffd21f 42%,transparent)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body:not(.caderno) mark.gf{background:color-mix(in srgb,#ffd21f 42%,transparent)}}
+@media (hover:hover){mark.gf:hover{text-decoration:underline dotted;text-underline-offset:3px}}
+#gfBt{position:fixed;z-index:18;width:38px;height:38px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--r);background:#ffd21f;color:#2b2300;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+#gfBt svg{width:20px;height:20px}
+#gfBt.tira{background:var(--bg);color:var(--ink)}
+@media (pointer:coarse){#gfBt{width:46px;height:46px}}
+
 /* abas: Questões × Caderno de erros */
 body:not(.v-cad) .cad-only{display:none!important}
 body.v-cad .q-only{display:none!important}
@@ -743,6 +756,16 @@ body.um .col{overflow-x:clip;overflow-clip-margin:12px}
 .cr-pop .row{justify-content:center;margin-bottom:10px}
 .cr-pop .switch{display:flex;padding:5px 2px;color:var(--ink)}
 .cr-pop .hint{margin:6px 2px 0;font-size:12px}
+/* contagem para cima ou regressiva (v5.31), só em prova com tempo oficial */
+.cr-modo{display:grid;grid-template-columns:1fr 1fr;gap:3px;border:1px solid var(--line);border-radius:var(--r);padding:3px;background:var(--surface);margin-bottom:10px}
+.cr-modo button{border:0;background:transparent;color:var(--muted);border-radius:4px;min-height:34px;padding:4px 6px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:14px;font-weight:500;white-space:nowrap}
+.cr-modo svg{width:14px;height:14px;flex:none}
+.cr-modo button:hover{color:var(--accent)}
+.cr-modo button[aria-pressed="true"]{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.cr-pop .row .btn svg{width:15px;height:15px;vertical-align:-2px}
+.cr-big.fim,.cr-show.fim .cr-sv,.cr-show.fim .cr-sv svg{color:var(--bad)}
+.cr-show.perto .cr-sv,.cr-show.perto .cr-sv svg{color:var(--mid)}
+.cr-show.perto{border-color:color-mix(in srgb,var(--mid) 55%,var(--line))} .cr-show.fim{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
 /* relógio na barra fixa (botão "Relógio" mostra ou esconde; o tempo continua contando) */
 .cr-show{display:inline-flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:999px;background:var(--bg);padding:2px}
 .cr-show button{border:0;background:transparent;color:var(--ink);display:inline-flex;align-items:center;gap:6px;border-radius:999px}
@@ -1274,10 +1297,10 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
 <div class="scrim" id="scrim" hidden></div>
 <div id="tut" hidden><div id="tut-spot" hidden></div><div id="tut-bal" role="dialog" aria-modal="true" aria-label="Tutorial"></div></div>
 
-<script src="idioma.js?v=9aa0604a90"></script>
-<script src="site.js?v=0bdb00ec53"></script>
-<script src="nuvem-config.js?v=ce016325d5"></script>
-<script src="nuvem.js?v=c5ea0d6b5a"></script>
-<script src="carregar.js?v=b11f4581d9"></script>
+<script src="idioma.js?v=304c169715"></script>
+<script src="site.js?v=6ca26b2279"></script>
+<script src="nuvem-config.js?v=6620788a73"></script>
+<script src="nuvem.js?v=2f9d3ffbf2"></script>
+<script src="carregar.js?v=a61185ec6a"></script>
 </body>
 </html>

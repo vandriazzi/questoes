@@ -112,6 +112,11 @@
       d.showModal(); tx.focus(); tx.setSelectionRange(tx.value.length, tx.value.length);
     }
   };
+  /* grifos da pessoa (2026-12-23): como as anotações, na questão da prova de origem (QI.grifos); o motor desenha */
+  window.QI_GRIFO = {
+    ler(ids){ const com = ids.map(q => [q, daQuestao(q)]).filter(x => x[1]), L = QI.grifos.ler(com.map(x => [x[1].l, x[1].q])), r = {}; com.forEach((x, i) => { if (L[i]) r[x[0]] = L[i]; }); return r; },
+    gravar(m){ return QI.grifos.gravar(Object.keys(m).map(q => [daQuestao(q), m[q]]).filter(x => x[0]).map(([o, L]) => [o.l, o.q, L])); }
+  };
   /* adiar (só na Revisão do dia): a questão volta amanhã */
   if (id === "_dia") window.QI_ADIAR = {
     tem(q){ const o = daQuestao(q); return !!o && QI.srs.adiada(o.l, o.q); },
@@ -166,6 +171,6 @@
     barra.prepend(b);
   }
   const s = document.createElement("script");
-  s.src = "motor.js?v=b55070975f";
+  s.src = "motor.js?v=c1b1c9e591";
   document.body.appendChild(s);
 })();

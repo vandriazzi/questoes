@@ -200,8 +200,8 @@ h1,h2{margin:0;letter-spacing:-.015em;line-height:1.25}
 .entrada form{display:grid;gap:10px;text-align:left}
 .entrada input{width:100%;min-height:46px;border:1px solid var(--line);border-radius:var(--r);padding:0 12px;background:var(--bg);color:var(--ink)}
 .entrada .erro{color:var(--bad);font-size:14px}
-.ou{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
-.ou::before,.ou::after{content:"";flex:1;height:1px;background:var(--line)}
+.entrada .fora{color:var(--ink);font-weight:600;font-size:16px}
+.entrada .ent-priv{justify-self:center;color:var(--ink);font-size:14.5px;padding:6px 10px}
 .btn.google{background:var(--bg);font-weight:600}
 .btn.google svg{width:20px;height:20px}
 .tremer{animation:tremer .5s ease-in-out}
@@ -267,6 +267,9 @@ dialog input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);
 .aj{display:grid;gap:14px;margin:6px 0 4px}
 .aj-l{display:grid;gap:6px}
 .aj-l > span{font-size:12.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.aj-conta{display:flex;flex-wrap:wrap;gap:8px}
+.aj-conta .btn{flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.aj-conta .apagar{color:var(--bad)}
 .seg{display:flex;flex-wrap:wrap;gap:4px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .seg button{flex:1 1 auto;border:0;background:transparent;color:var(--ink);border-radius:9px;min-height:38px;padding:0 10px;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .seg button:hover{background:color-mix(in srgb,var(--az) 55%,transparent)}
@@ -359,7 +362,7 @@ body.com-nav .top{flex-wrap:wrap}
 .pessoa-c:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
 .pessoa-c b{font-size:14px;font-weight:650;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pessoa-c .m{font-size:12.5px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.avatar{border-radius:50%;display:grid;place-items:center;overflow:hidden;color:#fff;font-weight:700;flex:none;background:var(--av,var(--accent))}
+.avatar{border-radius:50%;display:grid;place-items:center;overflow:hidden;color:var(--accent-ink);font-weight:700;flex:none;background:var(--av,var(--accent))}
 .avatar img{width:100%;height:100%;object-fit:cover}
 .pessoa-c .avatar{width:64px;height:64px;font-size:22px}
 .perfil-topo .avatar{width:76px;height:76px;font-size:27px}
@@ -391,6 +394,32 @@ body.com-nav .top{flex-wrap:wrap}
 .card-w .add.pulo{animation:pulo .35s cubic-bezier(.2,.7,.3,1.4)}
 @keyframes pulo{40%{transform:scale(1.08)}}
 /* perfil */
+/* social (2026-12-23): seguidores, privacidade, mandar lista e caixa */
+.perfil-rede{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:3px;font-size:13.5px;color:var(--muted)}
+.perfil-rede button{border:0;background:none;color:inherit;font:inherit;padding:3px 0;cursor:pointer}
+.perfil-rede button:disabled{cursor:default}
+.perfil-rede button:not(:disabled):hover{color:var(--accent)}
+.perfil-rede b{color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
+.perfil-acoes .ico-bt,.perfil-topo > .ico-bt{width:40px;height:40px}
+.bt-caixa{position:relative;font-family:inherit}
+.top .bt-caixa{width:44px;height:44px;margin-left:8px}
+@media (max-width:700px){ .top .bt-caixa{order:5;margin-left:0} }
+@media (max-width:560px){ .top{position:relative} .top .bt-caixa{position:absolute;right:0;top:0;margin:0;width:38px;border-color:transparent} #vPerfil .bt-caixa{display:none}
+  .top:has(> #expFiltro:not([hidden])) .bt-caixa{position:relative;margin-right:-6px} }
+.bt-caixa i{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;box-sizing:border-box;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-size:11.5px;font-weight:700;line-height:19px;font-style:normal;text-align:center}
+#dlgGente,#dlgMandar,#dlgCaixa{width:min(480px,calc(100vw - 24px));padding:0;flex-direction:column;max-height:min(680px,calc(100dvh - 24px))}
+#dlgGente[open],#dlgMandar[open],#dlgCaixa[open]{display:flex}
+.gente-l{display:flex;align-items:center;gap:6px;min-height:54px}
+.gente-l > button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:7px 0;cursor:pointer}
+.gente-l > button:first-child:hover b{color:var(--accent)}
+.gente-l .avatar{width:40px;height:40px;font-size:15px}
+.gente-l .tx{min-width:0;display:grid}
+.gente-l b{font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gente-l .m{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gente-l .ico-bt{border-color:transparent}
+.gente-v{color:var(--muted);text-align:center;padding:26px 0;font-size:14.5px}
+.pv-l{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;font-size:15px}
+.pv-l + .pv-l{border-top:1px solid var(--line)}
 .perfil-topo{display:flex;align-items:center;gap:16px;margin:8px 0 18px}
 .perfil-foto{position:relative;width:76px;height:76px;border-radius:50%;flex:none;padding:0;border:0;background:none;cursor:pointer;color:var(--muted)}
 #pfFoto{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--surface-2)}
@@ -406,6 +435,11 @@ body.com-nav .top{flex-wrap:wrap}
 .pf-links-ed{display:grid;gap:6px}
 .pf-links-ed input{width:100%;box-sizing:border-box;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
 .pf-links-ed input.ruim{border-color:var(--bad,#b1291f)}
+/* WhatsApp no perfil: desligado de início; o campo só aparece ligado */
+.pf-zap{display:flex;align-items:center;gap:10px;min-height:32px}
+.pf-zap span[data-t]{font-size:13px;font-weight:600;color:var(--muted)}
+.pf-zap .m{font-size:13px}
+.pf-zap .interruptor{margin-left:auto}
 .perfil-acoes{display:flex;gap:8px;margin:0 0 16px}
 .perfil-acoes .btn{flex:1;max-width:320px;min-height:36px}
 #dlgPf .campo{display:grid;gap:6px;padding:8px 0;cursor:default}
@@ -432,7 +466,6 @@ body.com-nav .top{flex-wrap:wrap}
 .perfil-abas button[aria-selected="true"]{color:var(--ink);border-top-color:var(--ink)}
 .perfil-abas svg{width:18px;height:18px}
 @media (max-width:560px){ .perfil-abas button span{display:none} .perfil-abas svg{width:22px;height:22px} }
-.perfil-priv{display:flex;justify-content:flex-end;margin:-4px 0 10px}
 .priv{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:10px;min-height:34px;padding:0 11px;font-size:13px}
 .priv:hover{border-color:var(--accent);color:var(--ink)}
 .priv svg{width:15px;height:15px}
@@ -801,6 +834,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       <button class="limpa" type="button" id="buscaLimpa" aria-label="Limpar busca" hidden><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </label>
     <button class="ico-bt" type="button" id="expFiltro" hidden></button>
+    <button class="ico-bt bt-caixa" type="button" data-caixa aria-label="Recebidas" title="Recebidas" hidden></button>
   </header>
   <nav class="trilha" id="trilha" aria-label="Pastas" hidden></nav>
   <input type="file" id="arq" accept=".json,application/json" multiple hidden>
@@ -811,12 +845,13 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     <button class="btn google" type="button" id="btGoogle" hidden>
       <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>
       <span data-t>Entrar com Google</span></button>
-    <div class="ou" id="ou" hidden data-t>ou</div>
+    <button class="btn ghost" type="button" id="btSenha" hidden data-t>Usar senha</button>
     <form id="senha">
       <input type="password" id="senhaTxt" autocomplete="current-password" aria-label="Senha das provas" placeholder="Senha" required>
       <p class="erro" id="senhaErro" hidden></p>
       <button class="btn primary" type="submit" id="senhaOk" data-t>Entrar</button>
     </form>
+    <a class="ent-priv" href="privacidade.html" data-t>Privacidade</a>
   </section>
 
   <main id="principal" hidden>
@@ -840,7 +875,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     <div class="perfil-topo">
       <button class="perfil-foto" type="button" id="pfFotoB" aria-label="Trocar foto"><span id="pfFoto"></span><span class="lapis" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></span></button>
       <input type="file" id="pfArq" accept="image/*" hidden>
-      <div class="perfil-id"><h2 id="pfNome"></h2><span class="m" id="pfSub"></span></div>
+      <div class="perfil-id"><h2 id="pfNome"></h2><span class="m" id="pfSub"></span><div class="perfil-rede" id="pfRede" hidden></div></div>
+      <button class="ico-bt bt-caixa" type="button" data-caixa aria-label="Recebidas" title="Recebidas" hidden></button>
       <div class="menu">
         <button class="btn ghost" type="button" id="btMenu" aria-haspopup="true" aria-expanded="false" aria-label="Opções"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         <div class="menu-pop" id="menuPop" hidden>
@@ -857,14 +893,13 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     </div>
     <p class="perfil-bio" id="pfBio" hidden></p>
     <div class="perfil-links" id="pfLinks" hidden></div>
-    <div class="perfil-acoes"><button class="btn" type="button" id="btEditPf" data-t>Editar perfil</button></div>
+    <div class="perfil-acoes"><button class="btn" type="button" id="btEditPf" data-t>Editar perfil</button><button class="ico-bt" type="button" id="btPriv" aria-label="Privacidade" title="Privacidade"></button></div>
     <div class="perfil-nums" id="pfNums"></div>
     <div class="perfil-abas" role="tablist" id="pfAbas">
       <button type="button" role="tab" data-pfaba="des"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg><span data-t>Desempenho</span></button>
       <button type="button" role="tab" data-pfaba="rev"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/><path d="M12 8v4l2.5 2"/></svg><span data-t>Revisões</span></button>
       <button type="button" role="tab" data-pfaba="cri"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span data-t>Criadas</span></button>
     </div>
-    <div class="perfil-priv" id="pfPriv"></div>
     <div id="vDes"></div>
    </div>
   </main>
@@ -945,6 +980,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <label class="campo"><span data-t>Usuário</span><span class="arroba"><i aria-hidden="true">@</i><input type="text" id="pfEUs" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false"></span><small id="pfEUsM" class="m"></small></label>
   <label class="campo"><span data-t>Bio</span><textarea id="pfEBio" maxlength="150" rows="3"></textarea></label>
   <div class="campo"><span data-t>Links</span><div class="pf-links-ed"><input type="url" data-pflink inputmode="url" maxlength="200" placeholder="https://" aria-label="Link 1" autocomplete="off" autocapitalize="none" spellcheck="false"><input type="url" data-pflink inputmode="url" maxlength="200" placeholder="https://" aria-label="Link 2" autocomplete="off" autocapitalize="none" spellcheck="false"><input type="url" data-pflink inputmode="url" maxlength="200" placeholder="https://" aria-label="Link 3" autocomplete="off" autocapitalize="none" spellcheck="false"></div></div>
+  <div class="campo"><div class="pf-zap"><span data-t>WhatsApp</span><small class="m" id="pfZapM" data-t hidden>Fica público</small><label class="interruptor"><input type="checkbox" id="pfZapOn" role="switch" aria-label="WhatsApp" aria-describedby="pfZapM"><span aria-hidden="true"></span></label></div><div class="pf-links-ed" id="pfZapC" hidden><input type="text" id="pfZap" inputmode="tel" maxlength="80" placeholder="(61) 99999-9999" aria-label="WhatsApp" autocomplete="off" autocapitalize="none" spellcheck="false"></div></div>
   <div class="dlg-acoes"><button class="btn" type="button" data-fechar data-t>Cancelar</button><button class="btn primary" type="button" id="pfEOk" data-t>Salvar</button></div>
 </dialog>
 <dialog id="dlgIntro" aria-labelledby="inT">
@@ -952,7 +988,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <p class="intro-d" id="inD"></p>
   <div class="intro-p" id="inP"></div>
   <ul class="intro-temas" id="inTemas"></ul>
-  <div class="dlg-acoes"><button class="btn" type="button" id="inComp" hidden></button><button class="btn" type="button" id="inEst" hidden aria-pressed="false"></button><button class="btn" type="button" data-fechar data-t>Fechar</button><button class="btn" type="button" id="inAtu" hidden data-t>Atualizar</button><button class="btn" type="button" id="inAdd"></button><button class="btn primary" type="button" id="inIr">Começar</button></div>
+  <div class="dlg-acoes"><button class="btn" type="button" id="inComp" hidden></button><button class="btn" type="button" id="inMandar" hidden aria-label="Mandar" title="Mandar"></button><button class="btn" type="button" id="inEst" hidden aria-pressed="false"></button><button class="btn" type="button" data-fechar data-t>Fechar</button><button class="btn" type="button" id="inAtu" hidden data-t>Atualizar</button><button class="btn" type="button" id="inAdd"></button><button class="btn primary" type="button" id="inIr">Começar</button></div>
 </dialog>
 <dialog id="dlgEsc" aria-labelledby="escT">
   <div class="esc-topo"><h2 id="escT" data-t>Listas</h2><input type="search" id="escFiltro" placeholder="Buscar lista" aria-label="Buscar lista" autocomplete="off"></div>
@@ -963,6 +999,28 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <div class="ass-topo"><h2 id="notT" data-t>Anotações</h2><input type="search" id="notFiltro" placeholder="Filtrar" aria-label="Filtrar" autocomplete="off"></div>
   <div class="ass-lista" id="notLista"></div>
   <div class="ass-pe"><span class="n"></span><button class="btn" type="button" data-fechar data-t>Fechar</button></div>
+</dialog>
+<dialog id="dlgGente" aria-labelledby="genT">
+  <div class="ass-topo"><h2 id="genT"></h2><input type="search" id="genFiltro" placeholder="Filtrar" aria-label="Filtrar" autocomplete="off"></div>
+  <div class="ass-lista" id="genLista"></div>
+  <div class="ass-pe"><span class="n"></span><button class="btn" type="button" data-fechar data-t>Fechar</button></div>
+</dialog>
+<dialog id="dlgMandar" aria-labelledby="manT">
+  <form id="manF">
+    <div class="ass-topo"><h2 id="manT"></h2><input type="search" id="manUs" placeholder="@usuário" aria-label="Usuário" maxlength="31" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="send"></div>
+  </form>
+  <div class="ass-lista" id="manLista"></div>
+  <div class="ass-pe"><span class="n"></span><button class="btn" type="button" data-fechar data-t>Cancelar</button><button class="btn primary" type="submit" form="manF" data-t>Mandar</button></div>
+</dialog>
+<dialog id="dlgCaixa" aria-labelledby="cxT">
+  <div class="ass-topo"><h2 id="cxT" data-t>Recebidas</h2></div>
+  <div class="ass-lista" id="cxLista"></div>
+  <div class="ass-pe"><span class="n"></span><button class="btn" type="button" data-fechar data-t>Fechar</button></div>
+</dialog>
+<dialog id="dlgPriv" aria-labelledby="pvT">
+  <h2 id="pvT" data-t>Privacidade</h2>
+  <div id="pvLista"></div>
+  <div class="dlg-acoes"><button class="btn primary" type="button" data-fechar data-t>Pronto</button></div>
 </dialog>
 <dialog id="dlgNum" aria-labelledby="numT">
   <div class="ass-topo"><h2 id="numT"></h2></div>
@@ -999,10 +1057,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=9aa0604a90"></script>
-<script src="site.js?v=0bdb00ec53"></script>
-<script src="nuvem-config.js?v=ce016325d5"></script>
-<script src="nuvem.js?v=c5ea0d6b5a"></script>
+<script src="idioma.js?v=304c169715"></script>
+<script src="site.js?v=6ca26b2279"></script>
+<script src="nuvem-config.js?v=6620788a73"></script>
+<script src="nuvem.js?v=2f9d3ffbf2"></script>
 <script>
 (function(){
   "use strict";
@@ -1080,6 +1138,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     semLink: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/><path d="M3 3l18 18"/>',
     publicar: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
     despublicar: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/><path d="M3 3l18 18"/>',
+    mandar: '<path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/>',
+    caixa: '<path d="M4 13.5 6.5 5h11L20 13.5V19H4z"/><path d="M4 13.5h4.5l1.5 2.5h4l1.5-2.5H20"/>',
+    bloquear: '<circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/>',
     bandeira: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
     aprovar: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
     recusar: '<path d="M6 6l12 12M18 6 6 18"/>',
@@ -1755,7 +1816,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     } catch(err){ aviso(T("Sem conexão")); }
     finally { b.disabled = false; }
   };
-  $("#inAdd").onclick = async () => { if (linkRec){ await guardarLink(); $("#dlgIntro").close(); aviso(T("Na Minha lista")); desenhar(); return; } QI.minhas.por(introId); $("#inAdd").hidden = true; aviso(T("Na Minha lista")); desenhar(); };
+  $("#inAdd").onclick = async () => { if (linkRec){ await guardarLink(); $("#dlgIntro").close(); aviso(T("Na Minha lista")); desenhar(); return; } QI.minhas.por(introId); tirarDaCaixa("d~" + introId); $("#inAdd").hidden = true; aviso(T("Na Minha lista")); desenhar(); };
   $("#dlgIntro").addEventListener("click", ev => { const d = ev.currentTarget; if (ev.target === d || ev.target.closest("[data-fechar]")) d.close(); });
 
   const origemDe = e => String(e.origem || "").split(" · ")[0].replace(/\s+\d+$/, "").trim() || T("Outras");
@@ -1868,12 +1929,14 @@ body.arrasto .card.pasta.proibida{opacity:.4}
      A fileira "Perfis" mostra quem tem lista na comunidade (perfis/{dono}, 1 leitura cada). Fica guardado durante a visita. */
   const pessoas = new Map();   /* @ → {p, ls} | {sem} (sem conta) | {erro} | null (não existe); ausente = ainda não lido */
   const porUid = new Map();    /* uid → perfil (ou null) */
+  /* quem eu sigo: da nuvem (NUVEM.social); o que ainda está só no aparelho (antes de 2026-12-23) conta até passar para lá */
   const LS_SEG = "qi-site:seguindo";
-  const seguindoLista = () => { const l = lsJ(LS_SEG); return Array.isArray(l) ? l : []; };
-  const sigo = u => seguindoLista().includes(u);
+  const redeMinha = () => (NUVEM.usuario() && NUVEM.social && NUVEM.social.minhaGuardada()) || {para: {}, de: {}};
+  const sigo = p => p.uid in redeMinha().para || (l => Array.isArray(l) && l.includes(p.usuario))(lsJ(LS_SEG));
+  const uidDica = new Map();   /* @ → uid já conhecido (lista de pessoas, busca): poupa a leitura de nomes/ e acha quem trocou de @ */
   const iniciais = n => String(n || "?").trim().split(/\s+/).map(p => p[0]).slice(0, 2).join("").toUpperCase();
-  const avatar = p => `<span class="avatar" style="--av:${esc(p.cor || "")}" aria-hidden="true">${p.foto ? `<img src="${esc(p.foto)}" alt="">` : esc(iniciais(p.nome || p.usuario))}</span>`;
-  const cartaoPessoa = p => `<button class="pessoa-c" type="button" data-pessoa="${esc(p.usuario)}">${avatar(p)}<b>${esc(p.nome || p.usuario)}</b><span class="m">@${esc(p.usuario)}</span></button>`;
+  const avatar = p => `<span class="avatar"${p.cor ? ` style="--av:${esc(p.cor)}"` : ""} aria-hidden="true">${p.foto ? `<img src="${esc(p.foto)}" alt="">` : esc(iniciais(p.nome || p.usuario))}</span>`;
+  const cartaoPessoa = p => `<button class="pessoa-c" type="button" data-pessoa="${esc(p.usuario)}"${p.uid ? ` data-uid="${esc(p.uid)}"` : ""}>${avatar(p)}<b>${esc(p.nome || p.usuario)}</b><span class="m">@${esc(p.usuario)}</span></button>`;
   const perfilAberto = () => { const m = /^#u=(.+)$/.exec(location.hash); return m ? decodeURIComponent(m[1]) : null; };
   const porFama = (a, b) => ((b.estrelas || 0) * 2 + (b.adicoes || 0)) - ((a.estrelas || 0) * 2 + (a.adicoes || 0)) || (b.em || 0) - (a.em || 0);
   async function carregarPessoa(u){
@@ -1882,7 +1945,11 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     try {
       await NUVEM.carregar();
       if (!NUVEM.usuario()) v = {sem: 1};
-      else { const p = await NUVEM.perfil.porNome(u); if (p){ porUid.set(p.uid, p); v = {p, ls: (await NUVEM.explorar.doAutor(p.uid)).sort(porFama)};
+      else { const p = uidDica.has(u) ? await NUVEM.perfil.deUid(uidDica.get(u)) : await NUVEM.perfil.porNome(u); if (p){ porUid.set(p.uid, p);
+        /* rede (null = privada) e resumo público: 1 leitura cada; listas escondidas nem são lidas */
+        const S = NUVEM.social, [rede, res] = S ? await Promise.all([S.deQuem(p.uid).catch(() => null), S.resumo(p.uid).catch(() => null), S.minha().catch(() => null)]) : [];
+        v = {p, rede, res: res || {}, ls: res && res.ls === false ? null : (await NUVEM.explorar.doAutor(p.uid)).sort(porFama)};
+        if (p.usuario && p.usuario !== u){ pessoas.delete(u); uidDica.delete(u); if (perfilAberto() === u) history.replaceState(null, "", "#u=" + encodeURIComponent(p.usuario)); u = p.usuario; }
         if (NUVEM.explorar.admin() && NUVEM.explorar.ehConfiavel && p.uid !== NUVEM.usuario().uid) v.conf = await NUVEM.explorar.ehConfiavel(p.uid); } }
     } catch(e){ v = {erro: 1}; }
     pessoas.set(u, v);
@@ -1916,14 +1983,16 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       try { await NUVEM.explorar.confiar(v.p.uid, !v.conf); v.conf = !v.conf; aviso(T(v.conf ? "Autor de confiança" : "Confiança retirada")); desenhar(); }
       catch(e){ aviso(T("Sem conexão")); b.disabled = false; }
     }; });
-    const {p, ls} = v, eu = (NUVEM.usuario() || {}).uid === p.uid, seg = sigo(p.usuario);
-    const nums = [[ls.length, T("listas")], [ls.reduce((s, x) => s + (x.estrelas || 0), 0), T("estrelas")], [ls.reduce((s, x) => s + (x.adicoes || 0), 0), T("adicionaram")]];
-    $("#expL").innerHTML = `<div class="perfil-topo">${avatar(p)}<div class="perfil-id"><h2>${esc(p.nome || p.usuario)}</h2><span class="m">@${esc(p.usuario)}</span></div></div>
-      ${p.bio ? `<p class="perfil-bio">${esc(p.bio)}</p>` : ""}${p.links && p.links.length ? `<div class="perfil-links">${linksHTML(p.links)}</div>` : ""}
-      ${eu ? "" : `<div class="perfil-acoes"><button class="btn${seg ? " seguindo" : " primary"}" type="button" data-seguir="${esc(p.usuario)}">${seg ? T("Seguindo") : T("Seguir")}</button>${"conf" in v
-        ? `<button class="btn${v.conf ? " seguindo" : ""}" type="button" id="tpConf" aria-pressed="${!!v.conf}" title="${esc(T(v.conf ? "Tirar confiança" : "Autor de confiança"))}">${svgI(I.aprovar)}${T(v.conf ? "Confiável" : "Confiar")}</button>` : ""}</div>`}
+    const {p, res} = v, ls = v.ls || [], eu = (NUVEM.usuario() || {}).uid === p.uid, seg = sigo(p), num = res.num;
+    const nums = [...(v.ls ? [[ls.length, T("listas")], [ls.reduce((s, x) => s + (x.estrelas || 0), 0), T("estrelas")], [ls.reduce((s, x) => s + (x.adicoes || 0), 0), T("adicionaram")]] : []),
+      ...(num ? [[+num.f || 0, T("feitas")], [(+num.ac || 0) + "%", T("acerto")]] : [])];
+    $("#expL").innerHTML = `<div class="perfil-topo">${avatar(p)}<div class="perfil-id"><h2>${esc(p.nome || p.usuario)}</h2><span class="m">@${esc(p.usuario)}</span>${redeHTML(v.rede, p.uid)}</div></div>
+      ${p.bio ? `<p class="perfil-bio">${esc(p.bio)}</p>` : ""}${linksHTML(p.links) + zapHTML(p.whats) ? `<div class="perfil-links">${linksHTML(p.links)}${zapHTML(p.whats)}</div>` : ""}
+      ${eu ? "" : `<div class="perfil-acoes"><button class="btn${seg ? " seguindo" : " primary"}" type="button" data-seguir="${esc(p.uid)}" data-us="${esc(p.usuario)}">${seg ? T("Seguindo") : T("Seguir")}</button>${"conf" in v
+        ? `<button class="btn${v.conf ? " seguindo" : ""}" type="button" id="tpConf" aria-pressed="${!!v.conf}" title="${esc(T(v.conf ? "Tirar confiança" : "Autor de confiança"))}">${svgI(I.aprovar)}${T(v.conf ? "Confiável" : "Confiar")}</button>` : ""}<button class="ico-bt" type="button" data-maispessoa="${esc(p.uid)}" data-us="${esc(p.usuario)}" title="${esc(T("Opções"))}" aria-label="${esc(T("Opções"))}">${svgI(I.mais)}</button></div>`}
       <div class="perfil-nums">${nums.map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join("")}</div>
-      ${ls.length ? `<div class="grade exp-grade">${ls.map(x => cartaoCom(x, "", true)).join("")}</div>` : `<div class="vazio"><p>${T("Nenhuma lista")}</p></div>`}`;
+      ${resumoHTML(res)}
+      ${!v.ls ? "" : ls.length ? `<div class="grade exp-grade">${ls.map(x => cartaoCom(x, "", true)).join("")}</div>` : `<div class="vazio"><p>${T("Nenhuma lista")}</p></div>`}`;
   }
 
   /* categorias (fileiras): por origem, por grande área (a lista entra se ao menos 10% das questões são da área) e por disciplina.
@@ -1959,13 +2028,14 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const filtra = pintaFiltroExp(true);
     if (termo || filtra){   /* busca e filtro: resultado em grade */
       volta.hidden = true;
-      const passa = filtra ? resultadoExp(L) : null, bate = t => !termo || combina(t, termo);
+      const passa = filtra ? resultadoExp(L) : null, arr = termo.startsWith("@"), bate = t => !termo || (!arr && combina(t, termo));
       const vis = L.filter(e => (!passa || passa.has(e.id)) && bate(nomeDe(e) + " " + (e.titulo || "") + " " + (e.origem || "") + " " + ((e.disciplina || {}).nome || "") + " " + (e.banca || "")));
       if (passa) vis.sort((a, b) => passa.get(b.id) - passa.get(a.id));   /* mais questões do que foi pedido primeiro */
-      const pes = filtra ? [] : autoresCom().filter(p => combina([p.nome, p.usuario, p.bio].join(" "), termo));
+      const pes = filtra ? [] : autoresCom().filter(p => combina(arr ? p.usuario : [p.nome, p.usuario, p.bio].join(" "), termo.replace(/^@/, "")));
+      const com = ((comunidade || {}).ok || []).filter(x => (!passa || passa.has("c:" + x.c)) && (arr ? combina(x.autor, termo.slice(1)) : bate([x.titulo, x.autor, x.area, x.disciplina, x.banca].join(" "))));
+      if (termo && (arr || !(vis.length + pes.length + com.length))){ const p = acharArroba(termo.replace(/^@/, "")); if (p && !pes.some(x => x.uid === p.uid)) pes.unshift(p); }
       if (pes.length) html += `<section class="secao"><h2>${T("Perfis")}</h2><div class="grade-pessoas">${pes.map(cartaoPessoa).join("")}</div></section>`;
       if (vis.length) html += `<section class="secao"><h2>${T("Listas")}</h2><div class="grade exp-grade">${vis.map(cartaoExp).join("")}</div></section>`;
-      const com = ((comunidade || {}).ok || []).filter(x => (!passa || passa.has("c:" + x.c)) && bate([x.titulo, x.autor, x.area, x.disciplina, x.banca].join(" ")));
       if (com.length) html += `<section class="secao"><h2>${T("Da comunidade")}</h2><div class="grade exp-grade">${com.map(x => cartaoCom(x)).join("")}</div></section>`;
     } else if (expCat){   /* uma categoria inteira, em grade */
       const c = cats.find(x => x.k === expCat);
@@ -1986,7 +2056,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       html = corte > 0 ? html.slice(0, corte) + filaP + html.slice(corte) : html + filaP;
       html = filaCom(T("Na fila"), C.fila, "fila") + filaCom(T("Denúncias"), (C.den || []).map(d => Object.assign({}, (C.ok || []).find(x => x.c === d.c) || {titulo: d.c}, d)), "den")
         + (C.avs && C.avs.length ? `<section class="fila"><h2 class="fila-t" style="cursor:default">${T("Avisos de erro")} <span class="m">${C.avs.length}</span></h2><div class="fila-c"><div class="trilho">${C.avs.map(cartaoAviso).join("")}</div></div></section>` : "")
-        + filaCom(T("Da comunidade"), C.ok) + html;
+        + filasSociais(C.ok || []).map(([n, xs]) => filaCom(T(n), xs)).join("") + filaCom(T("Da comunidade"), C.ok) + html;
     }
     $("#expL").innerHTML = html || `<div class="vazio"><p>${L.length ? T("Nada encontrado") : T("Nenhuma lista publicada")}</p></div>`;
     /* setas (só com mouse) e carregar mais cartões perto do fim */
@@ -2007,10 +2077,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     });
   }
 
-  /* ---------- Perfil: quem é, números, e as abas Desempenho · Revisões · Criadas (cada uma pública ou privada) ---------- */
+  /* ---------- Perfil: quem é, números, e as abas Desempenho · Revisões · Criadas (o que é público: engrenagem, dlgPriv) ---------- */
   let pfAba = "des";
-  const PRIV = {des: 0, rev: 0, cri: 1};   /* padrão: números privados, listas criadas públicas */
-  const lerPriv = () => Object.assign({}, PRIV, lsJ("qi:_perfil"));
   function desenharPerfil(){
     const u = NUVEM.usuario && NUVEM.usuario();
     const eu = euAgora();
@@ -2019,13 +2087,12 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     /* o e-mail não aparece no perfil (fica só na conta); no lugar, o @usuário */
     $("#pfSub").textContent = eu.usuario ? "@" + eu.usuario : u ? "" : T("Sem conta");
     $("#pfBio").hidden = !eu.bio; $("#pfBio").textContent = eu.bio || "";
-    $("#pfLinks").innerHTML = linksHTML(eu.links); $("#pfLinks").hidden = !eu.links.length;
+    $("#pfLinks").innerHTML = linksHTML(eu.links) + zapHTML(eu.whats); $("#pfLinks").hidden = !$("#pfLinks").innerHTML;
     const L = listaGeral(), D = dadosDes(), tot = soma(D, () => "tudo")[0] || {f: 0, ac: null};
     $("#pfNums").innerHTML = [["listas", L.length, L.length], ["feitas", tot.f, tot.f], ["acerto", pc(tot.ac), tot.f]]
       .map(([k, b, tem]) => { const x = `<b>${b}</b><span>${T(k)}</span>`; return tem ? `<button type="button" data-pfnum="${k}">${x}</button>` : `<div>${x}</div>`; }).join("");
     $$("#pfAbas [data-pfaba]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.pfaba === pfAba)));
-    const pub = !!+lerPriv()[pfAba];
-    $("#pfPriv").innerHTML = `<button class="priv" type="button" data-priv="${pfAba}" data-pub="${pub ? 1 : 0}" title="${esc(pub ? T("Público: tornar privado") : T("Privado: tornar público"))}" aria-label="${esc(pub ? T("Público: tornar privado") : T("Privado: tornar público"))}">${svgI(pub ? I.globo : I.cadeado)}</button>`;
+    pintaRede();
     if (pfAba === "des") desenharDesempenho();
     else if (pfAba === "rev") desenharRevisoes();
     else desenharCriadas();
@@ -2060,6 +2127,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     [/(^|\.)github\.com$/, "GitHub", '<path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.2a3 3 0 0 0-.8-2.3c2.7-.3 5.5-1.3 5.5-6a4.7 4.7 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6 0C6.5 2.8 5.5 3.1 5.5 3.1a4.3 4.3 0 0 0-.1 3.2A4.7 4.7 0 0 0 4 9.5c0 4.6 2.8 5.7 5.5 6a3 3 0 0 0-.8 2.3V21"/>'],
     [/(^|\.)(x\.com|twitter\.com)$/, "X", '<path d="M4.5 4.5 19.5 19.5M19.5 4.5 4.5 19.5"/>'],
     [/(^|\.)tiktok\.com$/, "TikTok", '<g transform="translate(-.8 -.6)" stroke="#25f4ee"><path d="M14 3.5v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3.5c.5 2.6 2.3 4.3 5 4.5"/></g><g transform="translate(.8 .6)" stroke="#fe2c55"><path d="M14 3.5v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3.5c.5 2.6 2.3 4.3 5 4.5"/></g><path d="M14 3.5v11.5a3.5 3.5 0 1 1-3.5-3.5M14 3.5c.5 2.6 2.3 4.3 5 4.5"/>'],
+    [/^wa\.me$/, "WhatsApp", '<path d="M3.5 20.5 4.8 16a8.5 8.5 0 1 1 3.3 3.2z" stroke="#25d366"/><path d="M9 8.2c-.7.6-.8 1.6-.3 2.6a8.6 8.6 0 0 0 4.6 4.5c1 .4 1.9.2 2.5-.5l-2-1.6-1 .7a5.6 5.6 0 0 1-2.6-2.6l.7-1z" fill="#25d366" stroke="none"/>'],
     [/(^|\.)linkedin\.com$/, "LinkedIn", '<rect x="3" y="3" width="18" height="18" rx="3.5" fill="#0a66c2" stroke="none"/><path d="M8 10.5V16M8 7.8v.1M11.5 16v-5.5M11.5 13c0-1.6 1-2.6 2.3-2.6s2.2.9 2.2 2.6V16" stroke="#fff"/>'],
     [/(^|\.)(linktr\.ee|linktree\.com)$/, "Linktree", '<path d="M12 21v-8M12 13 6.5 7.5M12 13l5.5-5.5M12 3v6M7 12H3.5M20.5 12H17" stroke="#43e55e" stroke-width="2.2"/>']
   ];
@@ -2067,14 +2135,28 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* normaliza: sem esquema vira https://; só https e com domínio; "" = vazio, null = inválido */
   const normLink = v => { v = String(v || "").trim(); if (!v) return ""; if (!/^[a-z]+:\/\//i.test(v)) v = "https://" + v.replace(/^\/+/, "");
     try { const u = new URL(v); return u.protocol === "https:" && u.hostname.includes(".") ? u.href.slice(0, 200) : null; } catch(e){ return null; } };
+  let nIg = 0;   /* cada degradê com id próprio: repetido, some quando o primeiro está numa aba escondida */
   const linksHTML = ls => (Array.isArray(ls) ? ls : []).slice(0, 3).map(l => { let h = ""; try { const u = new URL(l); if (u.protocol !== "https:") return ""; h = u.hostname.replace(/^www\.|^m\./, ""); } catch(e){ return ""; }
     const s = SITES.find(x => x[0].test(h)), nome = s ? s[1] : h;
-    return `<a href="${esc(l)}" target="_blank" rel="noopener noreferrer nofollow" title="${esc(nome)}" aria-label="${esc(nome)}">${svgI(s ? s[2] : LINK_GERAL)}</a>`; }).join("");
+    return `<a href="${esc(l)}" target="_blank" rel="noopener noreferrer nofollow" title="${esc(nome)}" aria-label="${esc(nome)}">${svgI(s ? s[2].replace(/igCor/g, "igCor" + nIg++) : LINK_GERAL)}</a>`; }).join("");
+  /* WhatsApp no perfil (2026-12-23): número (sem país = Brasil) ou link wa.me vira https://wa.me/…; "" = vazio, null = inválido.
+     O mesmo formato é conferido em nuvem.js e nas regras do Firestore (zapOk). */
+  const ZAP = /^https:\/\/wa\.me\/([1-9][0-9]{7,14}|message\/[A-Za-z0-9]{6,30})$/;
+  const normZap = v => { v = String(v || "").trim(); if (!v) return "";
+    const m = v.match(/^(?:https?:\/\/)?(?:www\.)?wa\.me\/(message\/[A-Za-z0-9]{6,30}|\+?[0-9]{8,15})\/?(?:\?.*)?$/i);
+    if (m) return m[1][0].toLowerCase() === "m" ? "https://wa.me/message/" + m[1].slice(8) : normZap("+" + m[1].replace("+", ""));
+    if (!/^[+0-9 ().\-]+$/.test(v)) return null;
+    let d = v.replace(/[^0-9]/g, ""); const pais = v[0] === "+" || d.startsWith("00");
+    d = d.replace(/^0+/, ""); if (!pais && (d.length === 10 || d.length === 11)) d = "55" + d; else if (!pais && !/^55[0-9]{10,11}$/.test(d)) return null;
+    if (d.startsWith("55") && !/^55[1-9][1-9](9[0-9]{8}|[2-9][0-9]{7})$/.test(d)) return null;
+    const l = "https://wa.me/" + d; return ZAP.test(l) ? l : null; };
+  const zapHTML = w => typeof w === "string" && ZAP.test(w) ? linksHTML([w]) : "";
+  const zapTexto = w => !w ? "" : w.replace(/^https:\/\/wa\.me\/(?=[0-9])/, "+").replace(/^\+55([0-9]{2})([0-9]{4,5})([0-9]{4})$/, "($1) $2-$3");
   const LS_EU = "qi-site:eu";
   const euLocal = () => lsJ(LS_EU) || {};
   function euAgora(){
     const u = NUVEM.usuario && NUVEM.usuario(), p = euLocal();
-    return {usuario: p.usuario || "", nome: p.nome || (u && u.displayName) || "", bio: p.bio || "", foto: p.foto || (u && u.photoURL) || "", links: Array.isArray(p.links) ? p.links : []};
+    return {usuario: p.usuario || "", nome: p.nome || (u && u.displayName) || "", bio: p.bio || "", foto: p.foto || (u && u.photoURL) || "", links: Array.isArray(p.links) ? p.links : [], whats: p.whats || ""};
   }
   const gravarEu = p => { try { localStorage.setItem(LS_EU, JSON.stringify(p)); } catch(e){} };
   /* ao entrar: traz o perfil da nuvem (vale o da nuvem, se existir) */
@@ -2089,12 +2171,14 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     }
     /* economia: o perfil só muda quando a própria pessoa edita; relê no máximo a cada 12 h (não a cada abertura da página) */
     if (loc._lido && Date.now() - loc._lido < 12 * 36e5) return;
-    try { const p = await NUVEM.perfil.ler(); if (p){ gravarEu({usuario: p.usuario || "", nome: p.nome || "", bio: p.bio || "", foto: p.foto || "", links: Array.isArray(p.links) ? p.links : [], _lido: Date.now()}); if (aba() === "perfil") desenharPerfil(); } else gravarEu({...euLocal(), _lido: Date.now()}); } catch(e){}
+    try { const p = await NUVEM.perfil.ler(); if (p){ gravarEu({usuario: p.usuario || "", nome: p.nome || "", bio: p.bio || "", foto: p.foto || "", links: Array.isArray(p.links) ? p.links : [], ...("whats" in p ? {whats: p.whats || ""} : {}), _lido: Date.now()}); if (aba() === "perfil") desenharPerfil(); } else gravarEu({...euLocal(), _lido: Date.now()}); } catch(e){}
   }
   async function salvarEu(novo){
     const antes = euLocal(), p = Object.assign({}, antes, novo);
     if (NUVEM.usuario && NUVEM.usuario() && NUVEM.perfil){
-      try { await NUVEM.perfil.gravar(p, antes.usuario || ""); }
+      /* WhatsApp que não mudou aqui não é reenviado: um aparelho atrasado não republica o número desligado em outro */
+      const env = {...p}; if (env.whats === antes.whats && !antes.pend) delete env.whats;
+      try { await NUVEM.perfil.gravar(env, antes.usuario || ""); }
       catch(e){
         if (e && e.code === "ocupado"){ aviso(T("Esse usuário já existe")); return false; }
         if (e && e.code === "cedo"){ aviso(T("Troca do @ liberada em {d}", {d: new Date(e.libera).toLocaleDateString(T.locale(), {day: "numeric", month: "short"})})); return false; }
@@ -2134,10 +2218,13 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const eu = euAgora(), u = NUVEM.usuario && NUVEM.usuario();
     $("#pfENome").value = eu.nome; $("#pfEBio").value = eu.bio; $("#pfEUs").value = eu.usuario;
     $$("[data-pflink]").forEach((i, k) => { i.value = eu.links[k] || ""; i.classList.remove("ruim"); });
+    $("#pfZapOn").checked = !!eu.whats; $("#pfZap").value = zapTexto(eu.whats); $("#pfZap").classList.remove("ruim"); mostrarZap();
     $("#pfEUs").disabled = !u; usOk = true;
     const m = $("#pfEUsM"); m.className = "m"; m.textContent = u ? "" : T("Entre com Google para escolher um usuário");
     $("#dlgPf").showModal();
   }
+  const mostrarZap = () => { const on = $("#pfZapOn").checked; $("#pfZapC").hidden = $("#pfZapM").hidden = !on; };
+  $("#pfZapOn").onchange = () => { mostrarZap(); if ($("#pfZapOn").checked) $("#pfZap").focus(); };
   $("#btEditPf").onclick = abrirEditPf;
   $("#pfEUs").addEventListener("input", () => {
     const i = $("#pfEUs"), v = normUs(i.value), m = $("#pfEUsM"); if (i.value !== v) i.value = v;
@@ -2156,8 +2243,12 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const links = []; let ruim = null;
     $$("[data-pflink]").forEach(i => { const l = normLink(i.value); i.classList.toggle("ruim", l === null); if (l === null){ if (!ruim) ruim = i; } else if (l) links.push(l); });
     if (ruim){ ruim.focus(); aviso(T("Link inválido")); return; }
+    /* só vai para o perfil se foi ligado; desligar grava "" (apaga da nuvem). Quem nunca ligou não manda o campo */
+    const w = $("#pfZapOn").checked ? normZap($("#pfZap").value) : ""; $("#pfZap").classList.toggle("ruim", w === null);
+    if (w === null){ $("#pfZap").focus(); aviso(T("WhatsApp inválido")); return; }
+    const zap = w || "whats" in euLocal() ? {whats: w} : {};
     const b = $("#pfEOk"); b.disabled = true;
-    const ok = await salvarEu({nome: $("#pfENome").value.trim(), usuario: $("#pfEUs").value.trim(), bio: $("#pfEBio").value.trim(), links});
+    const ok = await salvarEu({...zap, nome: $("#pfENome").value.trim(), usuario: $("#pfEUs").value.trim(), bio: $("#pfEBio").value.trim(), links});
     b.disabled = false; if (ok){ $("#dlgPf").close(); if (ok === true) aviso(T("Perfil salvo")); }
   };
   $("#dlgPf").addEventListener("click", ev => { if (ev.target === ev.currentTarget || ev.target.closest("[data-fechar]")) ev.currentTarget.close(); });
@@ -2286,13 +2377,18 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* ---------- entrada: Google ou senha ---------- */
   function mostrarEntrada(){
     $("#principal").hidden = true; $("#nav").hidden = true; document.body.classList.remove("com-nav"); $("#busca").hidden = $("#expFiltro").hidden = true; $("#trilha").hidden = true;
-    const nuvem = NUVEM.configurada, logado = !!NUVEM.usuario();
-    $("#btGoogle").hidden = !nuvem || logado; $("#ou").hidden = !nuvem || logado;
-    $("#entradaTxt").textContent = T("Digite a senha uma vez");   /* conta Google ainda sem a chave das provas */
-    $("#entradaTxt").hidden = !logado;
+    /* convidado entra com Google e as provas abrem sozinhas (NUVEM.trocarChave); a senha fica atrás de um botão, para o administrador */
+    const nuvem = NUVEM.configurada, u = NUVEM.usuario(), adm = !!u && NUVEM.explorar.admin(), fora = NUVEM.barrado && NUVEM.barrado(), tx = $("#entradaTxt");
+    $("#btGoogle").hidden = !nuvem || !!u;
+    $("#senha").hidden = nuvem && !adm && !comSenha; $("#btSenha").hidden = !nuvem || adm || comSenha;
+    tx.textContent = u ? T(adm ? "Digite a senha uma vez" : "Provas indisponíveis agora") : fora ? T(FORA[fora]) : "";   /* conta sem a chave das provas, ou recusada */
+    tx.hidden = !tx.textContent; tx.classList.toggle("fora", !u && !!fora);
     $("#entrada").hidden = false;
-    if (!nuvem || logado) $("#senhaTxt").focus();
+    if (!$("#senha").hidden) $("#senhaTxt").focus();
   }
+  let comSenha = false;
+  const FORA = {convidado: "Só para convidados", apagada: "Conta apagada"};
+  $("#btSenha").onclick = () => { comSenha = true; mostrarEntrada(); };
   function tremer(el){ el.classList.remove("tremer"); void el.offsetWidth; el.classList.add("tremer"); }
   $("#senha").addEventListener("submit", async ev => {
     ev.preventDefault();
@@ -2328,7 +2424,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       await NUVEM.trocarChave();
       await sincronizarAgora(true);
       if (!chave) iniciar();
-    } catch(e){ aviso(e && e.code === "auth/unauthorized-domain" ? T("Domínio não autorizado no Firebase") : T("Sem conexão")); }
+      conferirExplorar(); iniciarSocial();
+    } catch(e){ if (NUVEM.barrado()) return; aviso(e && e.code === "auth/unauthorized-domain" ? T("Domínio não autorizado no Firebase") : T("Sem conexão")); }
   }
   $("#btGoogle").onclick = entrarGoogle;
   $("#btEntrarG").onclick = entrarGoogle;
@@ -2342,19 +2439,22 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       sincT = Date.now(); contaNoMenu();
       if (n) desenhar();
       if (!calado) aviso(T("Sincronizado"));
-    } catch(e){ if (!calado) aviso(T("Sem conexão")); }
+    } catch(e){ if (!calado && !NUVEM.barrado()) aviso(T("Sem conexão")); }
   }
+  /* a chave saiu do aparelho junto com a conta: volta para a entrada */
+  async function conferirChave(){ if (chave && !(await QI.chaveValida().catch(() => chave))){ chave = null; publicadas = []; iniciar(); } }
   $("#btSinc").onclick = () => { fecharMenu(); sincronizarAgora(false); };
   $("#btSair").onclick = async () => {
     fecharMenu();
     if (!confirm(T("Sair da conta?"))) return;
-    await NUVEM.sair();
+    await NUVEM.sair(); conferirChave();
   };
   function contaNoMenu(){
     const u = NUVEM.usuario(), nuvem = NUVEM.configurada;
     $("#mConta").hidden = !u;
     if (u) $("#mConta").textContent = sincT ? T("Sincronizado às {h}", {h: new Date(sincT).toLocaleTimeString(T.locale(), {hour: "2-digit", minute: "2-digit"})}) : (u.email || u.displayName);
     $("#btEntrarG").hidden = !nuvem || !!u; $("#btSinc").hidden = !u; $("#btSair").hidden = !u;
+    $("#btEsquecer").hidden = !!(NUVEM.chaveDaConta && NUVEM.chaveDaConta());   /* a chave veio da conta: não há senha para esquecer */
     /* gasto do dia neste aparelho (leituras e gravações do Firebase), só ao passar o mouse: para medir antes de abrir para mais gente */
     if (u && NUVEM.uso){ const g = NUVEM.uso(); $("#btSinc").title = T("Hoje neste aparelho: {l} leituras, {g} gravações", {l: g.l, g: g.g}); }
     const ft = euAgora().foto; $("#navFoto").innerHTML = ft ? `<img src="${esc(ft)}" alt="" referrerpolicy="no-referrer">` : svgI(I.pessoa);
@@ -2362,7 +2462,11 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   }
   if (NUVEM.configurada){
     let uAntes = null;
-    NUVEM.aoMudarUsuario(u => { if (!u && uAntes) gravarEu({}); uAntes = u; contaNoMenu(); trazerPerfil(); });   /* saiu da conta: o perfil dela sai do aparelho */
+    NUVEM.aoMudarUsuario(u => {
+      const fora = !u && NUVEM.barrado();
+      if (!u && uAntes && !fora) gravarEu({}); uAntes = u; contaNoMenu(); trazerPerfil(); if (!u) pintaCaixa();
+      if (fora){ if ($("#entrada").hidden){ aviso(T(FORA[fora])); conferirChave(); } else mostrarEntrada(); }
+    });   /* saiu da conta: o perfil dela sai do aparelho */
     NUVEM.carregar().then(async () => {
       contaNoMenu();
       if (!NUVEM.usuario()) return;
@@ -2370,7 +2474,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       try { await NUVEM.trocarChave(); } catch(e){}
       await sincronizarAgora(true);
       if (!tinha && !chave) iniciar();
-      conferirExplorar();
+      conferirExplorar(); iniciarSocial();
     }).catch(() => {});
   }
 
@@ -2424,7 +2528,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     if (precisaConta()) return;
     aviso(T("Gerando link…"));
     try { const c = await NUVEM.link.ligar(id); await carregarImportadas(); desenhar(); await mandarLink(c, nome); }
-    catch(e){ aviso(T("Sem conexão")); }
+    catch(e){ aviso(T(e && e.code === "limite" ? "Limite de 20 links" : "Sem conexão")); }
   }
   async function pararLink(id){
     if (precisaConta()) return;
@@ -2439,7 +2543,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       const m = expSt(); m[c] = direto ? "ok" : "fila"; gravarExpSt(m); if (direto) comunidade = null;
       await carregarImportadas(); desenhar(); aviso(T(direto ? "No Explorar" : "Enviada para aprovação"));
     }
-    catch(e){ aviso(T("Sem conexão")); }
+    catch(e){ aviso(T(e && e.code === "limite" ? "Limite de 20 links" : "Sem conexão")); }
   }
   async function despublicar(id){
     if (precisaConta()) return;
@@ -2461,7 +2565,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       if (!NUVEM.usuario()){ comunidade = {ok: [], fila: [], den: []}; return; }
       const adm = NUVEM.explorar.admin();
       const [ok, fila, den, avs] = await Promise.all([NUVEM.explorar.listar("ok"), adm ? NUVEM.explorar.listar("fila") : [], adm ? NUVEM.explorar.denuncias() : [],
-        adm && NUVEM.avisos ? NUVEM.avisos.listar().catch(() => []) : []]);
+        adm && NUVEM.avisos ? NUVEM.avisos.listar().catch(() => []) : [], NUVEM.social && NUVEM.social.minha().catch(() => null)]);   /* a última: quem eu sigo, para a fileira */
       const porEm = (a, b) => (b.em || 0) - (a.em || 0);
       /* autores que vieram na vitrine (nome, @ e foto pequena): não lê um perfil por autor */
       const va = NUVEM.explorar.autores ? NUVEM.explorar.autores() : {};
@@ -2513,7 +2617,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function mostrarComp(e, c){
     const b = $("#inComp"); compDe = c ? {c} : e && !e.importada && !e.mosaico && publicadas.some(x => x.id === e.id) ? {i: e.id} : null;
     b.hidden = !compDe; b.innerHTML = svgI(I.compartilhar); b.title = T("Compartilhar"); b.setAttribute("aria-label", b.title);
+    const m = $("#inMandar"); m.hidden = !compDe || !NUVEM.social; m.innerHTML = svgI(I.mandar);
   }
+  $("#inMandar").onclick = () => { if (compDe) abrirMandar(compDe.c || "d~" + compDe.i, $("#inT").textContent); };
   $("#inComp").onclick = () => { if (compDe) mandarUrl(compDe.c ? urlLink(compDe.c) : urlLink("").replace(/l=$/, "i=") + encodeURIComponent(compDe.i), $("#inT").textContent); };
   /* estrela na apresentação de uma lista do Explorar (de outra pessoa): 2 leituras ao abrir */
   let estC = "";
@@ -2600,6 +2706,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     await QI.importadas.gravar(rec);
     if (rec.origemLink && NUVEM.explorar && NUVEM.explorar.adicionei) NUVEM.explorar.adicionei(rec.origemLink.c);   /* "quantos adicionaram" (só conta em lista do Explorar) */
     NUVEM.listaMudou && NUVEM.listaMudou(rec.id);
+    if (rec.origemLink) tirarDaCaixa(rec.origemLink.c);
     QI.ocultas.mostrar(rec.id);
     await carregarImportadas();
     return rec.id;
@@ -2628,6 +2735,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       ] : [{txt: T("Compartilhar"), ico: I.compartilhar, fazer: () => compartilhar(e.id, nome)}]) : []),
       ...(e.importada && !e.origemLink ? [e.pub ? {txt: T("Tirar do Explorar"), ico: I.despublicar, fazer: () => despublicar(e.id)}
         : {txt: T("Publicar no Explorar"), ico: I.publicar, fazer: () => publicarExp(e.id)}] : []),
+      ...(NUVEM.social && (e.link || e.origemLink) ? [{txt: T("Mandar"), ico: I.mandar, fazer: () => abrirMandar(e.link || e.origemLink.c, nome)}] : []),
       ...(e.origemLink ? [{txt: T("Denunciar"), ico: I.bandeira, fazer: () => denunciar(e.origemLink.c)}] : []),
       {txt: e.importada ? T("Excluir") : T("Tirar da Minha lista"), ico: e.importada ? I.lixo : I.tirar, perigo: true, fazer: () => excluir(e)}
     ];
@@ -3039,6 +3147,202 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     document.addEventListener("click", ev => { if (engoleClique){ ev.stopPropagation(); ev.preventDefault(); engoleClique = false; } }, true);
   })();
 
+  /* ===== SOCIAL (2026-12-23): seguidores, privacidade, mandar lista, caixa, fileiras do Explorar e busca pelo @ =====
+     Os dados e as gravações estão em NUVEM.social (nuvem.js); aqui, só a tela. */
+  const redeHTML = (R, uid) => !R ? "" : `<div class="perfil-rede">${[["de", "seguidores"], ["para", "seguindo"]].map(([k, n]) => { const q = Object.keys(R[k]).length;
+    return `<button type="button" data-rede="${k}" data-de="${esc(uid)}"${q ? "" : " disabled"}><b>${q}</b> ${T(k === "de" && q === 1 ? "seguidor" : n)}</button>`; }).join("")}</div>`;
+  /* área:feitas:acerto|… só com as áreas conhecidas (o texto vem de outra pessoa) */
+  const areasDe = d => String(d || "").split("|").map(x => x.split(":")).filter(x => QI.ASSUNTOS && Object.prototype.hasOwnProperty.call(QI.ASSUNTOS, x[0])).slice(0, 8)
+    .map(([a, f, ac]) => ({a, f: Math.max(0, parseInt(f) || 0), ac: Math.max(0, Math.min(100, parseInt(ac) || 0))}));
+  function resumoHTML(r){
+    const A = areasDe(r.des), rev = r.rev;
+    return (A.length ? `<section class="painel"><div class="painel-h"><h2>${T("Desempenho")}</h2></div><div class="pf-barras">${A.map(x => `<div class="pf-barra"><span>${esc(T(x.a))}</span><span>${x.ac}% · ${x.f}</span><span class="barra"><i style="width:${x.ac}%"></i></span></div>`).join("")}</div></section>` : "")
+      + (rev ? `<div class="des-tiles"><div class="tile"><b>${+rev.n || 0}</b><span>${T("em revisão")}</span></div><div class="tile"><b>${+rev.ok || 0}%</b><span>${T("certas na última vez")}</span></div></div>` : "");
+  }
+  /* os números de agora, para o resumo público */
+  function dadosResumo(){
+    const D = dadosDes(), tot = soma(D, () => "tudo")[0] || {f: 0, ac: null}, p = v => Math.round(100 * (v || 0));
+    const des = soma(D, x => x.area).filter(o => o.f && QI.ASSUNTOS && QI.ASSUNTOS[o.k]).sort((a, b) => b.f - a.f).slice(0, 8).map(o => [o.k, o.f, p(o.ac)].join(":")).join("|");
+    const C = QI.srs.ligada() ? QI.srs.filtrar(QI.srs.ler(), listaGeral()) : [];
+    return {num: {f: tot.f, ac: p(tot.ac)}, des, rev: C.length ? {n: C.length, ok: p(C.filter(([, c]) => c.r === "c").length / C.length)} : null};
+  }
+  /* erros do SOCIAL em poucas palavras; sem @, abre o Editar perfil */
+  function falhou(e){
+    const c = (e && e.code) || "";
+    if (c === "sem usuario"){ aviso(T("Escolha um usuário")); abrirEditPf(); return; }
+    aviso(T(({limite: "Limite do dia", link: "Link desativado", negado: "Não aceita agora"})[c] || (/permission/i.test(c) ? "Não aceita agora" : "Sem conexão")));
+  }
+  function pintaRede(){
+    const el = $("#pfRede"), u = NUVEM.usuario(); el.hidden = !u || !NUVEM.social; if (el.hidden) return;
+    const poe = () => { el.innerHTML = redeHTML(redeMinha(), u.uid).replace(/^<div[^>]*>|<\/div>$/g, ""); };
+    poe(); NUVEM.social.minha().then(poe, () => {});
+  }
+  async function seguirPessoa(b){
+    const uid = b.dataset.seguir, us = b.dataset.us, p = {uid, usuario: us}, sim = !sigo(p); if (precisaConta()) return;
+    b.disabled = true;
+    try {
+      const L = lsJ(LS_SEG);
+      if (!sim && Array.isArray(L) && L.includes(us)) localStorage.setItem(LS_SEG, JSON.stringify(L.filter(x => x !== us)));
+      await NUVEM.social.minha(); await NUVEM.social.seguir(uid, us, sim);
+      const v = pessoas.get(us), eu = NUVEM.usuario().uid; if (v && v.rede){ if (sim) v.rede.de[eu] = euAgora().usuario; else delete v.rede.de[eu]; }
+    } catch(e){ falhou(e); }
+    b.disabled = false; if (aba() === "explorar") desenhar();
+  }
+  /* bloquear (confirma) ou desbloquear */
+  function bloquearPessoa(uid, us, depois){
+    acoes(T("Bloquear @{u}?", {u: us}), [{txt: T("Bloquear"), ico: I.bloquear, perigo: true, fazer: async () => {
+      try { await NUVEM.social.bloquear(uid, us); pessoas.delete(us); pintaCaixa(); desenhar(); aviso(T("Bloqueado")); if (depois) depois(); } catch(e){ falhou(e); } }}]);
+  }
+  async function desbloquear(uid){ try { await NUVEM.social.desbloquear(uid); aviso(T("Desbloqueado")); return true; } catch(e){ falhou(e); return false; } }
+
+  /* ---------- lista de pessoas: seguidores, seguindo e bloqueados ---------- */
+  let gente = null;   /* {t, m: {uid: @}, acao: "remover" | "deixar" | "desbloquear" | ""} */
+  const linhaPessoa = (uid, us, extra, attr) => { const p = porUid.get(uid) || {usuario: us}; return `<div class="gente-l"><button type="button" ${attr || `data-pessoa="${esc(us)}" data-uid="${esc(uid)}"`}>${avatar(p.foto || p.nome ? p : {nome: us})}<span class="tx"><b>${esc(p.nome || "@" + us)}</b>${p.nome ? `<span class="m">@${esc(us)}</span>` : ""}</span></button>${extra || ""}</div>`; };
+  const botao = (at, nome, ico) => `<button class="ico-bt" type="button" ${at} title="${esc(T(nome))}" aria-label="${esc(T(nome))}">${svgI(ico)}</button>`;
+  function pintaGente(){
+    const f = sem($("#genFiltro").value).replace(/^@/, ""), L = Object.entries(gente.m).filter(([uid, us]) => !f || combina(us + " " + ((porUid.get(uid) || {}).nome || ""), f)).sort((a, b) => cmp(a[1], b[1]));
+    const A = {remover: ["Remover", I.recusar], deixar: ["Deixar de seguir", I.recusar], desbloquear: ["Desbloquear", I.volta]}[gente.acao];
+    $("#genLista").innerHTML = L.slice(0, 300).map(([uid, us]) => linhaPessoa(uid, us, A ? botao(`data-gente="${esc(uid)}" data-us="${esc(us)}"`, ...A) : "")).join("") || `<div class="gente-v">${T("Ninguém")}</div>`;
+  }
+  function abrirGente(t, m, acao){
+    gente = {t, m: Object.assign({}, m), acao}; $("#genT").textContent = T(t); $("#genFiltro").value = ""; $("#genFiltro").hidden = Object.keys(m).length < 12;
+    pintaGente(); $("#dlgGente").showModal(); $("#genLista").scrollTop = 0;
+  }
+  $("#genFiltro").addEventListener("input", pintaGente);
+  $("#genLista").addEventListener("click", async ev => {
+    const b = ev.target.closest("[data-gente]"); if (!b) return; const uid = b.dataset.gente, us = b.dataset.us; b.disabled = true;
+    try {
+      if (gente.acao === "desbloquear"){ if (!(await desbloquear(uid))){ b.disabled = false; return; } if (pvA) delete pvA.bl[uid]; }
+      else if (gente.acao === "remover") await NUVEM.social.removerSeguidor(uid); else await NUVEM.social.seguir(uid, us, false);
+      delete gente.m[uid]; pessoas.delete(us); pintaGente(); pintaRede(); if ($("#dlgPriv").open) pintaPriv();
+    } catch(e){ falhou(e); b.disabled = false; }
+  });
+
+  /* ---------- privacidade: item por item (engrenagem do Perfil) ---------- */
+  const PV = [["num", "Números"], ["des", "Desempenho"], ["rev", "Revisões"], ["ls", "Listas"], ["seg", "Seguidores"]];
+  let pvA = null;
+  function pintaPriv(){
+    const nb = Object.keys(pvA.bl).length;
+    $("#pvLista").innerHTML = PV.map(([k, n]) => `<div class="pv-l"><span>${T(n)}</span><button class="priv" type="button" data-pv="${k}" data-pub="${+pvA[k]}" aria-label="${esc(T(n) + ": " + T(pvA[k] ? "Público" : "Privado"))}">${svgI(pvA[k] ? I.globo : I.cadeado)}${T(pvA[k] ? "Público" : "Privado")}</button></div>`).join("")
+      + `<div class="pv-l"><span>${T("Receber listas")}</span><button class="priv" type="button" data-pv="so" data-pub="${+!pvA.so}">${svgI(pvA.so ? I.pessoa : I.globo)}${T(pvA.so ? "De quem eu sigo" : "De todos")}</button></div>`
+      + (nb ? `<div class="pv-l"><span>${T("Bloqueados")}</span><button class="priv" type="button" data-pvbl>${nb}</button></div>` : "");
+  }
+  $("#btPriv").innerHTML = svgI(I.engrenagem);
+  $("#btPriv").onclick = async () => {
+    if (precisaConta()) return;
+    try { pvA = await NUVEM.social.ajustes(-1); pintaPriv(); $("#dlgPriv").showModal(); } catch(e){ falhou(e); }
+  };
+  $("#dlgPriv").addEventListener("click", async ev => {
+    if (ev.target.closest("[data-pvbl]")) return abrirGente("Bloqueados", pvA.bl, "desbloquear");
+    const b = ev.target.closest("[data-pv]"); if (!b) return; const k = b.dataset.pv; $$("#pvLista button").forEach(x => { x.disabled = true; });
+    /* grava primeiro na nuvem: a tela só diz "Privado" quando já saiu de lá */
+    try { pvA = await NUVEM.social.escolher({[k]: !pvA[k]}, dadosResumo()); const eu = euAgora().usuario; if (eu) pessoas.delete(eu); } catch(e){ falhou(e); }
+    pintaPriv(); const n = $(`[data-pv="${k}"]`); if (n) n.focus();
+  });
+
+  /* ---------- mandar uma lista para alguém ---------- */
+  let mandarC = "";
+  function pintaMandar(){
+    const R = redeMinha(), f = sem($("#manUs").value).replace(/^@/, ""), m = Object.assign({}, R.de, R.para);
+    $("#manLista").innerHTML = Object.entries(m).filter(([uid, us]) => !f || combina(us + " " + ((porUid.get(uid) || {}).nome || ""), f)).sort((a, b) => cmp(a[1], b[1])).slice(0, 100)
+      .map(([uid, us]) => linhaPessoa(uid, us, "", `data-mandar="${esc(uid)}" data-us="${esc(us)}"`)).join("");
+  }
+  function abrirMandar(c, nome){
+    if (precisaConta()) return;
+    mandarC = c; $("#manT").textContent = T("Mandar") + ": " + nome; $("#manUs").value = ""; pintaMandar(); $("#dlgMandar").showModal();
+    NUVEM.social.minha().then(pintaMandar, () => {});
+  }
+  async function mandarPara(uid, us){
+    const bs = $$("#dlgMandar button"); bs.forEach(b => { b.disabled = true; });
+    try {
+      uid = uid || await NUVEM.social.uidDe(us);
+      if (!uid || uid === NUVEM.usuario().uid){ aviso(T("Perfil não encontrado")); tremer($("#manUs")); return; }
+      await NUVEM.social.mandar(mandarC, uid); $("#dlgMandar").close(); aviso(T("Enviada para @{u}", {u: us}));
+    } catch(e){ if (e && e.code === "sem usuario") $("#dlgMandar").close(); falhou(e); }
+    finally { bs.forEach(b => { b.disabled = false; }); }
+  }
+  $("#manUs").addEventListener("input", pintaMandar);
+  $("#manF").addEventListener("submit", ev => { ev.preventDefault(); const u = normUs($("#manUs").value); if (!NUVEM.perfil.formato(u)){ tremer($("#manUs")); $("#manUs").focus(); return; } mandarPara("", u); });
+  $("#manLista").addEventListener("click", ev => { const b = ev.target.closest("[data-mandar]"); if (b) mandarPara(b.dataset.mandar, b.dataset.us); });
+
+  /* ---------- caixa de listas recebidas: o número é o que chegou depois da última vez que ela foi aberta ---------- */
+  const LS_CXV = "qi-site:caixaVista", itensCx = () => (NUVEM.usuario() && NUVEM.social ? NUVEM.social.caixaGuardada() : []);
+  const nomeCx = x => { if (!x.c.startsWith("d~")) return x.t || T("Lista compartilhada"); const e = publicadas.find(y => y.id === x.c.slice(2)); return e ? e.titulo : ""; };
+  function pintaCaixa(){
+    const L = itensCx(), vista = (v => v && v.uid === (NUVEM.usuario() || {}).uid ? v.em : 0)(lsJ(LS_CXV)), n = L.filter(x => x.em > vista).length;
+    $$("[data-caixa]").forEach(b => { b.hidden = !NUVEM.usuario() || !NUVEM.social; b.innerHTML = svgI(I.caixa) + (n ? `<i>${n > 99 ? "99+" : n}</i>` : ""); b.title = T("Recebidas"); b.setAttribute("aria-label", T("Recebidas") + (n ? ": " + n : "")); });
+    if ($("#dlgCaixa").open) $("#cxLista").innerHTML = L.map(x => { const t = nomeCx(x), at = `data-de="${esc(x.de)}" data-c="${esc(x.c)}" data-us="${esc(x.a)}"`;
+      return `<div class="gente-l"><button type="button" data-cx="abrir" ${at}${t ? "" : " disabled"}><span class="tx"><b>${esc(t || T("Lista indisponível"))}</b><span class="m">${autorHTML(x.a).replace("<span", `<span data-uid="${esc(x.de)}"`)} · ${new Date(x.em).toLocaleDateString(T.locale(), {day: "numeric", month: "short"})}</span></span></button>${
+        botao(`data-cx="bloquear" ${at}`, "Bloquear", I.bloquear)}${botao(`data-cx="apagar" ${at}`, "Apagar", I.lixo)}</div>`; }).join("") || `<div class="gente-v">${T("Nenhuma lista")}</div>`;
+  }
+  const verCaixa = () => { if (NUVEM.usuario() && NUVEM.social) NUVEM.social.caixa().then(pintaCaixa, () => {}); };   /* 1 leitura a cada 30 min, no máximo */
+  function abrirCaixa(){
+    $("#dlgCaixa").showModal();
+    const vi = () => { const L = itensCx(); try { localStorage.setItem(LS_CXV, JSON.stringify({uid: NUVEM.usuario().uid, em: Math.max(0, ...L.map(x => x.em))})); } catch(e){} pintaCaixa(); };
+    vi(); NUVEM.social.caixa().then(vi, () => {});
+  }
+  /* entrou na Minha lista: sai da caixa */
+  function tirarDaCaixa(c){ for (const x of itensCx().filter(x => x.c === c)) NUVEM.social.apagarItem(x.de, x.c).then(pintaCaixa, () => {}); }
+  $("#cxLista").addEventListener("click", async ev => {
+    if (ev.target.closest("[data-pessoa]")) return;
+    const b = ev.target.closest("[data-cx]"); if (!b) return; const {cx, de, c, us} = b.dataset;
+    if (cx === "bloquear") return bloquearPessoa(de, us);
+    if (cx === "apagar"){ b.disabled = true; try { await NUVEM.social.apagarItem(de, c); pintaCaixa(); } catch(e){ falhou(e); b.disabled = false; } return; }
+    $("#dlgCaixa").close(); if (c.startsWith("d~")) abrirIntro(c.slice(2)); else abrirCom(c);
+  });
+  for (const id of ["dlgGente", "dlgMandar", "dlgCaixa", "dlgPriv"]) $("#" + id).addEventListener("click", ev => { const d = ev.currentTarget; if (ev.target === d || ev.target.closest("[data-fechar]")) d.close(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") verCaixa(); });
+
+  /* ao abrir o app, com conta: passa para a nuvem quem era seguido no aparelho, atualiza o resumo público e vê a caixa */
+  async function iniciarSocial(){
+    const S = NUVEM.social; if (!S || !NUVEM.usuario()) return;
+    pintaCaixa(); verCaixa();
+    try {
+      await S.migrar();
+      for (let k = 0; k < 20 && !publicadas.length; k++) await new Promise(r => setTimeout(r, 500));   /* os números dependem do catálogo */
+      if (!publicadas.length || !NUVEM.usuario()) return;
+      const A = await S.ajustes(), v = lsJ("qi:_perfil"), m = {};
+      /* escolhas antigas, por aba, que só valiam no aparelho */
+      if (A.novo) for (const [k, n] of [["des", "des"], ["rev", "rev"], ["cri", "ls"]]) if (k in v && !!+v[k] !== A[n]) m[n] = !!+v[k];
+      if (Object.keys(m).length) await S.escolher(m, dadosResumo()); else await S.publicarResumo(dadosResumo());
+    } catch(e){}
+  }
+
+  /* ---------- fileiras do Explorar, só com a vitrine já lida ----------
+     Em alta: (2 × estrelas + adições) ÷ (dias desde a publicação + 7). Novas: publicadas nos últimos 30 dias.
+     Só aparecem com 3 listas ou mais, e quando a comunidade já tem 6 (antes disso repetiriam a fileira "Da comunidade"). */
+  function filasSociais(ok){
+    const dias = x => Math.max(0, Date.now() - (x.em || 0)) / 864e5, pts = x => (x.estrelas || 0) * 2 + (x.adicoes || 0), para = redeMinha().para;
+    const seg = ok.filter(x => x.dono in para).sort((a, b) => (b.em || 0) - (a.em || 0)), r = seg.length >= 2 ? [["De quem você segue", seg.slice(0, 20)]] : [];
+    if (ok.length < 6) return r;
+    const alta = ok.filter(pts).sort((a, b) => pts(b) / (dias(b) + 7) - pts(a) / (dias(a) + 7)).slice(0, 12), novas = ok.filter(x => dias(x) <= 30).sort((a, b) => (b.em || 0) - (a.em || 0)).slice(0, 12);
+    return [...r, ["Em alta", alta], ["Novas", novas]].filter(([, xs]) => xs.length >= 2 && (xs === r[0]?.[1] || xs.length >= 3));
+  }
+  /* busca pelo @ exato: espera 0,8 s sem digitar e lê um documento (nomes/{@}); cada @ só uma vez por visita */
+  const achados = new Map(); let achT = 0;
+  function acharArroba(u){
+    clearTimeout(achT);
+    if (!NUVEM.usuario() || !NUVEM.social || !NUVEM.perfil.formato(u)) return null;
+    if (achados.has(u)){ const uid = achados.get(u); return uid ? Object.assign({usuario: u}, porUid.get(uid), {uid}) : null; }
+    achT = setTimeout(() => NUVEM.social.uidDe(u).then(uid => { achados.set(u, uid); if (uid && aba() === "explorar" && sem($("#buscaTxt").value).replace(/^@/, "") === u) desenhar(); }, () => {}), 800);
+    return null;
+  }
+  /* cliques do SOCIAL; true = tratado */
+  function clicouSocial(t){
+    const sg = t.closest("[data-seguir]"); if (sg){ seguirPessoa(sg); return true; }
+    if (t.closest("[data-caixa]")){ abrirCaixa(); return true; }
+    const rd = t.closest("[data-rede]"); if (rd){ const k = rd.dataset.rede, meu = rd.dataset.de === (NUVEM.usuario() || {}).uid;
+      const R = meu ? redeMinha() : ([...pessoas.values()].find(v => v && v.p && v.p.uid === rd.dataset.de) || {}).rede; if (R) abrirGente(k === "de" ? "Seguidores" : "Seguindo", R[k], meu ? (k === "de" ? "remover" : "deixar") : ""); return true; }
+    const mp = t.closest("[data-maispessoa]"); if (mp){ const uid = mp.dataset.maispessoa, us = mp.dataset.us;
+      if (precisaConta()) return true;
+      NUVEM.social.ajustes().then(A => acoes("@" + us, [
+        ...(uid in redeMinha().de ? [{txt: T("Remover seguidor"), ico: I.recusar, fazer: async () => { try { await NUVEM.social.removerSeguidor(uid); const v = pessoas.get(us); if (v && v.rede) delete v.rede.para[NUVEM.usuario().uid]; desenhar(); aviso(T("Removido")); } catch(e){ falhou(e); } }}] : []),
+        uid in A.bl ? {txt: T("Desbloquear"), ico: I.volta, fazer: () => desbloquear(uid)} : {txt: T("Bloquear"), ico: I.bloquear, perigo: true, fazer: () => bloquearPessoa(uid, us)}]), falhou);
+      return true; }
+    return false;
+  }
+  /* ===== fim do SOCIAL ===== */
+
   /* ---------- cliques ---------- */
   document.addEventListener("click", ev => {
     const t = ev.target;
@@ -3050,18 +3354,16 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       if (QI.minhas.tem(id)){ QI.minhas.tirar(id); aviso(T("Fora da Minha lista")); } else { QI.minhas.por(id); aviso(T("Na Minha lista")); }
       desenhar(); const nb = document.querySelector(`[data-add="${CSS.escape(id)}"]`); if (nb) nb.classList.add("pulo"); return; }
     const ps = t.closest("[data-pessoa]"); if (ps){ const dl = ps.closest("dialog"); if (dl){ linkRec = null; dl.close(); }
+      if (ps.dataset.uid) uidDica.set(ps.dataset.pessoa, ps.dataset.uid);
       location.hash = "u=" + encodeURIComponent(ps.dataset.pessoa); window.scrollTo(0, 0); return; }
     const lk = t.closest("[data-lk]"); if (lk){ if (lk.dataset.adm) decidirCom(lk); else abrirCom(lk.dataset.lk); return; }
     const av = t.closest("[data-av]"); if (av){ abrirAviso(av.dataset.av); return; }
-    const sg = t.closest("[data-seguir]"); if (sg){ const u = sg.dataset.seguir, L = seguindoLista(), j = L.indexOf(u); if (j < 0) L.push(u); else L.splice(j, 1);
-      try { localStorage.setItem(LS_SEG, JSON.stringify(L)); } catch(e){} desenhar(); return; }
+    if (clicouSocial(t)) return;
     const vexp = t.closest("#expVolta"); if (vexp && perfilAberto()){ history.length > 1 ? history.back() : (location.hash = "explorar"); return; }
     const ec = t.closest("[data-expcat]"); if (ec){ expCat = ec.dataset.expcat; desenhar(); window.scrollTo(0, 0); return; }
     const rl = t.closest("[data-rola]"); if (rl){ rolarTrilho(rl.parentNode.querySelector(".trilho"), +rl.dataset.rola); return; }
     const ei = t.closest("[data-expi]"); if (ei){ expIdi = ei.dataset.expi; desenhar(); return; }
     const pa = t.closest("[data-pfaba]"); if (pa){ pfAba = pa.dataset.pfaba; desenharPerfil(); return; }
-    const pv = t.closest("[data-priv]"); if (pv){ const P = lerPriv(), k = pv.dataset.priv; P[k] = +P[k] ? 0 : 1;
-      try { localStorage.setItem("qi:_perfil", JSON.stringify(P)); } catch(e){} desenharPerfil(); aviso(+P[k] ? T("Público") : T("Privado")); return; }
     if (t.closest("[data-dia]")){ abrirDia(); return; }
     if (t.closest("[data-ass]")){ abrirAss(); return; }
     if (t.closest("[data-notas]")){ abrirNotas(); return; }
@@ -3313,11 +3615,21 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     $("#ajL").innerHTML = AJ.map(([k, rot, padrao, ops]) => { const v = ajLer(k, padrao);
       if (k === "paleta" && !ajMais) ops = ops.filter(([o]) => o === v || o === "propria");
       return `<div class="aj-l"><span>${T(rot)}</span><div class="seg" role="radiogroup" aria-label="${esc(T(rot))}">${ops.map(([o, n, cs]) =>
-        `<button type="button" role="radio" aria-checked="${o === v}" data-aj="${k}" data-v="${o}">${(cs = cs || (o === "propria" ? coresMinha() : null)) ? `<span class="sws">${cs.map(c => `<span class="sw" style="background:${c}"></span>`).join("")}</span>` : ""}${T(n)}</button>`).join("")}${k === "paleta" && !ajMais ? `<button type="button" data-aj-mais title="${esc(T("Mais paletas"))}" aria-label="${esc(T("Mais paletas"))}">+</button>` : ""}</div></div>`; }).join("");
+        `<button type="button" role="radio" aria-checked="${o === v}" data-aj="${k}" data-v="${o}">${(cs = cs || (o === "propria" ? coresMinha() : null)) ? `<span class="sws">${cs.map(c => `<span class="sw" style="background:${c}"></span>`).join("")}</span>` : ""}${T(n)}</button>`).join("")}${k === "paleta" && !ajMais ? `<button type="button" data-aj-mais title="${esc(T("Mais paletas"))}" aria-label="${esc(T("Mais paletas"))}">+</button>` : ""}</div></div>`; }).join("")
+      + `<div class="aj-l"><span>${T("Conta")}</span><div class="aj-conta"><a class="btn" href="privacidade.html">${T("Privacidade")}</a>${NUVEM.usuario() ? `<button class="btn apagar" type="button" data-apagar-conta>${T("Apagar a conta")}</button>` : ""}</div></div>`;
   }
   $("#btAjustes").onclick = () => { fecharMenu(); ajMais = false; pintaAjustes(); $("#dlgAjustes").showModal(); };
+  async function apagarConta(){
+    aviso(T("Apagando…")); clearTimeout(aviso.t);
+    let f; try { f = await NUVEM.apagarConta(); }
+    catch(e){ aviso(T(e && e.code === "reentrar" ? "Saia, entre e repita" : NUVEM.barrado() ? FORA[NUVEM.barrado()] : "Sem conexão. Repita")); return; }
+    if (f === null){ $("#aviso").classList.remove("on"); return; }   /* fechou a janela do Google */
+    aviso(T(f === "login" ? "Dados apagados. Entre e repita para apagar o login" : "Conta apagada"));
+    setTimeout(() => location.replace("./"), f === "login" ? 3200 : 1500);
+  }
   $("#dlgAjustes").addEventListener("click", ev => {
     const d = ev.currentTarget;
+    if (ev.target.closest("[data-apagar-conta]")){ d.close(); return acoes(T("Apagar a conta?"), [{txt: T("Apagar tudo"), ico: I.lixo, perigo: true, fazer: apagarConta}]); }
     if (ev.target === d || ev.target.closest("[data-fechar]")) return d.close();
     if (ev.target.closest("[data-aj-mais]")){ ajMais = true; return pintaAjustes(); }
     const b = ev.target.closest("[data-aj]"); if (!b) return;

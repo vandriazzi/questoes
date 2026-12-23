@@ -7,8 +7,9 @@
      "qi-sync:meta"). Ao sincronizar, para cada item vale a versão mais recente, deste aparelho ou da
      nuvem; o que foi apagado também conta (fica a hora em que foi apagado). Assim, responder questões
      diferentes no celular e no notebook, mesmo sem internet, não faz um apagar o outro.
-   - Na nuvem: usuarios/{uid} guarda a chave das provas (só a sua conta lê, pelas regras do Firestore);
-     usuarios/{uid}/grupos/{id da prova ou "_org"} guarda os resultados; usuarios/{uid}/listas, as listas criadas ou importadas. */
+   - Na nuvem: usuarios/{uid} guarda o índice do que mudou (só a sua conta lê, pelas regras do Firestore);
+     usuarios/{uid}/grupos/{id da prova ou "_org"} guarda os resultados; usuarios/{uid}/listas, as listas criadas ou importadas.
+   - Dado novo que a conta grave na nuvem tem de entrar em apagarConta, nas regras e em privacidade.html. */
 (function(){
   "use strict";
   const CFG = window.GABARITO_FIREBASE || null;
@@ -161,11 +162,36 @@
       const [app, auth, fs] = await Promise.all([
         import(SDK + "firebase-app.js"), import(SDK + "firebase-auth.js"), import(SDK + "firebase-firestore-lite.js")]);
       const a = app.initializeApp(CFG);
+      /* App Check (2026-12-23): desligado enquanto DARCY_APPCHECK (nuvem-config.js) estiver vazio. Passo a passo em planos/app-check.md */
+      if (window.DARCY_APPCHECK) try {
+        const ac = await import(SDK + "firebase-app-check.js");
+        ac.initializeAppCheck(a, {provider: new ac.ReCaptchaEnterpriseProvider(window.DARCY_APPCHECK), isTokenAutoRefreshEnabled: true});
+      } catch(e){ console.warn("App Check:", e); }
       fb = {auth, fs, A: auth.getAuth(a), D: fs.getFirestore(a)};
       fb.A.languageCode = "pt";
-      await new Promise(ok => { let primeiro = true; auth.onAuthStateChanged(fb.A, u => { usuario = u; avisar(); if (primeiro){ primeiro = false; ok(); } }); });
+      await new Promise(ok => auth.onAuthStateChanged(fb.A, u => receber(u).then(ok, ok)));
       return fb;
     })().catch(e => { prontoP = null; throw e; });
+  }
+  /* ---------- só para convidados (2026-12-23): a lista de e-mails fica nas regras. Conta nova neste aparelho: antes de valer, lê o
+     documento dela (a mesma leitura que a sincronização faria em seguida). Negado = não é convidada: sai da conta, e nada mais é
+     pedido à nuvem; o uso no aparelho continua. Sem internet, vale (a próxima leitura confere). */
+  const LS_CONV = "qi-sync:convidado", negado = e => /permission/i.test((e && (e.code || e.message)) || "");
+  let chegando = null, motivo = null, escolheu = false, apagando = false, avisou = false;
+  function receber(u){
+    const uid = u ? u.uid : null;
+    if (chegando && uid && chegando.uid === uid) return chegando.p;
+    const eu = chegando = {uid};
+    const valer = () => { if (chegando !== eu) return; const mudou = usuario !== u; usuario = u; if (mudou || !avisou){ avisou = true; avisar(); } };
+    if (!u || getOrig.call(ls, LS_CONV) === uid){ valer(); return eu.p = Promise.resolve(); }
+    return eu.p = lerUsuario(uid).then(() => { setOrig.call(ls, LS_CONV, uid); }, e => { if (motivo) throw e; }).then(valer);
+  }
+  /* tira a conta deste aparelho sem apagar as respostas. m: "convidado" (as regras negaram) ou "apagada" (conta apagada em outro aparelho) */
+  async function barrar(m){
+    motivo = m; chegando = usuario = null; esquecerU(); trancar(); if (m === "apagada") esquecerSocial(); try { remOrig.call(ls, LS_CONV); } catch(_){}
+    avisou = true; avisar();
+    try { await fb.auth.signOut(fb.A); } catch(_){}
+    const e = new Error(m); e.code = m; throw e;
   }
   const docGrupo = g => fb.fs.doc(fb.D, "usuarios", usuario.uid, "grupos", g);
 
@@ -173,7 +199,8 @@
     await carregar(); if (!fb) throw new Error("A nuvem ainda não foi configurada.");
     const prov = new fb.auth.GoogleAuthProvider();
     prov.setCustomParameters({prompt: "select_account"});
-    try { await fb.auth.signInWithPopup(fb.A, prov); }
+    motivo = null; escolheu = true;
+    try { const r = await fb.auth.signInWithPopup(fb.A, prov); await receber(r.user).catch(() => {}); }
     catch(e){
       if (/popup-blocked|operation-not-supported|web-storage-unsupported/.test(e.code || "")) return fb.auth.signInWithRedirect(fb.A, prov);
       if (/popup-closed|cancelled-popup/.test(e.code || "")) return null;
@@ -187,21 +214,45 @@
     let enviou = false;
     contaJa = true;
     if (usuario) try { await sincronizar(); enviou = !sujos.size && !Object.keys(lerJ(LS_LPEND, {})).length; } catch(e){}
-    contaJa = false; await fb.auth.signOut(fb.A);
+    contaJa = false; trancar(); await fb.auth.signOut(fb.A);
     if (enviou){ await esvaziarAparelho(); try { remOrig.call(ls, LS_DONO); } catch(_){} recarregar(); }
   }
 
-  /* chave das provas: sobe a deste aparelho; num aparelho novo, desce a da conta */
+  /* ---------- chave das provas (2026-12-23): o convidado entra com Google e as provas abrem sem senha.
+     acesso/chave = {k, em}: só convidado lê, só o administrador grava. Quem grava é o app dele, com a chave que a senha destrancou no
+     aparelho, e só quando ela muda: se já há outra na nuvem, só troca quem acabou de digitar a senha (LS_DIGITOU; assim um aparelho
+     com o site velho guardado não põe a chave velha de volta). O convidado lê uma vez e guarda no aparelho; relê só se ela não servir
+     mais (senha trocada). LS_CHV = conta que trouxe a chave: ao sair, a chave sai junto; a digitada fica.
+     usuarios/{uid}.chave é o jeito antigo: ainda serve de reserva, e só é gravada se acesso/ falhar. A chave nunca vai para o console. */
+  const LS_CHV = "qi-sync:chaveDe", LS_CHP = "qi-sync:chaveNaNuvem", LS_DIGITOU = "qi-site:digitou";
+  const docChave = () => fb.fs.doc(fb.D, "acesso", "chave");
+  function trancar(){ if (getOrig.call(ls, LS_CHV) === null) return; try { remOrig.call(ls, LS_CHV); } catch(_){} window.QI.esquecerSenha(); }
   async function trocarChave(){
     if (!usuario) return false;
-    const ref = fb.fs.doc(fb.D, "usuarios", usuario.uid);
-    const U = await lerUsuario();
-    const naNuvem = U.chave || null, aqui = QI.chaveTexto();
-    if (aqui && (await QI.chaveValida())){
-      if (naNuvem !== aqui){ await fb.fs.setDoc(ref, {chave: aqui}, {merge: true}); usar(0, 1); U.chave = aqui; guardarU(); }
+    const uid = usuario.uid, adm = explorar.admin(), QI = window.QI, U = await lerUsuario();
+    const aqui = (await QI.chaveValida()) ? QI.chaveTexto() : null, de = getOrig.call(ls, LS_CHV);
+    if (aqui){
+      if (adm){ if (de !== null) remOrig.call(ls, LS_CHV); await publicarChave(aqui, U); }
+      else if (de !== null && de !== uid) setOrig.call(ls, LS_CHV, uid);
       return false;
     }
-    return naNuvem ? QI.usarChave(naNuvem) : false;
+    let k = null;
+    try { const d = await fb.fs.getDoc(docChave()); usar(1, 0); k = d.exists() ? d.data().k : null; } catch(e){ if (!negado(e)) throw e; }
+    if (!(k && await QI.usarChave(k)) && !(U.chave && await QI.usarChave(U.chave))) return false;
+    if (!adm) setOrig.call(ls, LS_CHV, uid);
+    return true;
+  }
+  async function publicarChave(k, U){
+    const h = resumo(k), digitou = getOrig.call(ls, LS_DIGITOU) !== null;
+    if (!digitou && getOrig.call(ls, LS_CHP) === h) return;
+    try {
+      const d = await fb.fs.getDoc(docChave()); usar(1, 0);
+      if (!d.exists() || (digitou && d.data().k !== k)){ await fb.fs.setDoc(docChave(), {k, em: Date.now()}); usar(0, 1); }
+      setOrig.call(ls, LS_CHP, h); remOrig.call(ls, LS_DIGITOU);
+    } catch(e){
+      if (!negado(e)) throw e;
+      if (U.chave !== k){ await fb.fs.setDoc(fb.fs.doc(fb.D, "usuarios", usuario.uid), {chave: k}, {merge: true}); usar(0, 1); U.chave = k; guardarU(); }
+    }
   }
 
   /* ---------- gasto: leituras e gravações do dia neste aparelho (para medir; aparece no Sincronizar) ---------- */
@@ -222,18 +273,25 @@
   const SS = (() => { try { return window.sessionStorage || null; } catch(_){ return null; } })(), SS_U = "qi-sync:docU", U_VALE = 120000;
   const guardarU = () => { if (SS && docU) try { SS.setItem(SS_U, JSON.stringify(docU)); } catch(_){} };
   const esquecerU = () => { docU = null; if (SS) try { SS.removeItem(SS_U); } catch(_){} };
-  async function lerUsuario(){
-    if (docU && docU.uid === usuario.uid && Date.now() - docU.em < 5000) return docU.dados;
-    if (!docU && SS) try { const c = JSON.parse(SS.getItem(SS_U) || "null"); if (c && c.uid === usuario.uid && Date.now() - c.em < U_VALE){ docU = c; return c.dados; } } catch(_){}
-    const s = await fb.fs.getDoc(fb.fs.doc(fb.D, "usuarios", usuario.uid)); usar(1, 0);
-    docU = {uid: usuario.uid, em: Date.now(), dados: s.exists() ? s.data() : {}};
+  async function lerUsuario(uid = usuario.uid){
+    if (docU && docU.uid === uid && Date.now() - docU.em < 5000) return docU.dados;
+    if (!docU && SS) try { const c = JSON.parse(SS.getItem(SS_U) || "null"); if (c && c.uid === uid && Date.now() - c.em < U_VALE){ docU = c; return c.dados; } } catch(_){}
+    let s; try { s = await fb.fs.getDoc(fb.fs.doc(fb.D, "usuarios", uid)); usar(1, 0); }
+    catch(e){ if (negado(e)) await barrar("convidado"); throw e; }
+    if (!s.exists()){
+      /* este aparelho já sincronizou a conta e o documento sumiu: ela foi apagada em outro aparelho. Sai, sem mandar tudo de novo
+         para a nuvem; se a pessoa entrar de propósito outra vez, começa do que está aqui */
+      const vt = lerJ(LS_VISTO, {});
+      if (Object.keys(vt[uid] || {}).length){ if (!escolheu) await barrar("apagada"); delete vt[uid]; gravarJ(LS_VISTO, vt); }
+    }
+    docU = {uid, em: Date.now(), dados: s.exists() ? s.data() : {}};
     guardarU();
     return docU.dados;
   }
 
   /* ---------- perfil público (como no Instagram): perfis/{uid} = {usuario, nome, bio, foto, em};
      nomes/{usuario} = {uid} reserva o @ (único; as regras só deixam criar se estiver livre). O e-mail nunca vai para o perfil. */
-  const USUARIO = /^[a-z0-9._]{3,30}$/;
+  const USUARIO = /^[a-z0-9._]{3,30}$/, ZAP = /^https:\/\/wa\.me\/([1-9][0-9]{7,14}|message\/[A-Za-z0-9]{6,30})$/;
   const perfil = {
     formato: u => USUARIO.test(u) && !/^[.]|[.]$|\.\./.test(u),
     async ler(uid){
@@ -265,6 +323,8 @@
       await carregar(); if (!fb || !usuario) throw new Error("sem conta");
       const uid = usuario.uid, dados = {usuario: p.usuario || "", nome: String(p.nome || "").slice(0, 40), bio: String(p.bio || "").slice(0, 150), foto: p.foto || "", em: Date.now(),
         links: (Array.isArray(p.links) ? p.links : []).filter(l => typeof l === "string" && /^https:\/\//.test(l) && l.length <= 200).slice(0, 3)};
+      /* WhatsApp (opcional): só vai se a pessoa já ligou alguma vez; "" = desligado */
+      if (typeof p.whats === "string") dados.whats = ZAP.test(p.whats) ? p.whats : "";
       const refP = fb.fs.doc(fb.D, "perfis", uid);
       /* mesmo @: grava por cima mantendo a hora da última troca (usuarioEm) */
       if ((dados.usuario || "") === (antigo || "")) return fb.fs.setDoc(refP, dados, {merge: true});
@@ -274,6 +334,7 @@
         const em = ant.usuarioEm && ant.usuarioEm.toMillis ? ant.usuarioEm.toMillis() : 0;
         if (ant.usuario && em && Date.now() - em < 15 * 864e5){ const e = new Error("cedo"); e.code = "cedo"; e.libera = em + 15 * 864e5; throw e; }
         dados.usuarioEm = fb.fs.serverTimestamp();
+        if (!("whats" in dados) && "whats" in ant) dados.whats = ant.whats;   /* aqui não há merge: não perder o que outro aparelho ligou */
         if (!dados.usuario){ if (antigo) tx.delete(fb.fs.doc(fb.D, "nomes", antigo)); tx.set(refP, dados); return; }
         const refN = fb.fs.doc(fb.D, "nomes", dados.usuario), n = await tx.get(refN);
         if (n.exists() && n.data().uid !== uid){ const e = new Error("ocupado"); e.code = "ocupado"; throw e; }
@@ -295,16 +356,42 @@
   const docC = (c, k) => fb.fs.doc(fb.D, "compartilhadas", k == null ? c : c + "~" + k);
   const CODIGO = /^[a-z0-9]{12}$/;
   const novoCodigo = () => { const a = "abcdefghijkmnpqrstuvwxyz23456789", r = crypto.getRandomValues(new Uint8Array(12)); return Array.from(r, x => a[x % 32]).join(""); };
-  async function emLote(ops){
-    for (let i = 0; i < ops.length; i += POR_LOTE){
-      const l = fb.fs.writeBatch(fb.D), parte = ops.slice(i, i + POR_LOTE); parte.forEach(f => f(l)); await l.commit(); usar(0, parte.length);
+  async function emLote(ops, por = POR_LOTE){
+    for (let i = 0; i < ops.length; i += por){
+      const l = fb.fs.writeBatch(fb.D), parte = ops.slice(i, i + por); parte.forEach(f => f(l)); await l.commit(); usar(0, parte.length);
     }
+  }
+  /* limite de links (2026-12-23): limites/{uid} = {cs: [códigos], c: o que entrou ou saiu}. As regras só aceitam link novo com o código
+     em cs (até 20), e um código só sai quando o link dele não existe mais. Links de antes entram na primeira vez (linksDaqui) ou ao editar.
+     1 leitura e 1 gravação por link novo; 1 leitura ao editar ou desligar. No limite, confere quais códigos ainda têm link (até 20 leituras). */
+  const LIM_LINKS = 20, docLim = () => fb.fs.doc(fb.D, "limites", usuario.uid);
+  async function linksDaqui(){
+    const imp = window.QI.importadas, r = new Set();
+    for (const id of await imp.ids()){ const x = await imp.ler(id); if (x && x.link && CODIGO.test(x.link.c || "")) r.add(x.link.c); }
+    return [...r];
+  }
+  async function reservarLink(c, novo){
+    const d = await fb.fs.getDoc(docLim()); usar(1, 0);
+    let cs = d.exists() ? d.data().cs || [] : (await linksDaqui()).filter(x => x !== c);
+    if (cs.includes(c)) return [];
+    if (novo && cs.length >= LIM_LINKS) for (const x of [...cs]){
+      const m = await fb.fs.getDoc(docC(x)); usar(1, 0); if (m.exists()) continue;
+      cs = cs.filter(y => y !== x);
+      if (d.exists()){ const resto = cs; await emLote([l => l.set(docLim(), {cs: resto, c: x})]); }
+    }
+    if (cs.length >= LIM_LINKS){ if (!novo) return []; const e = new Error("limite"); e.code = "limite"; throw e; }
+    const lista = [...cs, c]; return [l => l.set(docLim(), {cs: lista, c})];
+  }
+  /* tira o código do limite: sempre depois (ou na mesma gravação) de apagar o link */
+  async function soltarLink(c){
+    const d = await fb.fs.getDoc(docLim()); usar(1, 0); const cs = d.exists() ? d.data().cs || [] : [];
+    return cs.includes(c) ? [l => l.set(docLim(), {cs: cs.filter(x => x !== c), c})] : [];
   }
   async function enviarLink(rec){
     const uid = usuario.uid, ant = rec.link || {};
     const txt = codificar(rec.fonte ? {fonte: rec.fonte} : {prova: rec.prova}), h = resumo(txt);
     if (ant.c && ant.h === h) return rec.link;
-    const c = ant.c || novoCodigo(), v = novaVersao(), n = Math.max(1, Math.ceil(txt.length / PEDACO)), ops = [];
+    const c = ant.c || novoCodigo(), v = novaVersao(), n = Math.max(1, Math.ceil(txt.length / PEDACO)), ops = await reservarLink(c, !ant.c);
     for (let k = 0; k < n; k++){ const t = txt.slice(k * PEDACO, (k + 1) * PEDACO); ops.push(l => l.set(docC(c, k), {t, v, k, dono: uid})); }
     for (let k = n; k < (ant.n || 0); k++) ops.push(l => l.delete(docC(c, k)));
     const autor = await autorAtual();
@@ -312,7 +399,7 @@
        a não ser de autor de confiança); merge mantém estrelas e adições */
     if (ant.pub){ const direto = await souConfiavel(); await emLote([l => l.set(docE(c), metaExp(rec, autor, direto), {merge: true})]); }
     /* o documento principal vai por último, sozinho: quem abrir no meio do envio ainda vê a versão velha inteira */
-    await emLote(ops);
+    await emLote(ops, 3);   /* 3 por vez: as regras consultam outros documentos, e um lote pode consultar no máximo 20 */
     await emLote([l => l.set(docC(c), {dono: uid, titulo: String((rec.prova && rec.prova.titulo) || "").slice(0, 120), n, v, em: Date.now(), autor})]);
     return ant.pub ? {c, n, v, h, pub: true} : {c, n, v, h};
   }
@@ -504,7 +591,7 @@
     async estrelar(c, dar){
       await carregar(); if (!fb || !usuario || !CODIGO.test(c || "")) throw new Error("sem conta");
       const n = await contar(c, "estrelas", dar ? 1 : -1);
-      const g = lerJ(LS_EST, {}); g[usuario.uid + ":" + c] = {tem: !!dar, n, em: Date.now()}; gravarJ(LS_EST, g);
+      const g = lerJ(LS_EST, {}); g[usuario.uid + ":" + c] = {tem: !!dar, n, em: Date.now()}; gravarJ(LS_EST, g); if (dar) lembrar(c);
       return n;
     },
     /* "quantos adicionaram": cada conta conta uma vez (explorar/{c}/adicoes/{uid}); só para listas aprovadas. Sem erro se já contou */
@@ -513,9 +600,13 @@
         await carregar(); if (!fb || !usuario || !CODIGO.test(c || "")) return;
         const ja = await fb.fs.getDoc(fb.fs.doc(fb.D, "explorar", c, "adicoes", usuario.uid)); usar(1, 0);
         if (!ja.exists()) await contar(c, "adicoes", 1);
+        lembrar(c);
       } catch(_){}
     }
   };
+  /* listas com estrela ou adição da pessoa, em qualquer aparelho: sem isto, apagar a conta não teria como achá-las (sincroniza como as outras) */
+  const LS_MARCAS = "qi:_estrelas";
+  function lembrar(c){ const o = lerJ(LS_MARCAS, {}); if (!o[c]){ o[c] = 1; ls.setItem(LS_MARCAS, JSON.stringify(o)); } }
   async function contar(c, campo, d){
     const ref = fb.fs.doc(fb.D, "explorar", c, campo, usuario.uid);
     for (let tentativa = 0; ; tentativa++){
@@ -655,6 +746,7 @@
       const imp = window.QI.importadas, rec = await imp.ler(id); if (!rec || !rec.link) return;
       const {c, n} = rec.link, ops = [l => l.delete(docE(c)), l => l.delete(docC(c))];
       for (let k = 0; k < (n || 0); k++) ops.push(l => l.delete(docC(c, k)));
+      ops.push(...await soltarLink(c));
       await emLote(ops);
       rec.link = null; await imp.gravar(rec); listaMudou(id);
     },
@@ -775,7 +867,7 @@
   async function esvaziarAparelho(){
     const ks = []; for (let i = 0; i < ls.length; i++){ const k = ls.key(i); if (grupoDe(k)) ks.push(k); }
     ks.forEach(k => { try { remOrig.call(ls, k); } catch(_){} });
-    gravarMeta({}); sujos = new Set(); gravarPend(); geracao.clear(); gravarJ(LS_LPEND, {}); gravarJ(LS_CPEND, {});
+    gravarMeta({}); sujos = new Set(); gravarPend(); geracao.clear(); gravarJ(LS_LPEND, {}); gravarJ(LS_CPEND, {}); esquecerSocial();
     const imp = window.QI && window.QI.importadas;
     if (imp && imp.ids) for (const id of await imp.ids()) await imp.apagar(id);
   }
@@ -795,7 +887,7 @@
   };
   function sincronizar(grupos){
     const tarefa = correndo.then(async () => {
-      await carregar(); if (!fb || !usuario) return 0;
+      await carregar(); if (!fb || !usuario || apagando) return 0;
       const dono = getOrig.call(ls, LS_DONO);
       let trocou = false;
       if (dono && dono !== usuario.uid){                    // outra conta usava este aparelho: começa do zero
@@ -863,13 +955,84 @@
     return tarefa;
   }
 
+  /* ---------- apagar a conta (2026-12-23): tudo o que a conta gravou na nuvem, o login e os dados deste aparelho.
+     Pode ser repetido: se a internet cair no meio, começar de novo termina o que faltou. Devolve true, null (desistiu) ou "login"
+     (dados apagados, mas o login do Firebase ficou). Erro "reentrar": o Google pede login recente e a janela não abriu.
+     Fica de fora, até o administrador remontar: o cartão em publico/vitrine e os totais sem nome em publico/estat. */
+  async function apagarConta(){
+    await carregar(); if (!fb || !usuario) throw new Error("sem conta");
+    const {fs, auth, D} = fb, u = usuario, uid = u.uid, um = async ref => { const d = await fs.getDoc(ref); usar(1, 0); return d; };
+    if (!(Date.now() - Date.parse((u.metadata || {}).lastSignInTime || 0) < 24e4)) try {
+      const prov = new auth.GoogleAuthProvider(); prov.setCustomParameters({login_hint: u.email || ""});
+      await auth.reauthenticateWithPopup(u, prov);
+    } catch(e){
+      if (/popup-closed|cancelled-popup/.test(e.code || "")) return null;
+      if (/network/.test(e.code || "")) throw e;
+      const x = new Error("reentrar"); x.code = "reentrar"; throw x;
+    }
+    await sincronizar();                       /* traz as listas e as marcas dos outros aparelhos */
+    if (!usuario) throw new Error("sem conta");
+    apagando = true; clearTimeout(espera); await correndo;
+    try {
+      /* estrelas e adições nas listas dos outros */
+      const imp = window.QI.importadas, alvos = new Set(Object.keys(lerJ(LS_MARCAS, {})));
+      Object.keys(lerJ(LS_EST, {})).forEach(k => { if (k.startsWith(uid + ":")) alvos.add(k.slice(uid.length + 1)); });
+      for (const id of await imp.ids()){ const x = await imp.ler(id); if (x && x.origemLink) alvos.add(x.origemLink.c); }
+      const vit = await lerVitrine(); ((vit && vit.itens) || []).forEach(x => { if (x.dono !== uid) alvos.add(x.c); });
+      for (const c of alvos) if (CODIGO.test(c || "")) for (const campo of ["estrelas", "adicoes"]){
+        const ref = fs.doc(D, "explorar", c, campo, uid); if (!(await um(ref)).exists()) continue;
+        try { await contar(c, campo, -1); } catch(_){ await emLote([b => b.delete(ref)]); }   /* fora do Explorar: sem contador */
+      }
+      /* links e Explorar */
+      const lim = await um(docLim()), cs = lim.exists() ? lim.data().cs || [] : [];
+      for (const c of new Set([...cs, ...await linksDaqui()])){
+        const m = await um(docC(c)); if (m.exists() && m.data().dono !== uid) continue;
+        let n = m.exists() ? m.data().n || 0 : 0; while (n < 100 && (await um(docC(c, n))).exists()) n++;
+        const ops = [b => b.delete(docE(c)), b => b.delete(docC(c))];
+        for (let k = 0; k < n; k++) ops.push(b => b.delete(docC(c, k)));
+        await emLote([...ops, ...await soltarLink(c)]);
+      }
+      if ((await um(docLim())).exists()) await emLote([b => b.delete(docLim())]);
+      /* em nome da conta: contagens, avisos de erro e denúncias */
+      const varrer = async (q, ref, por) => { for (;;){
+        const r = await fs.getDocs(q), ids = []; usar(Math.max(1, r.size || 0), 0); r.forEach(d => ids.push(d.id));
+        if (!ids.length) return; await emLote(ids.map(x => b => b.delete(ref(x))), 20); if (ids.length < por) return; } };
+      for (const col of ["contagens", "avisos", "denuncias"])
+        await varrer(fs.query(fs.collection(D, col), fs.where("uid", "==", uid), fs.limit(100)), x => fs.doc(D, col, x), 100);
+      if ((await um(fs.doc(D, "confiaveis", uid))).exists()) await emLote([b => b.delete(fs.doc(D, "confiaveis", uid))]);
+      /* perfil e @ */
+      const p = await perfil.ler();
+      if (p){
+        const ops = [b => b.delete(fs.doc(D, "perfis", uid))], nome = p.usuario && await um(fs.doc(D, "nomes", p.usuario));
+        if (nome && nome.exists() && nome.data().uid === uid) ops.push(b => b.delete(fs.doc(D, "nomes", p.usuario)));
+        await emLote(ops);
+      }
+      /* seguidores, escolhas, resumo público, caixa e envios: só depois do perfil (as regras pedem) */
+      await social.apagarConta();
+      /* respostas e listas; o documento da conta por último */
+      for (const [col, por] of [["grupos", 50], ["listas", 5]])
+        await varrer(fs.query(fs.collection(D, "usuarios", uid, col), fs.limit(por)), x => fs.doc(D, "usuarios", uid, col, x), por);
+      await emLote([b => b.delete(fs.doc(D, "usuarios", uid))]);
+    } catch(e){ apagando = false; throw e; }
+    /* este aparelho: só ficam idioma, tema, tela e a senha das provas, se foi digitada aqui */
+    trancar(); await esvaziarAparelho();
+    if (window.QI.importadas.esquecerIndice) try { await window.QI.importadas.esquecerIndice(); } catch(_){}
+    const FICA = new Set(["qi-site:idioma", "qi-site:boasvindas", "qi:tema", "qi:layout", "qi-site:chave"]);
+    for (const a of [ls, SS]) if (a){ const ks = []; for (let i = 0; i < a.length; i++) ks.push(a.key(i));
+      ks.forEach(k => { if (/^qi[-:]/.test(k) && !FICA.has(k)) remOrig.call(a, k); }); }
+    docU = null;
+    let fim = true;
+    try { await auth.deleteUser(u); } catch(e){ console.warn("login:", e); fim = "login"; try { await auth.signOut(fb.A); } catch(_){} }
+    usuario = null; return fim;
+  }
+
   /* depois de mexer: espera 60 s sem mudanças (antes 20 s; economia) e envia tudo de uma vez (quem responde várias questões seguidas faz
      poucos envios); ao sair da página ou trocar de aba, envia na hora */
   /* teto (2026-12-19): com o cronômetro ligado a prova grava a cada 5 s e a espera nunca terminava (só enviava ao sair);
      agora envia no máximo 3 min depois da primeira mudança pendente */
   let espera = null, sujoDesde = 0;
   aoSujar = () => {
-    if (!usuario) return; clearTimeout(espera);
+    if (!usuario || apagando) return; clearTimeout(espera);
     const agora = Date.now(); if (!sujoDesde) sujoDesde = agora;
     espera = setTimeout(() => { sujoDesde = 0; sincronizar([...sujos]).catch(() => {}); }, Math.max(0, Math.min(60000, sujoDesde + 180000 - agora)));
   };
@@ -887,10 +1050,199 @@
   window.addEventListener("online", trazer);
   window.addEventListener("pageshow", ev => { if (ev.persisted) trazer(); });
 
+  /* ===== SOCIAL (2026-12-23): seguidores, privacidade do perfil e "mandar lista" =====
+     rede/{uid} = {para: {uid: @}, de: {uid: @}, u} (quem eu sigo, quem me segue); social/{uid} = escolhas da conta (só ela lê);
+     resumos/{uid} = o que ela escolheu mostrar; caixa/{uid} = {l: {quem: {código: {t, a, em}}}} (listas recebidas);
+     envios/{uid} = {ini, n, para, c, em, q: {uid: true}} (limite por dia e quem já recebeu). As regras garantem tudo; aqui só se monta a gravação.
+     Gasto: rede e caixa, 1 leitura a cada 30 min no máximo; social, 1 a cada 12 h; resumo, 1 gravação a cada 12 h e só se mudou. */
+  const LS_REDE = "qi-sync:rede", LS_SOC = "qi-sync:social", LS_CAIXA = "qi-sync:caixa", LS_ENV = "qi-sync:envios", LS_RES = "qi-sync:resumo", LS_SEGUE = "qi-site:seguindo";
+  const MEIA_HORA = 18e5, MEIO_DIA = 12 * 36e5, DIA_ENV = 20, SOC_PAD = {seg: true, num: false, des: false, rev: false, ls: true, so: false};
+  const docS = (col, uid) => fb.fs.doc(fb.D, col, uid), negada = negado;
+  const erro = c => { const e = new Error(c); e.code = c; return e; };
+  const emMs = t => typeof t === "number" ? t : t && t.toMillis ? t.toMillis() : t && t.seconds ? t.seconds * 1000 : 0;
+  const mapa = o => o && typeof o === "object" && !Array.isArray(o) ? o : {};
+  /* cache por conta: {uid, lida, d} */
+  const doCache = (k, vale) => { const c = lerJ(k, null); return c && usuario && c.uid === usuario.uid && Date.now() - (c.lida || 0) < (vale || Infinity) ? c.d : null; };
+  const noCache = (k, d, lida) => gravarJ(k, {uid: usuario.uid, lida: lida || Date.now(), d});
+  const mudaCache = (k, f) => { const c = lerJ(k, null); if (c && usuario && c.uid === usuario.uid){ f(c.d); gravarJ(k, c); } };
+  function esquecerSocial(){ for (const k of [LS_REDE, LS_SOC, LS_CAIXA, LS_ENV, LS_RES, LS_SEGUE]) try { remOrig.call(ls, k); } catch(_){} }
+  const comConta = async () => { await carregar(); if (!fb || !usuario || apagando) throw erro("sem conta"); };
+  /* documento da própria conta: se as regras negarem (site novo com regras velhas), não pede de novo por 10 min */
+  let negouEm = 0;
+  async function lerMeuS(col){
+    if (Date.now() - negouEm < 6e5) throw erro("permission-denied");
+    try { const s = await fb.fs.getDoc(docS(col, usuario.uid)); usar(1, 0); return s.exists() ? s.data() : null; }
+    catch(e){ if (negada(e)) negouEm = Date.now(); throw e; }
+  }
+  /* o meu @ (exigido para seguir e mandar): o do aparelho, se já está na nuvem; senão, 1 leitura */
+  async function meuArroba(){
+    const eu = lerJ("qi-site:eu", null), u = eu && !eu.pend && eu.usuario || await autorAtual();
+    if (!u) throw erro("sem usuario"); return u;
+  }
+  const uidPorNome = new Map();   /* @ → uid ou null, durante a visita */
+  /* de volta ao normal: {seg, num, des, rev, ls, so, bl}; novo = a conta ainda não escolheu nada */
+  const normSoc = d => { const r = {bl: mapa(d && d.bl), novo: !d}; for (const k of Object.keys(SOC_PAD)) r[k] = d && typeof d[k] === "boolean" ? d[k] : SOC_PAD[k]; return r; };
+  /* resumo público só com o que A deixa; null = nada a mostrar além do padrão */
+  function montarResumo(A, D){
+    const r = {}, int = x => Math.max(0, Math.round(+x) || 0), pct = x => Math.min(100, int(x));
+    if (A.num && D && D.num) r.num = {f: int(D.num.f), ac: pct(D.num.ac)};
+    if (A.des && D && D.des) r.des = String(D.des).slice(0, 600);
+    if (A.rev && D && D.rev) r.rev = {n: int(D.rev.n), ok: pct(D.rev.ok)};
+    if (!A.ls) r.ls = false;
+    return Object.keys(r).length ? r : null;
+  }
+  const opResumo = r => b => r ? b.set(docS("resumos", usuario.uid), Object.assign({em: Date.now()}, r)) : b.delete(docS("resumos", usuario.uid));
+  const social = {
+    /* quem eu sigo e quem me segue: {para, de} */
+    async minha(vale = MEIA_HORA){
+      await comConta(); const c = doCache(LS_REDE, vale); if (c) return c;
+      const x = await lerMeuS("rede") || {}, d = {para: mapa(x.para), de: mapa(x.de)};
+      noCache(LS_REDE, d); return d;
+    },
+    minhaGuardada: () => doCache(LS_REDE),
+    /* de outra pessoa; null = ela deixou privado */
+    async deQuem(uid){
+      await comConta();
+      try { const s = await fb.fs.getDoc(docS("rede", uid)); usar(1, 0); const x = s.exists() ? s.data() : {}; return {para: mapa(x.para), de: mapa(x.de)}; }
+      catch(e){ if (negada(e)) return null; throw e; }
+    },
+    /* seguir (sim) ou deixar de seguir: 2 gravações juntas */
+    async seguir(uid, us, sim){
+      await comConta(); const eu = usuario.uid, del = fb.fs.deleteField(); if (!uid || uid === eu) throw erro("invalido");
+      const meu = sim ? await meuArroba() : "";
+      await emLote([b => b.set(docS("rede", eu), {para: {[uid]: sim ? us : del}, u: uid}, {merge: true}),
+        b => b.set(docS("rede", uid), Object.assign({de: {[eu]: sim ? meu : del}}, sim ? {} : {u: ""}), {merge: true})]);
+      mudaCache(LS_REDE, d => { if (sim) d.para[uid] = us; else delete d.para[uid]; });
+    },
+    async removerSeguidor(uid){
+      await comConta(); const eu = usuario.uid, del = fb.fs.deleteField();
+      await emLote([b => b.set(docS("rede", eu), {de: {[uid]: del}, u: uid}, {merge: true}),
+        b => b.set(docS("rede", uid), {para: {[eu]: del}, u: ""}, {merge: true})]);
+      mudaCache(LS_REDE, d => { delete d.de[uid]; });
+    },
+    /* antes "Seguir" ficava só no aparelho (lista de @): passa para a nuvem uma vez. Precisa do meu @; o que falhar por falta de
+       internet fica para a próxima. 1 ou 2 leituras e 2 gravações por pessoa */
+    async migrar(){
+      await comConta(); const L = lerJ(LS_SEGUE, null); if (!Array.isArray(L) || !L.length) return 0;
+      try { await meuArroba(); } catch(_){ return 0; }
+      const R = await social.minha(), falta = []; let n = 0;
+      for (const u of L.slice(0, 100)){
+        try { const uid = await social.uidDe(u); if (!uid || uid === usuario.uid || R.para[uid]) continue; await social.seguir(uid, u, true); n++; }
+        catch(e){ if (!negada(e)) falta.push(u); }
+      }
+      if (falta.length) gravarJ(LS_SEGUE, falta); else try { remOrig.call(ls, LS_SEGUE); } catch(_){}
+      return n;
+    },
+    /* @ exato → uid ou null: 0 leituras se é autor da vitrine ou já foi procurado; senão 1 (nomes/{@}) */
+    async uidDe(u){
+      await comConta(); if (!perfil.formato(u || "")) return null;
+      if (uidPorNome.has(u)) return uidPorNome.get(u);
+      const va = autoresVitrine(); let uid = Object.keys(va).find(d => va[d].usuario === u) || null;
+      if (!uid){ const n = await fb.fs.getDoc(fb.fs.doc(fb.D, "nomes", u)); usar(1, 0); uid = n.exists() ? n.data().uid : null; }
+      uidPorNome.set(u, uid); return uid;
+    },
+    /* ---------- privacidade ---------- */
+    async ajustes(vale = MEIO_DIA){
+      await comConta(); const c = doCache(LS_SOC, vale); if (c) return c;
+      const A = normSoc(await lerMeuS("social")); noCache(LS_SOC, A); return A;
+    },
+    /* muda = {seg|num|des|rev|ls|so: true/false}; D = números de agora. Escolha e resumo mudam na mesma gravação (2) */
+    async escolher(muda, D){
+      const A = Object.assign({}, await social.ajustes(-1), muda), r = montarResumo(A, D), m = {};
+      for (const k of Object.keys(SOC_PAD)) if (k in muda) m[k] = !!muda[k];
+      const ops = [b => b.set(docS("social", usuario.uid), m, {merge: true})];
+      if (["num", "des", "rev", "ls"].some(k => k in m)) ops.push(opResumo(r));
+      await emLote(ops);
+      A.novo = false; noCache(LS_SOC, A); noCache(LS_RES, resumo(JSON.stringify(r))); return A;
+    },
+    /* atualiza o resumo público com os números de agora: no máximo a cada 12 h e só se mudou */
+    async publicarResumo(D){
+      await comConta(); if (doCache(LS_RES, MEIO_DIA)) return false;
+      for (let k = 0; k < 2; k++){
+        const A = await social.ajustes(k ? -1 : MEIO_DIA), r = montarResumo(A, D), h = resumo(JSON.stringify(r));
+        if (!(A.num || A.des || A.rev) || doCache(LS_RES) === h){ noCache(LS_RES, h); return false; }
+        try { await emLote([opResumo(r)]); noCache(LS_RES, h); return true; }
+        catch(e){ if (!negada(e) || k) throw e; }   /* a escolha mudou em outro aparelho: relê e refaz */
+      }
+    },
+    async resumo(uid){ await comConta(); const s = await fb.fs.getDoc(docS("resumos", uid)); usar(1, 0); return s.exists() ? s.data() : null; },
+    /* bloquear: sai da caixa, dos seguidores e de quem eu sigo; não segue nem manda mais */
+    async bloquear(uid, us){
+      await comConta(); const eu = usuario.uid, del = fb.fs.deleteField(), R = await social.minha(-1), cx = await social.caixa();
+      const ops = [b => b.set(docS("social", eu), {bl: {[uid]: String(us || "").slice(0, 30)}}, {merge: true})], meu = {}, dele = {u: ""};
+      if (R.de[uid]){ meu.de = {[uid]: del}; dele.para = {[eu]: del}; }
+      if (R.para[uid]){ meu.para = {[uid]: del}; dele.de = {[eu]: del}; }
+      if (meu.de || meu.para) ops.push(b => b.set(docS("rede", eu), Object.assign({u: uid}, meu), {merge: true}), b => b.set(docS("rede", uid), dele, {merge: true}));
+      if (cx.some(x => x.de === uid)) ops.push(b => b.set(docS("caixa", eu), {l: {[uid]: del}}, {merge: true}));
+      await emLote(ops);
+      mudaCache(LS_REDE, d => { delete d.de[uid]; delete d.para[uid]; }); mudaCache(LS_SOC, d => { d.bl[uid] = us; d.novo = false; });
+      mudaCache(LS_CAIXA, d => { delete d[uid]; });
+    },
+    async desbloquear(uid){
+      await comConta(); await emLote([b => b.set(docS("social", usuario.uid), {bl: {[uid]: fb.fs.deleteField()}}, {merge: true})]);
+      mudaCache(LS_SOC, d => { delete d.bl[uid]; });
+    },
+    /* ---------- mandar e receber listas ----------
+       c = código do link, ou "d~<id>" de uma lista do Darcy. 1 ou 2 leituras e 2 gravações. Erros: limite (20 em 24 h), link (desligado),
+       sem usuario, negado (bloqueado, só de quem segue, caixa cheia ou 5 sem abrir) */
+    async mandar(c, uid){
+      await comConta(); const eu = usuario.uid, daqui = /^d~[a-z0-9-]{3,80}$/.test(c); if (!uid || uid === eu || !(daqui || CODIGO.test(c))) throw erro("invalido");
+      const a = await meuArroba(), m = daqui ? null : await link.meta(c); if (!daqui && !m) throw erro("link");
+      const hora = fb.fs.serverTimestamp();
+      for (let k = 0; ; k++){
+        let E = k ? null : doCache(LS_ENV);
+        if (!E){ const s = await fb.fs.getDoc(docS("envios", eu)); usar(1, 0); const x = s.exists() ? s.data() : null; E = {ini: x ? emMs(x.ini) : 0, n: x ? x.n || 0 : 0}; noCache(LS_ENV, E); }
+        const novo = Date.now() > E.ini + 864e5 + 5000; if (!novo && E.n >= DIA_ENV) throw erro("limite");
+        const n = novo ? 1 : E.n + 1, env = {n, para: uid, c, em: hora, q: {[uid]: true}}; if (novo) env.ini = hora;
+        try {
+          await emLote([b => b.set(docS("envios", eu), env, {merge: true}),
+            b => b.set(docS("caixa", uid), {l: {[eu]: {[c]: {t: daqui ? "" : m.titulo, a, em: hora}}}}, {merge: true})]);
+          noCache(LS_ENV, {ini: novo ? Date.now() : E.ini, n}); return n;
+        } catch(e){ if (!negada(e)) throw e; if (k) throw erro("negado"); }   /* pode ser o contador guardado, velho: relê uma vez */
+      }
+    },
+    /* listas recebidas, as mais novas primeiro: [{de, a, c, t, em}] */
+    async caixa(vale = MEIA_HORA){
+      await comConta(); let d = doCache(LS_CAIXA, vale);
+      if (!d){ const s = await lerMeuS("caixa"); d = {};
+        for (const [q, l] of Object.entries(mapa(s && s.l))) for (const [c, i] of Object.entries(mapa(l)))
+          if (i && (CODIGO.test(c) || /^d~[a-z0-9-]{3,80}$/.test(c))) (d[q] ||= {})[c] = {t: String(i.t || "").slice(0, 120), a: String(i.a || ""), em: emMs(i.em)};
+        noCache(LS_CAIXA, d); }
+      return social.caixaGuardada();
+    },
+    caixaGuardada(){ const d = doCache(LS_CAIXA) || {}, r = []; for (const q in d) for (const c in d[q]) r.push(Object.assign({de: q, c}, d[q][c])); return r.sort((a, b) => b.em - a.em); },
+    async apagarItem(de, c){
+      await comConta(); const d = doCache(LS_CAIXA) || {}, so = Object.keys(d[de] || {}).every(x => x === c), del = fb.fs.deleteField();
+      await emLote([b => b.set(docS("caixa", usuario.uid), {l: {[de]: so ? del : {[c]: del}}}, {merge: true})]);
+      mudaCache(LS_CAIXA, x => { if (x[de]) delete x[de][c]; if (so) delete x[de]; });
+    },
+    /* parte do apagarConta de cima: tira a pessoa dos dois lados de cada relação (2 gravações por pessoa) e o que ela mandou das caixas
+       dos outros (1 por pessoa), e apaga rede, social, resumos, caixa e envios. Pode ser repetido se cair no meio: rede e envios, que dizem
+       onde procurar, saem no fim. Chamar DEPOIS de apagar perfis/{uid}: antes disso as regras seguram envios/ e as caixas.
+       Fica, onde só a outra pessoa lê: o @ nos bloqueados de quem a bloqueou e o código da conta (sem @) em envios/ de quem
+       mandou algo a ela; em rede/ de quem mexeu por último com ela e já não a segue, também só o código */
+    async apagarConta(){
+      await carregar(); if (!fb || !usuario) throw erro("sem conta");
+      const eu = usuario.uid, del = fb.fs.deleteField(), ler = async col => { const s = await fb.fs.getDoc(docS(col, eu)); usar(1, 0); return s.exists() ? s.data() : {}; };
+      const x = await ler("rede"), R = {para: mapa(x.para), de: mapa(x.de)}, E = mapa((await ler("envios")).q);
+      for (const k of Object.keys(E))
+        try { await emLote([b => b.set(docS("caixa", k), {l: {[eu]: del}}, {merge: true})]); } catch(e){ if (!negada(e)) throw e; }   /* negada = a caixa não existe mais */
+      for (const k of new Set([...Object.keys(R.para), ...Object.keys(R.de)])){
+        const meu = {u: k}, dele = {u: ""}; if (k in R.para){ meu.para = {[k]: del}; dele.de = {[eu]: del}; } if (k in R.de){ meu.de = {[k]: del}; dele.para = {[eu]: del}; }
+        await emLote([b => b.set(docS("rede", eu), meu, {merge: true}), b => b.set(docS("rede", k), dele, {merge: true})]);
+      }
+      await emLote(["resumos", "social", "rede", "caixa", "envios"].map(x => b => b.delete(docS(x, eu))));
+      esquecerSocial();
+    }
+  };
+  /* ===== fim do SOCIAL ===== */
+
   window.QI_NUVEM = {
     configurada: !!CFG,
-    carregar, entrar, sair, sincronizar, trocarChave, perfil, listaMudou, link, avisos, explorar, estat,
-    usuario: () => usuario,
+    carregar, entrar, sair, sincronizar, trocarChave, perfil, listaMudou, link, avisos, explorar, estat, social,
+    usuario: () => usuario, apagarConta,
+    barrado: () => motivo,   /* "convidado", "apagada" ou null */
+    chaveDaConta: () => getOrig.call(ls, LS_CHV) !== null,
     uso: () => { const u = lerJ(LS_USO, null); return u && u.d === new Date().toLocaleDateString("sv") ? u : {l: 0, g: 0}; },
     aoMudarUsuario: f => { ouvintes.add(f); return () => ouvintes.delete(f); },
     _fundir: fundir, _grupoDe: grupoDe, _juntar: (g, rem) => { const r = juntarGrupo(g, rem); return r.mudouNuvem ? paraNuvem(r.juntos) : rem; }   // para testes

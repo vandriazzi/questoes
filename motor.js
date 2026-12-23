@@ -248,7 +248,7 @@
         </div>`;
     }
     return `<article class="item" id="${it.id}" data-id="${it.id}">
-      <div class="item-h"><span class="lbl">${label}</span><span class="pts">${num(it.pontos,1)} pt</span>${it.dificuldade?`<span class="dif ${it.dificuldade}">${DIF[it.dificuldade]}</span>`:""}<span class="sp"></span><span class="pill" data-pill>${T("Pendente")}</span></div>
+      <div class="item-h"><span class="lbl">${label}</span><span class="pts">${num(it.pontos,1)} pt</span>${it.dificuldade?`<span class="dif ${it.dificuldade}"${it._q.estat && it._q.estat.d !== undefined ? ` title="${T("Pelo acerto na prova oficial")}"` : ""}>${DIF[it.dificuldade]}</span>`:""}<span class="sp"></span><span class="pill" data-pill>${T("Pendente")}</span></div>
       <div class="item-b">${b}</div></article>`;
   }
   /* recolhível do fim da questão: assunto (área › etiquetas), siglas (em ordem alfabética) e fontes */
@@ -660,18 +660,37 @@
   });
 
   /* ---------- cronômetro: conta o tempo total e o de cada questão (a que está na tela) ----------
-     Fica salvo por prova. Ao recarregar a página ele continua; se ela ficou fechada mais de 1 min, volta pausado.
+     Fica salvo por prova. Ao recarregar a página ele continua, contando o tempo da recarga (v5.31); se ela ficou fechada mais de 1 min,
+     volta pausado no instante em que saiu.
+     v5.31, regressiva: CR.r = 1 mostra o que falta do tempo oficial (PROVA.tempo, em minutos; PROVA.tempoDe = quantas questões tinha a prova
+     inteira, quando a lista só tem parte: o tempo fica proporcional). A conta por baixo é sempre a do tempo decorrido (acum + ini), então trocar
+     de contagem não muda nada no resultado. CR.a = avisos já dados (1 perto do fim, 2 esgotado). Ao zerar, segue contando com "+".
      O botão de relógio (olho) só mostra ou esconde o tempo na barra; a contagem não muda. */
   const CR_KEY = KEY + ":crono";
   let CR = {acum:0, ini:null, q:{}};
   try { const o = JSON.parse(localStorage.getItem(CR_KEY) || "null"); if (o && typeof o === "object") CR = Object.assign(CR, o); } catch(_){}
+  let crUlt = Date.now();
   if (CR.ini){
     const vivo = CR.vivo || CR.ini;
-    CR.acum += Math.max(0, (vivo - CR.ini)/1000);
-    CR.ini = (Date.now() - vivo < 60000) ? Date.now() : null;
+    if (Date.now() - vivo >= 60000 && !document.wasDiscarded){ CR.acum += Math.max(0, (vivo - CR.ini)/1000); CR.ini = null; }   /* aba descartada pelo navegador para poupar memória: não foi a pessoa que saiu */
+    else crUlt = Math.min(crUlt, vivo);   /* a recarga conta para a questão em leitura */
   }
-  let crUlt = Date.now(), crSalvoEm = 0;
-  const crTotal = () => CR.acum + (CR.ini ? (Date.now() - CR.ini)/1000 : 0);
+  let crSalvoEm = 0;
+  const crTotal = () => CR.acum + (CR.ini ? Math.max(0, Date.now() - CR.ini)/1000 : 0);
+  /* tempo da prova em segundos (0 = sem tempo oficial): inteiro ou proporcional às questões que estão na lista (de 5 em 5 min) */
+  const CR_PARTE = PROVA.tempoDe > PROVA.questoes.length, CR_LIM = !(PROVA.tempo > 0) || PROVA.virtual ? 0
+    : 60 * (CR_PARTE ? Math.max(5, 5 * Math.round(PROVA.tempo * PROVA.questoes.length / PROVA.tempoDe / 5)) : PROVA.tempo);
+  const CR_PERTO = Math.min(1800, CR_LIM / 4);   /* aviso: faltam 30 min (ou um quarto, na prova curta) */
+  const crReg = () => !!(CR_LIM && CR.r), crFalta = () => CR_LIM - crTotal();
+  const crNivel = () => { const f = crFalta(); return f <= 0 ? 2 : f <= CR_PERTO ? 1 : 0; };
+  const fmtH = m => { const h = Math.floor(m/60), x = Math.round(m%60); return h ? h + " h" + (x ? " " + String(x).padStart(2, "0") : "") : x + " min"; };
+  const crMostra = () => { if (!crReg()) return fmtT(crTotal()); const f = crFalta(); return f > -1 ? fmtT(Math.ceil(f)) : "+" + fmtT(Math.floor(-f)); };
+  /* só com a página à vista: quem estava em outra aba recebe o aviso ao voltar */
+  function crAvisa(){
+    if (!crReg() || !CR.ini || document.hidden) return;
+    const n = crNivel(); if (n <= (CR.a || 0)) return;
+    CR.a = n; crSalva(); toast(n === 2 ? T("Tempo esgotado") : T("Faltam {t}", {t: fmtH(Math.ceil(crFalta()/60))}));
+  }
   const crDe = id => CR.q[id] || 0;
   function fmtT(s){
     s = Math.max(0, Math.round(s));
@@ -684,8 +703,10 @@
   let relogio = window.qiPrefLer("relogio") !== "0";
   let zeraT = null;
   function crPinta(){
-    const tt = fmtT(crTotal()), corre = !!CR.ini, usado = corre || crTotal() >= 1;
+    const tt = crMostra(), corre = !!CR.ini, usado = corre || crTotal() >= 1;
     crShow.hidden = !(relogio && usado);
+    const nv = crReg() ? crNivel() : 0;
+    crShow.classList.toggle("perto", nv === 1); crShow.classList.toggle("fim", nv === 2);
     crShow.classList.toggle("pausa", !corre); crShow.classList.toggle("corre", corre);
     $("#crShowT").innerHTML = svg(IC.crono) + tt;
     trocaIco($("#crShowPlay"), corre ? "pausa" : "play", svg(corre ? IC.pausa : IC.play));
@@ -700,14 +721,17 @@
     relBtn.setAttribute("aria-label", T("{x}. Clique para trocar.", {x: relBtn.dataset.tip}));
     if (!crPop.hidden){
       const big = crPop.querySelector(".cr-big"), pb = crPop.querySelector('[data-cr="play"]');
-      big.textContent = tt;
+      big.textContent = tt; big.classList.toggle("fim", nv === 2);
+      crPop.querySelectorAll("[data-crm]").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.crm === "r") === crReg())));
       pb.innerHTML = svg(corre ? IC.pausa : IC.play) + " " + (corre ? T("Pausar") : crTotal() >= 1 ? T("Continuar|cronômetro") : T("Iniciar"));
       crPop.querySelector('[data-cr="zera"]').disabled = !usado;
     }
     setBarH();
   }
   function crMontaPop(){
-    crPop.innerHTML = `<div class="pp-t">${T("Cronômetro")}</div><div class="cr-big"></div>
+    const tp = fmtH(CR_LIM/60), tit = CR_PARTE ? T("Regressiva: {t}, proporcional a {n} de {m} questões ({o} na prova)", {t: tp, n: PROVA.questoes.length, m: PROVA.tempoDe, o: fmtH(PROVA.tempo)}) : T("Regressiva: {t}, o tempo da prova", {t: tp});
+    crPop.innerHTML = `<div class="pp-t">${T("Cronômetro")}</div>${CR_LIM ? `<div class="cr-modo" role="group" aria-label="${T("Contagem")}">
+      <button type="button" data-crm="p" title="${T("Do zero para cima")}" aria-label="${T("Do zero para cima")}">${svg('<path d="M12 19V5M6 11l6-6 6 6"/>')}0:00</button><button type="button" data-crm="r" title="${tit}" aria-label="${tit}">${svg('<path d="M12 5v14M6 13l6 6 6-6"/>')}${CR_PARTE ? "≈ " : ""}${tp}</button></div>` : ""}<div class="cr-big"></div>
       <div class="row"><button class="btn primary" type="button" data-cr="play"></button><button class="btn" type="button" data-cr="zera">${T("Zerar")}</button></div>`;
     crPop.querySelector(".row").append(relBtn);
   }
@@ -722,7 +746,7 @@
   function crPlay(){ if (CR.ini) return; CR.ini = Date.now(); crUlt = Date.now(); crSalva(); crPinta(); }
   function crPausa(){ if (!CR.ini) return; crConta(); CR.acum += (Date.now() - CR.ini)/1000; CR.ini = null; crSalva(); crPinta(); refresh(); }
   const crAlterna = () => CR.ini ? crPausa() : crPlay();
-  function crZera(){ CR = {acum:0, ini:null, q:{}}; crSalva(); crPinta(); refresh(); }
+  function crZera(){ CR = Object.assign({acum:0, ini:null, q:{}}, CR.r ? {r:1} : {}); crSalva(); crPinta(); refresh(); }
   /* soma o tempo decorrido à questão em leitura (por diferença de horário: funciona mesmo com a aba em segundo plano) */
   function crConta(){
     const agora = Date.now(), dt = (agora - crUlt)/1000; crUlt = agora;
@@ -730,6 +754,8 @@
   }
   crBtn.addEventListener("click", ()=>crAbre(crPop.hidden));
   crPop.addEventListener("click", e=>{
+    const mo = e.target.closest("[data-crm]");
+    if (mo){ if (mo.dataset.crm === "r"){ CR.r = 1; CR.a = crNivel(); } else { delete CR.r; delete CR.a; } crSalva(); crPinta(); return; }
     const b = e.target.closest("[data-cr]"); if (!b) return;
     if (b.dataset.cr === "play") crAlterna();
     else if (b.dataset.cr === "zera"){
@@ -760,10 +786,11 @@
   document.addEventListener("keydown", e=>{ if (e.key==="Escape" && !crPop.hidden){ crAbre(false); crBtn.focus({preventScroll:true}); } });
   setInterval(()=>{
     if (!CR.ini) return;
-    crConta(); crPinta();
+    crConta(); crPinta(); crAvisa();
     if (Date.now() - crSalvoEm > 5000) crSalva();
   }, 1000);
   window.addEventListener("pagehide", ()=>{ if (CR.ini){ crConta(); crSalva(); } });
+  document.addEventListener("visibilitychange", ()=>{ if (!CR.ini) return; crConta(); if (document.hidden) crSalva(); else { crPinta(); crAvisa(); } });   /* no celular, o app em segundo plano pode ser fechado sem aviso */
   crPinta();
 
   /* ---------- painéis do celular ---------- */
@@ -1097,6 +1124,7 @@
       const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
       if (!g.dir){
         if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        if (!getSelection().isCollapsed){ g = null; return; }   /* o dedo está selecionando texto */
         g.dir = Math.abs(dx) > Math.abs(dy) * 1.3 ? 1 : -1;   /* 1 = para o lado; -1 = rolagem, não mexe */
         if (g.dir === 1){ const P = paginas(), i = P.indexOf(pg); g.temAnt = i > 0; g.temProx = i >= 0 && i < P.length - 1; g.el.classList.remove("volta","vai-d","vai-e","vai-0"); }
       }
@@ -1599,6 +1627,7 @@
     if (ARM && ARM.chaves.has(e.key)){ clearTimeout(saveT); saveT = 0; S = load(); R = load(KEY_R); pintaMarcas(); refresh(); }
     else if (e.key === KEY){ S = load(); pintaMarcas(); refresh(); }
     else if (e.key === KEY_R){ R = load(KEY_R); refresh(); }
+    else if (e.key === GF_KEY || e.key === KEY + ":grifos"){ gfPoe(); }
     else if (e.key === HIST_KEY){ HIST = carregaHist(); refresh(); }
     else if (e.key === "qi-pref:" + PROVA.id || e.key === "qi:ordem" || e.key === "qi:nav:m" || e.key === "qi:nav:d"){ aplicaAjustes(); }
     else if (e.key === "qi:layout"){ relayout(); }
@@ -1607,6 +1636,147 @@
     else if (e.key === "qi:relogio"){ relogio = e.newValue !== "0"; crPinta(); }
     else if (e.key === SEQ_KEY || e.key === ALT_KEY){ SEQ = seqSalva() || SEQ_BASE; ALTS = altSalvas(); if (ordem === "aleatoria") aplicarOrdem("aleatoria"); }
   });
+
+  /* ---------- grifar (v5.31) ----------
+     Seleciona um trecho e toca no marca-texto que aparece (ou R); tocar no grifo tira. Vale no enunciado, no caso e nas alternativas.
+     Um grifo é [lugar, início, fim, começo do trecho, resumo do trecho]. Lugar: "c" caso compartilhado, "e" enunciado, "i<k>" pergunta do
+     item k, "a<k><letra>" alternativa (letra dos dados, não a da tela). Início e fim contam só os caracteres que não são espaço: assim a conta
+     é a mesma no modo caderno (que muda o caso de lugar) e com os próprios grifos na tela. Se o texto mudou, o resumo não bate e o grifo
+     não aparece. O caso igual em várias questões é grifado em todas. Guarda: window.QI_GRIFO (carregar.js) ou, na página avulsa, KEY + ":grifos". */
+  const GF_KEY = "qi:_notas:grifos", GF_FORA = "svg,figure,math,button,.L,.pct,.cm", semEsp = t => t.replace(/\s+/g, "");
+  const GF = window.QI_GRIFO || (() => {
+    const k = KEY + ":grifos", tudo = () => { try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch(_){ return {}; } };
+    return {ler: tudo, gravar(m){ const o = tudo(); for (const q in m) if (m[q].length) o[q] = m[q]; else delete o[q]; try { localStorage.setItem(k, JSON.stringify(o)); return true; } catch(_){ return false; } }};
+  })();
+  const gfResumo = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
+  /* caso: o que o modo caderno separa do enunciado (tudo menos o último bloco); marcado agora, com o texto ainda inteiro no lugar */
+  const GF_CASO = new Map();
+  { const m = new Map();
+    for (const q of PROVA.questoes){
+      const s = document.querySelector(`#${CSS.escape(q.id)} > .stem`); if (!s || s.children.length < 2 || q.itens.length !== 1 || !(ehCE(q.itens[0]) || /^\s*Caso clínico \d/.test(s.textContent))) continue;
+      s.lastElementChild.dataset.gfE = "";
+      const t = semEsp(gfTexto(gfLugares(q).get("c"))); if (!m.has(t)) m.set(t, []); m.get(t).push(q.id); GF_CASO.set(q.id, m.get(t));
+    } }
+  function gfNos(raizes, ok){
+    const r = [];
+    for (const x of raizes){ if (!x) continue; const w = document.createTreeWalker(x, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()){ const n = w.currentNode; if (/\S/.test(n.data) && !n.parentElement.closest(GF_FORA) && (!ok || ok(n))) r.push(n); } }
+    return r;
+  }
+  function gfTexto(nos){ return nos.map(n => n.data).join(""); }
+  function gfLugares(q){
+    const sec = document.getElementById(q.id), st = sec.querySelector(":scope > .stem"), cx = sec.querySelector(":scope > .cd-ctx"), m = new Map();
+    const partido = !!st.querySelector("[data-gf-e]"), dele = n => !!n.parentElement.closest("[data-gf-e]");
+    if (partido) m.set("c", gfNos([cx, st], n => !dele(n)));
+    m.set("e", gfNos([st], partido ? dele : null));
+    q.itens.forEach((it, k) => {
+      const el = document.getElementById(it.id);
+      m.set("i" + k, gfNos([el.querySelector(".ask")]));
+      if (it.tipo === "objetiva" && !ehCE(it)) it.alternativas.forEach(a => m.set("a" + k + a.id, gfNos([el.querySelector(`.alt[data-alt="${CSS.escape(a.id)}"] > span`)])));
+    });
+    return m;
+  }
+  const gfCasa = (g, t) => Array.isArray(g) && g[1] >= 0 && g[2] > g[1] && g[2] <= t.length && t.startsWith(g[3], g[1]) && gfResumo(t.slice(g[1], g[2])) === g[4];
+  const gfNovo = (l, a, b, t) => [l, a, b, t.slice(a, Math.min(b, a + 16)), gfResumo(t.slice(a, b))];
+  function gfTira(alvo = mainEl){
+    alvo.querySelectorAll("mark.gf").forEach(m => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); });
+  }
+  function gfPinta(q, L){
+    gfTira(document.getElementById(q.id)); if (!Array.isArray(L) || !L.length) return;
+    for (const [lugar, nos] of gfLugares(q)){
+      const meus = L.filter(g => Array.isArray(g) && g[0] === lugar); if (!meus.length) continue;
+      const t = semEsp(gfTexto(nos)), bons = meus.filter(g => gfCasa(g, t)).sort((a, b) => a[1] - b[1]); let base = 0;
+      for (const no of nos){
+        const pos = []; for (let i = 0; i < no.data.length; i++) if (/\S/.test(no.data[i])) pos.push(i);
+        const n = pos.length, cortes = bons.filter(g => g[1] < base + n && g[2] > base).map(g => [g[1] > base ? pos[g[1] - base] : 0, g[2] > base + n ? no.data.length : pos[g[2] - base - 1] + 1, g[1]]);
+        base += n;
+        for (const [a, b, ini] of cortes.reverse()){
+          const meio = a ? no.splitText(a) : no; if (b - a < meio.data.length) meio.splitText(b - a);
+          const mk = document.createElement("mark"); mk.className = "gf"; mk.title = T("Tirar grifo"); mk.dataset.l = lugar; mk.dataset.i = ini; meio.replaceWith(mk); mk.append(meio);
+        }
+      }
+    }
+  }
+  function gfPoe(){ const o = GF.ler(PROVA.questoes.map(q => q.id)) || {}; PROVA.questoes.forEach(q => { if (o[q.id] || document.getElementById(q.id).querySelector("mark.gf")) gfPinta(q, o[q.id]); }); }
+  /* muda(grifos válidos do lugar, texto do lugar) → lista nova; uma gravação só, mesmo com o caso em várias questões */
+  function gfMuda(q, mudas){
+    const ids = new Set([q.id]); if (mudas.c) (GF_CASO.get(q.id) || []).forEach(x => ids.add(x));
+    const o = GF.ler([...ids]) || {}, novo = {};
+    for (const id of ids){
+      const lug = gfLugares(qById.get(id)), r = [];
+      for (const [l, nos] of lug){
+        const t = semEsp(gfTexto(nos)), L = (Array.isArray(o[id]) ? o[id] : []).filter(g => Array.isArray(g) && g[0] === l && gfCasa(g, t));
+        r.push(...(mudas[l] && (id === q.id || l === "c") ? mudas[l](L, t) : L));
+      }
+      novo[id] = r;
+    }
+    if (Object.values(novo).some(L => L.length > 60) || !GF.gravar(novo)){ toast(T("Limite de grifos")); return; }
+    for (const id of ids) gfPinta(qById.get(id), novo[id]);
+  }
+  /* o que está selecionado, por lugar, só na questão em que a seleção começa: {q, p: [[lugar, início, fim]]} */
+  function gfSel(){
+    const s = getSelection(); if (!s || !s.rangeCount || s.isCollapsed) return null;
+    const f = s.getRangeAt(0); if (!f.intersectsNode(mainEl)) return null;
+    const sec = [...mainEl.querySelectorAll("section.q")].find(x => x.offsetHeight && f.intersectsNode(x)); if (!sec) return null;
+    const q = qById.get(sec.id), p = [], conta = t => semEsp(t).length;
+    for (const [l, nos] of gfLugares(q)){
+      let base = 0, a = -1, b = -1;
+      for (const n of nos){
+        if (f.intersectsNode(n) && n.parentElement.getClientRects().length){
+          const i = base + conta(n.data.slice(0, n === f.startContainer ? f.startOffset : 0)), j = base + conta(n === f.endContainer ? n.data.slice(0, f.endOffset) : n.data);
+          if (j > i){ if (a < 0) a = i; b = j; }
+        }
+        base += conta(n.data);
+      }
+      if (b > a) p.push([l, a, b]);
+    }
+    return p.length ? {q, p} : null;
+  }
+  /* tudo o que foi selecionado já está grifado? Então o botão tira */
+  const gfJa = x => { const L = (GF.ler([x.q.id]) || {})[x.q.id] || [], lug = gfLugares(x.q);
+    return x.p.every(([l, a, b]) => { const t = semEsp(gfTexto(lug.get(l))); return L.some(g => Array.isArray(g) && g[0] === l && g[1] <= a && g[2] >= b && gfCasa(g, t)); }); };
+  function gfAlterna(x){
+    const tira = gfJa(x), m = {};
+    for (const [l, a, b] of x.p) m[l] = (L, t) => {
+      if (tira) return L.filter(g => g[2] <= a || g[1] >= b);
+      const j = L.filter(g => g[1] <= b && g[2] >= a), i = Math.min(a, ...j.map(g => g[1])), f = Math.max(b, ...j.map(g => g[2]));   /* encostou em outro: vira um só */
+      return [...L.filter(g => !j.includes(g)), gfNovo(l, i, f, t)];
+    };
+    gfMuda(x.q, m); getSelection().removeAllRanges(); gfEsconde();
+  }
+  const gfBt = document.createElement("button"); gfBt.type = "button"; gfBt.id = "gfBt"; gfBt.hidden = true;
+  gfBt.innerHTML = svg('<path d="m9 14-3 3v2h4l2-2"/><path d="m9 14 7.5-9.5 4 3.3L12 17z"/><path d="M3 21.5h10"/>'); body.appendChild(gfBt);
+  let gfX = null, gfT = 0, gfBaixo = false;
+  function gfEsconde(){ gfBt.hidden = true; gfX = null; }
+  function gfOnde(){
+    const s = getSelection(); if (!s.rangeCount) return;
+    const rs = [...s.getRangeAt(0).getClientRects()].filter(r => r.width > 1); if (!rs.length) return;
+    const u = rs[rs.length - 1], toque = matchMedia("(pointer:coarse)").matches, vao = toque ? 30 : 8, h = gfBt.offsetHeight, w = gfBt.offsetWidth;   /* no toque, embaixo das alças; o menu do celular fica em cima */
+    const topo = bar.getBoundingClientRect().bottom + 6, pe = innerHeight - (UM ? 76 : 12) - h;
+    let y = u.bottom + vao; if (y > pe) y = rs[0].top - vao - h - (toque ? 24 : 0);
+    gfBt.style.top = Math.max(topo, Math.min(pe, y)) + "px"; gfBt.style.left = Math.max(8, Math.min(innerWidth - w - 8, u.right - w / 2)) + "px";
+  }
+  function gfVe(){
+    if (gfBaixo) return;
+    const x = tut.hidden ? gfSel() : null; if (!x){ gfEsconde(); return; }
+    gfX = x; const ja = gfJa(x); gfBt.title = ja ? T("Tirar grifo") : T("Grifar (R)"); gfBt.setAttribute("aria-label", ja ? T("Tirar grifo") : T("Grifar")); gfBt.classList.toggle("tira", ja);
+    gfBt.hidden = false; gfOnde();
+  }
+  document.addEventListener("selectionchange", () => { clearTimeout(gfT); gfT = setTimeout(gfVe, 220); });   /* a espera também segura o botão quando o toque nele desfaz a seleção */
+  document.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" && e.button === 0 && !gfBt.contains(e.target)) gfBaixo = true; }, true);
+  ["pointerup","pointercancel"].forEach(t => document.addEventListener(t, () => { if (gfBaixo){ gfBaixo = false; clearTimeout(gfT); gfT = setTimeout(gfVe, 30); } }, true));
+  window.addEventListener("scroll", () => { if (!gfBt.hidden) gfOnde(); }, {passive:true});
+  gfBt.addEventListener("pointerdown", e => e.preventDefault()); gfBt.addEventListener("mousedown", e => e.preventDefault());
+  gfBt.addEventListener("click", () => { if (gfX) gfAlterna(gfX); });
+  /* antes de todos: soltar o mouse no fim de uma seleção não marca a alternativa, e tocar no grifo só tira o grifo */
+  mainEl.addEventListener("click", e => {
+    const s = getSelection(), arrasto = e.detail > 0 && !s.isCollapsed && s.toString().trim() && mainEl.contains(s.anchorNode);
+    if (arrasto){ if (e.target.closest(".alt") && e.target.tagName !== "INPUT") e.preventDefault(); return; }
+    const m = e.target.closest("mark.gf"); if (!m || e.target.closest("a")) return;
+    e.preventDefault(); const i = +m.dataset.i;
+    gfMuda(qById.get(m.closest("section.q").id), {[m.dataset.l]: L => L.filter(g => g[1] !== i)});
+  }, true);
+  gfPoe();
 
   /* ---------- atalhos de teclado ---------- */
   function itemAtual(){
@@ -1638,6 +1808,7 @@
     }
     if ((k === "m" || k === "M") && ativo){ marcar(ativo, !marcada(ativo)); toast(marcada(ativo) ? T("Questão marcada para revisar") : T("Marcação removida")); return; }
     if ((k === "n" || k === "N") && ativo && window.QI_NOTA){ e.preventDefault(); window.QI_NOTA.abrir(ativo); return; }
+    if (k === "r" || k === "R"){ const x = gfSel(); if (x) gfAlterna(x); return; }
     const it = itemAtual(); if (!it) return;
     const s = st(it.id);
     if (k === "Enter"){
@@ -1679,12 +1850,13 @@
     {sel:"#map", soD:true, pulaSeOculto:true, t:T("Mapa das questões"), x:`<p>${T("Cada quadrado é uma questão, colorido conforme o resultado. Clique para ir até ela. Embaixo fica o link para o resultado por tema e por dificuldade.")}</p>`},
     {sel:"#ctT", soD:true, pulaSeOculto:true, t:T("Cartão-resposta"), x:`<p>${T("Marque as respostas como na folha da prova. <b>Corrigir</b> confere todas de uma vez. No celular, fica no mapa das questões.")}</p>`},
     {sel:"body.um main > section.q.pg .qflag, body:not(.um) section.q .qflag", pulaSeOculto:true, t:T("Marcar para revisar"), x:`<p>${T("Acertou, mas chutou ou ficou em dúvida? <b>Marque</b> a questão. As erradas já vão sozinhas para a Revisão; a marcação serve para as certas que você quer rever. As marcadas ganham um canto colorido no mapa.")}</p>`},
+    {sel:"body.um main > section.q.pg .stem, body:not(.um) section.q .stem", pulaSeOculto:true, t:T("Grifar"), x:`<p>${T("Selecione um trecho do enunciado ou de uma alternativa e toque em {grifar}. Toque no grifo para tirar.", {grifar: `<span class="ico-i">${gfBt.innerHTML}</span>`})}</p>`},
     {sel:"#tabC", t:T("Revisão"), x:`<p>${T("Junta o que você quer rever, separado por tema: só as <b>erradas</b>, só as <b>marcadas</b> ou <b>as duas</b>, num seletor no alto da aba. Trocar o seletor no meio da revisão mantém o que você já refez. Lá as alternativas vêm embaralhadas, para você lembrar a resposta e não a letra. O que você refaz não apaga suas respostas da aba Questões, e no fim da aba aparece quanto você recuperou.")}</p>`},
     {t:T("Botões da Revisão"), x:`<p>${T("<b>Incluir parciais</b>: põe na lista também os itens que ficaram parciais.")}</p><p>${T("<b>Atualizar lista</b>: tira as que você já recuperou e as que desmarcou. Sem ele, a lista fica como está, mesmo se você recarregar a página ou abrir em outro aparelho.")}</p><p>${T("<b>Refazer todos</b>: apaga o que você refez na Revisão, para começar a revisão de novo. Pede confirmação; a aba Questões não muda.")}</p><p>${T("<b>Copiar como texto</b>: copia a lista (tema, ideia e enunciado de cada item) para colar nas suas anotações.")}</p>`},
     {sel:"#score", pulaSeOculto:true, t:T("Progresso e acertos"), x:`<p>${T("A barra mostra quantos itens você já avaliou e, ao lado, a pontuação e a porcentagem de acerto. O resultado completo fica no fim da página.")}</p>`},
     {sel:"#prefs", selM:"#prefBtn", t:T("Ajustes"), xM:`<p>${T("{ajustes} abre os ajustes:", {ajustes: ii("ajustes")})}</p>`, x:"",
-      fim:`<p>${CADERNO ? ii("cdFolha") + " " + T("<b>Caderno</b>: a prova com a cara da original.") + "<br>" : ""}${ii("aleatoria")} ${TEM_ORIGINAL ? T("<b>Ordem</b>: por tema, aleatória (como simulado) ou a da prova.") : T("<b>Ordem</b>: por tema, aleatória (como simulado).")}<br>${ii("uma")} ${T("<b>Navegação</b>: uma questão por vez, com os botões Anterior e Próxima; <b>deslizar</b>, uma por vez passando com o dedo para o lado (no celular, sem os botões); ou todas em rolagem.")}<br>${ii("paleta")} ${T("<b>Aparência</b>: tema claro ou escuro, tela e cores.")}<br>${ii("crono")} ${T("<b>Cronômetro</b>: o tempo de cada questão vai para o resultado; o olho mostra ou esconde o relógio.")}</p><p>${T("Ficam na barra, que acompanha a rolagem, e as escolhas ficam salvas neste navegador.")}</p>`},
-    {soD:true, t:T("Atalhos de teclado"), x:`<div class="atalhos"><span><span class="kbd">A</span>–<span class="kbd">E</span></span><span>${T("marca a alternativa da questão na tela")}</span><span><span class="kbd">Shift</span> + ${T("letra")}</span><span>${T("risca (elimina) a alternativa")}</span><span><span class="kbd">Enter</span></span><span>${T("confirma a resposta")}</span><span><span class="kbd">M</span></span><span>${T("marca a questão para revisar")}</span><span><span class="kbd">G</span></span><span>${T("mostra ou oculta o gabarito")}</span><span><span class="kbd">←</span> <span class="kbd">→</span></span><span>${T("questão anterior / próxima")}</span><span><span class="kbd">T</span></span><span>${T("inicia ou pausa o cronômetro")}</span></div>`},
+      fim:`<p>${CADERNO ? ii("cdFolha") + " " + T("<b>Caderno</b>: a prova com a cara da original.") + "<br>" : ""}${ii("aleatoria")} ${TEM_ORIGINAL ? T("<b>Ordem</b>: por tema, aleatória (como simulado) ou a da prova.") : T("<b>Ordem</b>: por tema, aleatória (como simulado).")}<br>${ii("uma")} ${T("<b>Navegação</b>: uma questão por vez, com os botões Anterior e Próxima; <b>deslizar</b>, uma por vez passando com o dedo para o lado (no celular, sem os botões); ou todas em rolagem.")}<br>${ii("paleta")} ${T("<b>Aparência</b>: tema claro ou escuro, tela e cores.")}<br>${ii("crono")} ${T("<b>Cronômetro</b>: o tempo de cada questão vai para o resultado; o olho mostra ou esconde o relógio.")}${CR_LIM ? " " + T("Dá para contar para trás, com o tempo da prova.") : ""}</p><p>${T("Ficam na barra, que acompanha a rolagem, e as escolhas ficam salvas neste navegador.")}</p>`},
+    {soD:true, t:T("Atalhos de teclado"), x:`<div class="atalhos"><span><span class="kbd">A</span>–<span class="kbd">E</span></span><span>${T("marca a alternativa da questão na tela")}</span><span><span class="kbd">Shift</span> + ${T("letra")}</span><span>${T("risca (elimina) a alternativa")}</span><span><span class="kbd">Enter</span></span><span>${T("confirma a resposta")}</span><span><span class="kbd">M</span></span><span>${T("marca a questão para revisar")}</span><span><span class="kbd">G</span></span><span>${T("mostra ou oculta o gabarito")}</span><span><span class="kbd">←</span> <span class="kbd">→</span></span><span>${T("questão anterior / próxima")}</span><span><span class="kbd">T</span></span><span>${T("inicia ou pausa o cronômetro")}</span><span><span class="kbd">R</span></span><span>${T("grifa o trecho selecionado")}</span></div>`},
     {t:T("Resultado"), x:`<p>${T("No fim da aba Questões. Os botões que apagam pedem confirmação antes:")}</p><p>${T("<b>Nova tentativa</b>: guarda esta tentativa no histórico (com o resultado por tema e por questão) e recomeça a prova do zero. A revisão e as marcações também recomeçam.")}</p><p>${T("<b>Apagar histórico</b>: apaga as tentativas guardadas. A tentativa atual continua.")}</p><p>${T("<b>Apagar todas as respostas</b>: apaga a tentativa atual, a revisão e as marcações, sem guardar no histórico. Não dá para desfazer.")}</p>`},
     {t:T("Pronto"), x:`<p>${T("Seu progresso fica salvo neste navegador.")}</p><p>${T("O {ajuda} reabre este tutorial quando quiser.", {ajuda: ii("ajuda")})}</p>`}
   ];
@@ -1924,7 +2096,8 @@
       obs.observe(mainEl, {childList: true});
     }
     const agenda = () => { cancelAnimationFrame(pend); pend = requestAnimationFrame(() => { if (ligado) paginar(); }); };
-    function aplicaCaderno(){
+    function aplicaCaderno(){ gfTira(); trocaCaderno(); gfPoe(); }   /* sem os grifos enquanto o caso e as figuras mudam de lugar */
+    function trocaCaderno(){
       body.classList.toggle("caderno", ligado); body.classList.toggle("est-" + CADERNO, ligado); pinta();
       if (ligado){ caso(true); figuras(true); paginar(); return; }
       if (obs) obs.disconnect();
