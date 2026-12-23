@@ -549,6 +549,29 @@ body.com-nav .top{flex-wrap:wrap}
 .ativ i{flex:1;min-height:2px;border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--accent) 75%,transparent);cursor:default}
 .ativ i:hover,.ativ i.sel{background:var(--accent)}
 .ativ-info{font-size:13px;color:var(--muted);margin-top:8px;min-height:1.4em;font-variant-numeric:tabular-nums}
+/* O que cai (2026-12-23): barra = quantas questões de residência; parte cheia = o que falta dominar */
+#cai{margin-bottom:16px}
+.cai-area{border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:38px;padding:0 8px;font-size:13.5px;max-width:170px}
+.cai-t{width:100%;border-collapse:collapse;font-size:14px}
+.cai-t th,.cai-t td{padding:5px 0;text-align:left;font-weight:400;vertical-align:middle}
+.cai-t thead th{font-size:12px;color:var(--muted);padding:0 0 4px}
+.cai-t tbody tr{border-top:1px solid var(--line)}
+.cai-t .c1{width:38%;padding-right:10px;line-height:1.3;overflow-wrap:anywhere}
+.cai-t .c3{width:62px;text-align:right;font-variant-numeric:tabular-nums}
+.cai-t .c4{width:38px;padding-left:6px}
+@media (max-width:640px){.cai-area{max-width:118px} .cai-t .c3{width:46px} .cai-t .cf{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+.cai-t .ir{border:0;background:none;color:inherit;font:inherit;padding:4px 0;text-align:left;line-height:1.3;min-height:32px;overflow-wrap:anywhere}
+.cai-t .ir:hover{color:var(--accent)}
+.cai-bar{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cai-bar i{display:flex;gap:2px;height:12px;min-width:3px}
+.cai-bar b{border-radius:0 4px 4px 0;background:color-mix(in srgb,var(--muted) 55%,var(--surface))}
+.cai-bar b.al{background:var(--bad)}
+.cai-bar b.nv{background:none;border:1.5px solid var(--muted)}
+.cai-bar b.nv.al{border:2px solid var(--bad)}
+.cai-bar s{flex:1;background:var(--surface-2);border-radius:0 4px 4px 0}
+.cai-mais{width:100%;border:0;border-top:1px solid var(--line);background:none;color:var(--muted);min-height:40px;display:grid;place-items:center}
+.cai-mais svg{width:18px;height:18px} .cai-mais[aria-expanded="true"] svg{transform:rotate(180deg)}
+@media (forced-colors:active){.cai-bar b{border:1.5px solid CanvasText}}
 .fracos{list-style:none;margin:0;padding:0}
 .fracos li{display:grid;grid-template-columns:minmax(0,1fr) auto 34px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 .fracos li:first-child{border-top:0}
@@ -945,8 +968,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=0b1e44248b"></script>
-<script src="site.js?v=1ac928dcbb"></script>
+<script src="idioma.js?v=5ab976cffe"></script>
+<script src="site.js?v=e8152e2910"></script>
 <script src="nuvem-config.js?v=ce016325d5"></script>
 <script src="nuvem.js?v=da41b73591"></script>
 <script>
@@ -1454,9 +1477,11 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   const TREINO_N = 15;
   const TREINOS = [["fracos", "Pontos fracos", '<path d="M4 7l6 6 4-4 6 7"/><path d="M20 11v5h-5"/>'], ["caem", "Mais caem", '<path d="M5 20v-6M12 20V9M19 20V4"/>'],
     ["marcadas", "Marcadas", I.bandeira], ["dificeis", "Difíceis", '<path d="m3 19 6-11 4 7 2-3 6 7z"/>']];
+  /* só prova inteira (a lista tem banca): coletânea de um assunto só, como a de Psicologia Médica, distorceria a conta */
+  const ehResid = (e, q) => !!e.banca && ["Residência", "Enamed", "Revalida"].includes(finDe(e.finalidade, q[2] || e.banca || "", e.origem));
   function caiPor(){
     const M = new Map();
-    for (const e of publicadas) for (const q of e.qs || []) if (["Residência", "Enamed", "Revalida"].includes(finDe(e.finalidade, q[2] || e.banca || "", e.origem)))
+    for (const e of publicadas) for (const q of e.qs || []) if (ehResid(e, q))
       for (const c of QI.caminhos(q)) if (c[2]){ const k = c.slice(0, 3).join("|"); M.set(k, (M.get(k) || 0) + 1); }
     return M;
   }
@@ -1490,6 +1515,51 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     </div>`;
   }
   let desCache = null;
+
+  /* ---------- O que cai (2026-12-23): especialidade › tema, por prioridade ----------
+     n = questões nas provas de residência do catálogo (todas, não só as da Minha lista); f e ac = respostas da pessoa.
+     Prioridade = n × (1 − acerto × f ÷ (f + 5)): poucas respostas valem pouco, 1 certa em 1 não é tema dominado.
+     Treinar abre só questões da Minha lista (resposta em lista de fora não entraria no Desempenho). */
+  const CAI_N = 8;
+  let caiArea = "", caiEsp = null, caiTudo = false, caiL = [];
+  function somaCai(){
+    const M = new Map(), nivel = caiEsp ? 3 : 2, vale = c => c[1] && (caiEsp ? c[0] === caiEsp[0] && c[1] === caiEsp[1] : !caiArea || c[0] === caiArea);
+    const chaves = cams => new Set(cams.map(([a, s, t]) => [a, s || "", t || s || ""]).filter(vale).map(c => c.slice(0, nivel).join("|")));
+    const pega = k => M.get(k) || M.set(k, {k, nome: k.split("|").pop(), n: 0, f: 0, c: 0, refs: []}).get(k);
+    for (const e of publicadas) for (const q of e.qs || []) if (ehResid(e, q)) for (const k of chaves(QI.caminhos(q))) pega(k).n++;
+    for (const x of desCache || dadosDes()) for (const k of chaves(x.cams)){ const o = pega(k); o.refs.push(x.ref);
+      if (!x.anul) for (const s of x.st) if (s){ o.f++; o.c += s === "certa" ? 1 : s === "parcial" ? .5 : 0; } }
+    const L = [...M.values()].filter(o => o.n);
+    for (const o of L){ o.ac = o.f ? o.c / o.f : null; o.pr = o.n * (1 - (o.ac || 0) * o.f / (o.f + 5)); }
+    L.sort((a, b) => b.pr - a.pr || b.n - a.n || cmp(a.nome, b.nome));
+    let q = 5; for (const o of L){ o.al = q > 0 && o.n > 1 && (o.ac == null || o.ac < .75); if (o.al) q--; }   /* vermelho: as 5 primeiras que vão mal ou nunca foram feitas */
+    return L;
+  }
+  function desenharCai(){
+    const cx = $("#cai"); if (!cx) return;
+    const areas = [...new Set(publicadas.flatMap(e => (e.qs || []).filter(q => ehResid(e, q)).flatMap(q => QI.caminhos(q).map(c => c[0]))))].filter(Boolean).sort(cmp);
+    const L = caiL = somaCai(), mx = Math.max(1, ...L.map(o => o.n)), mais = T(caiTudo ? "Menos" : "Mais");
+    cx.hidden = !areas.length;
+    cx.innerHTML = `<div class="painel-h"><h2>${T("O que cai")}</h2>${caiEsp ? "" : `<select class="cai-area" aria-label="${T("Área")}"><option value="">${T("Todas")}</option>${areas.map(a => `<option value="${esc(a)}"${a === caiArea ? " selected" : ""}>${esc(a)}</option>`).join("")}</select>`}</div>
+      ${caiEsp ? `<div class="d-trilha"><button type="button" data-caivolta>${T(caiArea || "Todas")}</button> › <span>${esc(caiEsp[1])}</span></div>` : ""}
+      ${!L.length ? `<p class="des-vazio">${T("Sem dados")}</p>` : `<table class="cai-t"><thead><tr><th class="c1" scope="col">${T(caiEsp ? "tema" : "especialidade")}</th><th scope="col">${T("questões")}</th><th class="c3 cf" scope="col">${T("feitas")}</th><th class="c3" scope="col">${T("acerto")}</th><td class="c4"></td></tr></thead><tbody>${(caiTudo ? L : L.slice(0, CAI_N)).map(o => {
+        const falta = 100 * o.pr / o.n;
+        return `<tr><th class="c1" scope="row">${caiEsp ? esc(o.nome) : `<button class="ir" type="button" data-caientra="${esc(o.k)}">${esc(o.nome)}</button>`}</th>
+          <td><span class="cai-bar"><i style="width:calc((100% - 32px) * ${(o.n / mx).toFixed(3)})"><b class="${o.al ? "al" : ""}${o.f ? "" : " nv"}" style="width:${falta.toFixed(1)}%"></b>${falta < 99 ? "<s></s>" : ""}</i>${o.n}</span></td>
+          <td class="c3 cf">${o.f}</td><td class="c3">${pc(o.ac)}</td>
+          <td class="c4">${o.refs.length ? `<button class="treinar" type="button" data-caitreino="${esc(o.k)}" title="${T("Treinar")}" aria-label="${esc(T("Treinar {x}", {x: o.nome}))}">${svgI(IC_PLAY)}</button>` : ""}</td></tr>`; }).join("")}</tbody></table>
+        ${L.length > CAI_N ? `<button class="cai-mais" type="button" data-caimais title="${mais}" aria-label="${mais}" aria-expanded="${caiTudo}">${svgI('<path d="m6 9 6 6 6-6"/>')}</button>` : ""}`}`;
+  }
+  document.addEventListener("click", ev => {
+    const t = ev.target; if (!t.closest || !t.closest("#cai")) return;
+    const foca = s => { const b = $("#cai " + s); if (b) b.focus({preventScroll: true}); };
+    const tr = t.closest("[data-caitreino]"); if (tr){ const o = caiL.find(x => x.k === tr.dataset.caitreino); if (o) abrirLista(o.nome, o.refs); return; }
+    const en = t.closest("[data-caientra]"); if (en){ caiEsp = en.dataset.caientra.split("|"); caiTudo = false; desenharCai(); foca("[data-caivolta]"); return; }
+    if (t.closest("[data-caivolta]")){ caiEsp = null; caiTudo = false; desenharCai(); foca(".cai-area"); return; }
+    if (t.closest("[data-caimais]")){ caiTudo = !caiTudo; desenharCai(); foca("[data-caimais]"); }
+  });
+  document.addEventListener("change", ev => { if (ev.target.matches("#cai .cai-area")){ caiArea = ev.target.value; caiTudo = false; desenharCai(); $("#cai .cai-area").focus({preventScroll: true}); } });
+
   function desenharDesempenho(){
     const D = dadosDes(); desCache = D;
     const tot = soma(D, () => "tudo")[0] || {n: 0, f: 0, ac: null};
@@ -1530,6 +1600,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
         <div class="tile"><b>${sem7}</b><span>${T("últimos 7 dias")}</span></div>
         <div class="tile"><b>${dias.reduce((a, b) => a + b, 0)}</b><span>${T("últimos 30 dias")}</span></div>
       </div>
+      <section class="painel" id="cai"></section>
       <div class="paineis">
         <div>
           <section class="painel">
@@ -1557,6 +1628,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
           </section>
         </div>
       </div>`;
+    desenharCai();
     const ai = $("#ativ"), info = $("#ativInfo"), resumo = info.textContent;
     const mostra = el => { ai.querySelectorAll(".sel").forEach(x => x.classList.remove("sel")); if (!el){ info.textContent = resumo; return; }
       el.classList.add("sel"); const i = +el.dataset.ativ; info.textContent = `${dataDe(i)} · ${T.n(dias[i], "resposta", "respostas")}`; };
