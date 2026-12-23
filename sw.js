@@ -1,73 +1,100 @@
 /* Guarda o site e as provas no aparelho: abre na hora e funciona sem internet.
    A cada publicação muda a VERSAO; o aparelho baixa a versão nova em segundo plano e passa a usá-la
-   na próxima vez que o site for aberto. */
-const VERSAO = "4223fd9b3fc1";
-const ARQUIVOS = [
- "./",
- "provas/8696a5c40abad4e71484.bin",
- "provas/63658174f421b37341de.bin",
- "provas/a60fdc209358ebede978.bin",
- "provas/9ec9d21e2ab436be4b29.bin",
- "provas/1964f1a8e7fc93908fc0.bin",
- "provas/12e42209d702b97a9992.bin",
- "provas/86b78d0698ca11bfea93.bin",
- "provas/0c6a447ac2aa25a90bfa.bin",
- "provas/bf5f8d1f4464e68e5505.bin",
- "provas/c93d532088e57f6cb98f.bin",
- "provas/0cccdd37ef0420a20e1e.bin",
- "provas/a4ef1698452de271bb91.bin",
- "provas/ec184dbecc02b38f46b8.bin",
- "provas/ec8676c1486b98a17f78.bin",
- "provas/17bb91031648d3d808d8.bin",
- "provas/65cafec678caace67b68.bin",
- "provas/1e7e0dd61fc8f47a8acb.bin",
- "provas/fedd8d0314e0593c8c5d.bin",
- "provas/09511673f48d4c197409.bin",
- "provas/20ba7e9656191d17a3bd.bin",
- "provas/ff43a25eeebd3b758ea8.bin",
- "provas/ac90697132448afdc6c9.bin",
- "provas/6ab6b5482a7c2af08ed7.bin",
- "provas/319ab05993bff87fc251.bin",
- "provas/faf6000eb08e409a3c65.bin",
- "provas/61499c15b98d9881cc17.bin",
- "provas/4f78e2a0e7e00356fd2e.bin",
- "provas/8d8cd68f8e1384a73a0b.bin",
- "provas/5ffcf133fd1ff67f14ce.bin",
- "provas/8006c3fb1aa980c92f45.bin",
- "provas/3fbcbbc66ec4a521840b.bin",
- "provas/c2a66adbc6bb3b25e2a8.bin",
- "provas/ff255c553a5ae122d113.bin",
- "provas/c9b025c4ddb18cc136ca.bin",
- "provas/ddfdfb944e8c48c96209.bin",
- "provas/a1a1a0393088a91f8741.bin",
- "provas/2989893eaa71ff85b41d.bin",
- "provas/b45763c05a22d22c4c97.bin",
- "provas/2ba4beaa775c7d0746ef.bin",
- "provas/92b0b73ac031e6473015.bin",
- "catalogo.bin",
- "cofre.json",
- "index.html",
- "privacidade.html",
- "prova.html",
- "motor.js",
- "idioma.js",
- "site.js",
- "carregar.js",
- "nuvem.js",
- "nuvem-config.js",
- "icone-192.png",
- "icone-512.png",
- "icone-maskable-512.png",
- "apple-touch-icon.png",
- "marca.svg",
- "manifest.webmanifest"
-];
-const CACHE = "qi-" + VERSAO;
+   na próxima vez que o site for aberto.
+   Só baixa o que mudou (2026-12-23): ARQUIVOS = {nome: SHA-256 do conteúdo}. O que já está guardado com a mesma
+   impressão é copiado; o resto vem do servidor e é conferido. Se um arquivo não conferir (servidor ainda com a versão
+   velha), a instalação falha, a versão antiga segue valendo e o navegador tenta de novo na próxima abertura. */
+const VERSAO = "0a0f15d8af45";
+const ARQUIVOS = {
+ "./": "19cb5b229c8e2a84e183ad1a143c4dab9964fc68c3884bd605f94ef37bed2ab9",
+ "provas/8696a5c40abad4e71484.bin": "b541f930c8f1ec1e7f34d9f236f3940939d9ec93a503eef770e8a043e5a8f614",
+ "provas/63658174f421b37341de.bin": "6d78f19cebbbe3a2140d44c29d460fe14edba1096f0793436ae968574b558cd8",
+ "provas/a60fdc209358ebede978.bin": "2c9cf6da2409e901cffef5f303a7954b77de27061e0e5af6b844d8e317258f69",
+ "provas/9ec9d21e2ab436be4b29.bin": "d469b76f7b715d643d02cc31e42f35a6886ad87a81a03e29338c10f9fbe76115",
+ "provas/1964f1a8e7fc93908fc0.bin": "43547640e0019bda472ffa7d00edfa88907348a29f0c1f9aae15db46b0c6c808",
+ "provas/12e42209d702b97a9992.bin": "6ba41570ad858223c78271c994d78179f5cd932a23704f659ee90b481cbb7e28",
+ "provas/86b78d0698ca11bfea93.bin": "029e5d02197ffc0ab4e4b573bf1b7c1818e43bd974f4f6401ec95dbb46aac172",
+ "provas/0c6a447ac2aa25a90bfa.bin": "f497bd967b5f751dfff85592a51b4314ffac8ef62cc19c0cc606ad165cfde31f",
+ "provas/bf5f8d1f4464e68e5505.bin": "c553c03d2d5de3200ca8991c310daa9d8ee6b9d31e7b90118b2da030004f6102",
+ "provas/c93d532088e57f6cb98f.bin": "309d2b7a1d499afe6df4e20020f7986cecd61f303496dc36cc9f009677d95f73",
+ "provas/0cccdd37ef0420a20e1e.bin": "08bf2c71288cd0b4478d9b569ad3f0aa8986a8b1291ef73193a22da528b76a66",
+ "provas/a4ef1698452de271bb91.bin": "092279ac7c0802b7e15f5f3d94d5d72c80bf0518c0535c00d66103868d774282",
+ "provas/ec184dbecc02b38f46b8.bin": "126ffe24d009c5a93f2bc0b5cb4f3013c53bb8c1dad1202ba9018f400a90f36f",
+ "provas/ec8676c1486b98a17f78.bin": "fb4e23a43d5bda4fa34dbc01f45c8fda748168fcdad3cdd223dcd04d28c76594",
+ "provas/17bb91031648d3d808d8.bin": "b82b8ccd88627a8b786730be12f81bbab6438d415ecc742a7374de480b005b3d",
+ "provas/65cafec678caace67b68.bin": "edca44a497e3031d5da61a7406adc2849e398c458c1484d900c1734326564e12",
+ "provas/1e7e0dd61fc8f47a8acb.bin": "5cefe716447c8e92edce5898352cca6aea250962ea4c44d029c938a1c79eef00",
+ "provas/fedd8d0314e0593c8c5d.bin": "301a6f4f81b41e5db4ccd6e47dc844b99e4a8e3933c453262e076c7e6d22b5b1",
+ "provas/09511673f48d4c197409.bin": "ffb8761c4ec3feac640496cad1512bb9775ac1fa302e1fa5dd55e99a73f457ae",
+ "provas/20ba7e9656191d17a3bd.bin": "fc5b0a81cf503e0898036c61024345d62436ae8bed24f16d992a8625bff52f77",
+ "provas/ff43a25eeebd3b758ea8.bin": "04daf5be3353f5743bceed20952553cb5b4f44962510147ae394c68cccb7c8d5",
+ "provas/ac90697132448afdc6c9.bin": "350fa1acf63dc27cedb43abecc7faf8d0df874947b352f4798613794b537a820",
+ "provas/6ab6b5482a7c2af08ed7.bin": "0b7232b5544385822d2afd6c3d72ad909d6cea596f5c0abc14c7b2e3be514205",
+ "provas/319ab05993bff87fc251.bin": "ce0201ce14755ba063478b64fd1235234a296d897510ab3e7fc192fb23cd980d",
+ "provas/faf6000eb08e409a3c65.bin": "00d763a0bb7a797f6d74668f8b94a7d93a30305495886976bada492e7bdb8e60",
+ "provas/61499c15b98d9881cc17.bin": "7bbd9024c7fc47c10a08323d48925b912c2c013eb5d2ee2c7f2a7946807ccad5",
+ "provas/4f78e2a0e7e00356fd2e.bin": "63d38e37a8a70a48c59d8194d047673d98b021cbb2721aaea22574cba5ed13d3",
+ "provas/8d8cd68f8e1384a73a0b.bin": "b0de63196a9adac64c74258ea543157d80e65829033e999ddc1ce4b59c76418e",
+ "provas/5ffcf133fd1ff67f14ce.bin": "0742e6ba93031c4b2a80a0a3894b524f4349efe95267a4cf8443bc3a696b5d07",
+ "provas/8006c3fb1aa980c92f45.bin": "15dd0c480e74b06b6c9900ccea3f8442dcb9579beb17a667821d40c0f2c8c29e",
+ "provas/3fbcbbc66ec4a521840b.bin": "bd673f71532b8eda9082d4fdb901d70519c261b1147e482de921bd895e48d96a",
+ "provas/c2a66adbc6bb3b25e2a8.bin": "e5c130c5d09656179246913dc545b0d221f0485a9ea58dad2b4d329b85bdb627",
+ "provas/ff255c553a5ae122d113.bin": "988eaab397801810a51b12e1457319d82dddc4828d130e48c4fb547452dbf982",
+ "provas/c9b025c4ddb18cc136ca.bin": "fa9031dc092db4faa412aee5f0ffdd68dd0d43fea06cd5e34f8b6b284f946e66",
+ "provas/ddfdfb944e8c48c96209.bin": "f135cc1e31866eadda37635f8ea78c7a7d0146c04efdf7c3da2c503a73047e34",
+ "provas/a1a1a0393088a91f8741.bin": "4fbae3156e3cf78a41222c2813640f8e6bb8426c2e9ce0a25bd7d9819ba14d74",
+ "provas/2989893eaa71ff85b41d.bin": "1855e50ff98bc5e8d26b2105e458d79d2d6f736da85747ca61d26a9185605447",
+ "provas/b45763c05a22d22c4c97.bin": "d437b4519e9a0a7e7e835b76a3061dd7391e9a1844fbb7c3dee44640578dd1be",
+ "provas/2ba4beaa775c7d0746ef.bin": "0dd6bbfe669e84230f9464ec15ceeed6c53afea6c45ff939dc8ab5298cd99dce",
+ "provas/92b0b73ac031e6473015.bin": "049f15422dd76729c24f1f547cca3bc8e69831445c184d3319e0c6f944ab5516",
+ "catalogo.bin": "7dc36dc676b6bc5aad682b1b98bc3a5dfe4a686b2103b81c0634d622d69c1b06",
+ "cofre.json": "c79e1d23b18e62386cd41a6c925e1b9dfee6b88aa79c49024c810947570dde82",
+ "index.html": "19cb5b229c8e2a84e183ad1a143c4dab9964fc68c3884bd605f94ef37bed2ab9",
+ "privacidade.html": "8a58a1724b42a517a124b9f9bf7f9464d3e476f5746e3638e9e0e301208fefbb",
+ "prova.html": "52c7a641364a994e418533b2be967ead8edc197ad4f9ff372c5e5ed27ca9cbe9",
+ "motor.js": "c1b1c9e59190dda1086f0b1be4037925efbd96b96d8c5b3bfd444064bbecf37d",
+ "idioma.js": "304c1697159fecf03c6c1038877eb15c734ff6f11acd5cb3930e486abef6af9c",
+ "site.js": "6ca26b22793e05fed50a2fe41bb548cc252033a5cde59328a7ab7c3aba308f8f",
+ "carregar.js": "a61185ec6a60b6bde71b4301a56cb610e542dc0b8eeca5447b85bf11bbae9e1d",
+ "nuvem.js": "2f9d3ffbf22ba738e949e92e725157e5dd495976191027c4b8018de56e023b50",
+ "nuvem-config.js": "6620788a73635b806c5e1f5b3d07dd2f07474cceef344b54dd4e99d932c6e1a8",
+ "icone-192.png": "696b9cc48ed2ebfdcd6fc67700a5be4bc1a6929a3f6f53b31d3a6449f048fc43",
+ "icone-512.png": "a08600667f0bbd30a38b4c23c0c170a77f845a908e618a6bee1fb15d9b7aa990",
+ "icone-maskable-512.png": "04d7eecd5ff4541e9b5fe1c8c850e90829ca483997004e6285c6bd1e4a3f1d53",
+ "apple-touch-icon.png": "af680e39bbf9710671cf2befe6a55698fd51f82d74b936a1f257fe8d0c189574",
+ "marca.svg": "33c1963a761d8cc8ee5884eadd9ba87baf1fcc36847f2668b45f42a506814e1b",
+ "manifest.webmanifest": "92512f17c9c6eb953159130d858cdc02ff70e079e9ef7976d626a39f772478c1"
+};
+const CACHE = "qi-" + VERSAO, LISTA = "__lista.json";
 
-self.addEventListener("install", ev => {
+const impressao = async b => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join("");
+/* versões já guardadas neste aparelho, com a lista de impressões de cada uma (a versão anterior a isto não tem lista) */
+async function guardadas(){
+  const r = [];
+  for (const k of await caches.keys()) if (k.startsWith("qi-")){
+    const c = await caches.open(k), l = await c.match(LISTA);
+    if (l) try { r.push([c, await l.json()]); } catch(e){}
+  }
+  return r;
+}
+async function guardar(c, velhas, nome){
+  for (const [v, l] of velhas) if (l[nome] === ARQUIVOS[nome]){
+    const r = await v.match(nome); if (r) return c.put(nome, r);
+  }
   /* cache: "reload" baixa do servidor de novo; sem isso, a versão nova podia guardar arquivos velhos do cache do navegador (ex.: títulos antigos) */
-  ev.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS.map(u => new Request(u, {cache: "reload"})))).then(() => self.skipWaiting()));
-});
+  const r = await fetch(new Request(nome, {cache: "reload"}));
+  if (!r.ok) throw new Error(nome + ": " + r.status);
+  if (await impressao(await r.clone().arrayBuffer()) !== ARQUIVOS[nome]) throw new Error(nome + ": outra versão no servidor");
+  return c.put(nome, r);
+}
+async function instalar(){
+  const velhas = await guardadas(), c = await caches.open(CACHE), fila = Object.keys(ARQUIVOS);
+  try {
+    await Promise.all(Array.from({length: 6}, async () => { for (let n; (n = fila.shift()) !== undefined;) await guardar(c, velhas, n); }));
+    await c.put(LISTA, new Response(JSON.stringify(ARQUIVOS), {headers: {"content-type": "application/json"}}));
+  } catch(e){ fila.length = 0; throw e; }
+}
+self.addEventListener("install", ev => { ev.waitUntil(instalar().then(() => self.skipWaiting())); });
 self.addEventListener("activate", ev => {
   ev.waitUntil(caches.keys()
     .then(ks => Promise.all(ks.filter(k => k.startsWith("qi-") && k !== CACHE).map(k => caches.delete(k))))
