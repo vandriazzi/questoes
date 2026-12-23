@@ -542,6 +542,7 @@ body.com-nav .top{flex-wrap:wrap}
 .treinar{width:32px;height:32px;border:1px solid transparent;border-radius:8px;background:none;color:var(--muted);display:grid;place-items:center}
 .treinar:hover{border-color:var(--accent);color:var(--accent)}
 .treinar svg{width:16px;height:16px}
+.d-trilha .treinar.com-n{width:auto;margin-left:auto;color:var(--muted);border:1px solid var(--line);display:flex;align-items:center;gap:5px;padding:0 8px;font-size:13px;font-variant-numeric:tabular-nums}
 .legenda{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:10px}
 .legenda span{display:inline-flex;align-items:center;gap:5px}
 .legenda i{width:10px;height:10px;border-radius:3px;display:inline-block}
@@ -968,8 +969,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=5ab976cffe"></script>
-<script src="site.js?v=dc2d391e50"></script>
+<script src="idioma.js?v=bfbb8beb06"></script>
+<script src="site.js?v=a8f0c62b11"></script>
 <script src="nuvem-config.js?v=ce016325d5"></script>
 <script src="nuvem.js?v=da41b73591"></script>
 <script>
@@ -1298,7 +1299,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* ajustes da revisão do dia (como as opções de um baralho no Anki) */
   const RA = [
     ["lim", "Limite por dia", [[20, "20"], [30, "30"], [50, "50"], [100, "100"], [0, "Sem limite"]]],
-    ["ordem", "Ordem", [["atraso", "Mais atrasadas"], ["aleatoria", "Aleatória"]]]
+    ["ordem", "Ordem", [["atraso", "Mais atrasadas"], ["fracos", "Mais fracos"], ["aleatoria", "Aleatória"]]]
   ];
   function pintaRevAj(){
     const A = QI.srs.ajustes();
@@ -1330,8 +1331,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     gravaRevAj(A => { if (isFinite(v)) A[k] = Math.min(+i.max, Math.max(+i.min, k === "mult" ? Math.round(v * 10) / 10 : Math.round(v))); });
   });
 
-  /* agrupa referências pela prova de origem, na ordem em que cada prova aparece (na ordem aleatória, não agrupa) */
-  const agrupar = refs => { if (QI.srs.ajustes().ordem === "aleatoria") return refs; const M = new Map(); for (const r of refs) (M.get(r[0]) || M.set(r[0], []).get(r[0])).push(r); return [...M.values()].flat(); };
+  /* agrupa referências pela prova de origem, na ordem em que cada prova aparece (só na ordem por atraso) */
+  const agrupar = refs => { if (QI.srs.ajustes().ordem !== "atraso") return refs; const M = new Map(); for (const r of refs) (M.get(r[0]) || M.set(r[0], []).get(r[0])).push(r); return [...M.values()].flat(); };
   function abrirDia(){
     const V = QI.srs.vencidas(listaGeral());
     if (!V.total){ aviso(T("Em dia")); return; }
@@ -1586,8 +1587,12 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       if (nivel === "ass") o.dom = domK.has(pre); else { const d = dom.filter(x => x.k.startsWith(pre + "|")).length; if (d) o.dom = d + "/" + TM.filter(x => x.k.startsWith(pre + "|")).length; } }
     const temSub = desDim === "area" && desCaminho.length === 2 && D.some(x => x.cams.some(c => c[0] === desCaminho[0] && c[1] === desCaminho[1] && c[3]));
     const clica = desDim === "area" && (nivel === "area" || nivel === "sub" || (nivel === "ass" && temSub)), treina = desDim === "area";
-    const trilha = desDim === "area" && desCaminho.length ? `<div class="d-trilha"><button type="button" data-desvolta="0">${T("Áreas")}</button>${desCaminho.map((c, i) =>
-      ` › ${i === desCaminho.length - 1 ? `<span>${esc(c)}</span>` : `<button type="button" data-desvolta="${i + 1}">${esc(c)}</button>`}`).join("")}</div>` : "";
+    const migalhas = desDim === "area" && desCaminho.length ? `<button type="button" data-desvolta="0">${T("Áreas")}</button>${desCaminho.map((c, i) =>
+      ` › ${i === desCaminho.length - 1 ? `<span>${esc(c)}</span>` : `<button type="button" data-desvolta="${i + 1}">${esc(c)}</button>`}`).join("")}` : "";
+
+    /* erradas (ou parciais) no recorte aberto: a mesma conta do mosaico, sem as anuladas */
+    const nErr = D.filter(x => !x.anul && x.st.some(s => s === "errada" || s === "parcial") && (!desCaminho.length || desChaves(x, desCaminho.slice(0, -1)).includes(desCaminho[desCaminho.length - 1]))).length;
+    const trilha = migalhas || nErr ? `<div class="d-trilha">${migalhas}${nErr ? `<button class="treinar com-n" type="button" data-deserr title="${T("Mosaico das erradas")}" aria-label="${T("Mosaico das erradas")}: ${nErr}">${svgI(BI.camadas)}<span>${nErr}</span></button>` : ""}</div>` : "";
 
     /* pontos fracos: assuntos com pelo menos 3 itens feitos, pior acerto primeiro */
     const fracos = pontosFracos(D).slice(0, 6);
@@ -1642,6 +1647,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const dd = t.closest("[data-desdim]"); if (dd){ desDim = dd.dataset.desdim; desCaminho = []; desenharDesempenho(); return; }
     const od = t.closest("[data-desord]"); if (od){ desOrdem = od.dataset.desord; desenharDesempenho(); return; }
     const vt = t.closest("[data-desvolta]"); if (vt){ desCaminho = desCaminho.slice(0, +vt.dataset.desvolta); desenharDesempenho(); return; }
+    if (t.closest("[data-deserr]")){ mosaicoErradas(desCaminho); return; }
     const tr = t.closest("[data-destreinar]"); if (tr){
       const k = tr.dataset.destreinar, D = desCache || dadosDes();
       const refs = D.filter(x => desChaves(x, desCaminho).includes(k)).map(x => x.ref);
@@ -2680,6 +2686,15 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     $("#mosNome").value = r ? r.nome : m ? m.nome : "";
     abreMos(m ? T("Editar mosaico") : T("Novo mosaico"));
     if (!m && !r && L.length) $("#mosNome").focus();
+  }
+  /* mosaico novo já filtrado: o recorte aberto no Desempenho, só as erradas; daí em diante é o editor de sempre */
+  function mosaicoErradas(cam){
+    const {L, U} = universoMos(new Set()), F = novoF();
+    if (cam.length) F.ass = [cam.join("|")];
+    F.sit = ["errada"];
+    mos = {id: null, L, U, F, fora: new Set(), aba: "qs", termo: "", abertos: new Set(cam.slice(0, 1))};
+    $("#mosNome").value = [T("Erradas"), cam[cam.length - 1]].filter(Boolean).join(" · ");
+    abreMos(T("Novo mosaico"));
   }
   /* número de questões (no Explorar, de listas) por opção de uma aba, com os outros filtros valendo */
   function contaMos(d, chave){

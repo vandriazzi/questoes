@@ -477,6 +477,8 @@
     ["Piores", "Weakest", "Más débiles"],
     ["Pontos", "Points", "Puntos"],
     ["Pontos fracos", "Weak spots", "Puntos débiles"],
+    ["Mosaico das erradas", "Mix of incorrect", "Mosaico de incorrectas"],
+    ["Mais fracos", "Weakest", "Más débiles"],
     ["Pontuação por questão", "Score by question", "Puntaje por pregunta"],
     ["Por assunto", "By topic", "Por tema"],
     ["Por banca", "By exam", "Por examen"],
