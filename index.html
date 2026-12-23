@@ -129,13 +129,17 @@ window.qiPaleta = function(){ document.documentElement.setAttribute("data-paleta
    Claro: branco esverdeado com painéis em verde suave (antes bege, que puxava para o laranja); escuro: fundo marinho. Vem depois das cores do motor para valer por cima delas. */
 :root[data-paleta="darcy"]{--hue:#26705b; --hue-d:#74c7ab; --t2:#193d5f; --t3:#653f24; --t4:#a87a3e;
   --bg:#f7faf7; --caixa:#ffffff; --surface:#e8f1eb; --surface-2:#d7e6dc; --ink:#16261f; --muted:#54645b; --line:#c8dace;
-  --accent-soft:#cfe6da; --scrim:rgba(25,38,48,.45)}
+  --accent-soft:#cfe6da; --scrim:rgba(25,38,48,.45);
+  /* controles (abas de escolha, etiquetas, filtros) em verde mais escuro que os painéis; --trk = parte vazia das barras, que tem de aparecer também com a linha destacada */
+  --az:#a3ccb7; --az-ink:#0f3d2f; --az-bg:#f7faf7; --az-line:#b3cabd; --trk:#b3cabd}
 :root[data-paleta="darcy"][data-theme="dark"]{
   --bg:#0c1620; --caixa:#101c27; --surface:#122130; --surface-2:#182a3b; --ink:#e7ece8; --muted:#98a8b2; --line:#22364a;
-  --accent-ink:#0c1620; --accent-soft:#143229; --scrim:rgba(0,0,0,.6)}
+  --accent-ink:#0c1620; --accent-soft:#143229; --scrim:rgba(0,0,0,.6);
+  --az:var(--accent-soft); --az-ink:var(--accent); --az-bg:var(--bg); --az-line:var(--line); --trk:#2b4560}
 @media (prefers-color-scheme: dark){:root[data-paleta="darcy"]:not([data-theme="light"]){
   --bg:#0c1620; --caixa:#101c27; --surface:#122130; --surface-2:#182a3b; --ink:#e7ece8; --muted:#98a8b2; --line:#22364a;
-  --accent-ink:#0c1620; --accent-soft:#143229; --scrim:rgba(0,0,0,.6)}}
+  --accent-ink:#0c1620; --accent-soft:#143229; --scrim:rgba(0,0,0,.6);
+  --az:var(--accent-soft); --az-ink:var(--accent); --az-bg:var(--bg); --az-line:var(--line); --trk:#2b4560}}
 *{box-sizing:border-box} [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 15.5px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
@@ -225,7 +229,7 @@ h1,h2{margin:0;letter-spacing:-.015em;line-height:1.25}
 .card .t{font-weight:650;font-size:15.5px;line-height:1.3}
 .card .m{font-size:13px;color:var(--muted)}
 .card .p{display:grid;gap:5px;margin-top:6px}
-.barra{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.barra{height:6px;border-radius:99px;background:var(--trk);overflow:hidden}
 .barra i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .6s ease-out}
 .etq{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--surface-2);color:var(--muted);margin-left:6px;vertical-align:1px}
 .mais{position:absolute;top:8px;right:6px;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--muted);display:grid;place-items:center}
@@ -265,8 +269,8 @@ dialog input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);
 .aj-l > span{font-size:12.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .seg{display:flex;flex-wrap:wrap;gap:4px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .seg button{flex:1 1 auto;border:0;background:transparent;color:var(--ink);border-radius:9px;min-height:38px;padding:0 10px;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.seg button:hover{background:var(--surface-2)}
-.seg button[aria-checked="true"]{background:var(--bg);color:var(--accent);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg button:hover{background:color-mix(in srgb,var(--az) 55%,transparent)}
+.seg button[aria-checked="true"]{background:var(--az);color:var(--az-ink);font-weight:600}
 .sws{display:inline-flex}
 .sw{width:10px;height:14px;display:block}
 .sw:first-child{border-radius:4px 0 0 4px}.sw:last-child{border-radius:0 4px 4px 0}
@@ -275,9 +279,9 @@ dialog input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);
 .card.geral .logo{background:#193d5f}
 :root[data-theme="dark"] .card.geral .logo{background:#2c5a86}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;min-height:36px;padding:0 13px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
-.chip:hover{border-color:var(--accent)}
-.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.chip{border:1px solid var(--az-line);background:var(--az-bg);color:var(--ink);border-radius:99px;min-height:36px;padding:0 13px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.chip:hover{border-color:var(--az-ink)}
+.chip[aria-pressed="true"]{background:var(--az);border-color:var(--az-ink);color:var(--az-ink);font-weight:600}
 .chip svg{width:16px;height:16px}
 /* navegação (como no Instagram): no notebook, barra lateral à esquerda (só ícones até 1100 px);
    no celular, barra fixa no pé da tela. Itens: Início · Explorar · Criar · Revisão · Perfil */
@@ -367,7 +371,7 @@ body.com-nav .top{flex-wrap:wrap}
 .priv-aviso svg{width:30px;height:30px}
 .pf-barras{display:grid;gap:10px}
 .pf-barra{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:14px}
-.pf-barra .barra{grid-column:1/-1;height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden}
+.pf-barra .barra{grid-column:1/-1;height:8px;border-radius:4px;background:var(--trk);overflow:hidden}
 .pf-barra .barra i{display:block;height:100%;background:var(--accent);border-radius:4px}
 .card-w.exp .card{position:relative}
 .card .etq.idi{position:absolute;top:10px;right:10px;margin:0;letter-spacing:.04em}
@@ -517,9 +521,9 @@ body.com-nav .top{flex-wrap:wrap}
 @media (max-width:900px){ .paineis{grid-template-columns:minmax(0,1fr)} }
 .painel-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .painel-h h2{font-size:16px;flex:1;min-width:120px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:2px;gap:2px;background:var(--bg);flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--az-line);border-radius:10px;padding:2px;gap:2px;background:var(--az-bg);flex-wrap:wrap}
 .seg button{border:0;background:none;border-radius:8px;padding:4px 11px;font-size:13.5px;color:var(--muted);min-height:32px}
-.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--az);color:var(--az-ink);font-weight:600}
 .d-trilha{font-size:13.5px;margin:0 0 8px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .d-trilha button{border:0;background:none;color:var(--accent);padding:2px 0;font:inherit}
 .barras{display:grid;gap:2px}
@@ -527,7 +531,7 @@ body.com-nav .top{flex-wrap:wrap}
 .barra-l.clica{cursor:pointer}
 .barra-l.clica:hover{background:var(--surface-2)}
 .barra-l .nome{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.trk{display:flex;height:12px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.trk{display:flex;height:12px;border-radius:99px;background:var(--trk);overflow:hidden}
 .trk i{height:100%}
 .trk .c{background:var(--ok)} .trk .p{background:var(--mid)} .trk .e{background:var(--bad)}
 .barra-l .num{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
@@ -572,7 +576,7 @@ body.com-nav .top{flex-wrap:wrap}
 .ativ-info{font-size:13px;color:var(--muted);margin-top:8px;min-height:1.4em;font-variant-numeric:tabular-nums}
 /* O que cai (2026-12-23): barra = quantas questões de residência; parte cheia = o que falta dominar */
 #cai{margin-bottom:16px}
-.cai-area{border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:38px;padding:0 8px;font-size:13.5px;max-width:170px}
+.cai-area{border:1px solid var(--az-line);border-radius:10px;background:var(--az-bg);color:var(--ink);min-height:38px;padding:0 8px;font-size:13.5px;max-width:170px}
 .cai-t{width:100%;border-collapse:collapse;font-size:14px}
 .cai-t th,.cai-t td{padding:5px 0;text-align:left;font-weight:400;vertical-align:middle}
 .cai-t thead th{font-size:12px;color:var(--muted);padding:0 0 4px}
@@ -589,7 +593,7 @@ body.com-nav .top{flex-wrap:wrap}
 .cai-bar b.al{background:var(--bad)}
 .cai-bar b.nv{background:none;border:1.5px solid var(--muted)}
 .cai-bar b.nv.al{border:2px solid var(--bad)}
-.cai-bar s{flex:1;background:var(--surface-2);border-radius:0 4px 4px 0}
+.cai-bar s{flex:1;background:var(--trk);border-radius:0 4px 4px 0}
 .cai-mais{width:100%;border:0;border-top:1px solid var(--line);background:none;color:var(--muted);min-height:40px;display:grid;place-items:center}
 .cai-mais svg{width:18px;height:18px} .cai-mais[aria-expanded="true"] svg{transform:rotate(180deg)}
 @media (forced-colors:active){.cai-bar b{border:1.5px solid CanvasText}}
@@ -1661,7 +1665,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
             </div>
             ${trilha}
             <div class="barras">${linhas.length ? linhas.map(o => linhaBarra(o, clica, treina)).join("") : `<p class="des-vazio">${T("Sem dados")}</p>`}</div>
-            <div class="legenda"><span><i style="background:var(--ok)"></i>${T("Certas")}</span><span><i style="background:var(--mid)"></i>${T("Parciais")}</span><span><i style="background:var(--bad)"></i>${T("Erradas")}</span><span><i style="background:var(--surface-2)"></i>${T("Não feitas")}</span></div>
+            <div class="legenda"><span><i style="background:var(--ok)"></i>${T("Certas")}</span><span><i style="background:var(--mid)"></i>${T("Parciais")}</span><span><i style="background:var(--bad)"></i>${T("Erradas")}</span><span><i style="background:var(--trk)"></i>${T("Não feitas")}</span></div>
           </section>
         </div>
         <div>
