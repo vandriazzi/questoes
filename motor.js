@@ -44,6 +44,9 @@
   const esc = t => String(t).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const num = (n,d=1)=> n.toLocaleString(T.locale(),{minimumFractionDigits:d,maximumFractionDigits:2});
   const strip = h => { const d=document.createElement("div"); d.innerHTML=h; return d.textContent.replace(/\s+/g," ").trim(); };
+  /* modelo do caderno desta prova (modo caderno), pela banca; certo ou errado e listas montadas ficam sem */
+  const CADERNO = PROVA.virtual || !PROVA.questoes.length || PROVA.questoes[0].itens[0].tipo !== "objetiva" || PROVA.questoes[0].itens[0].alternativas.length < 4 ? ""
+    : (([[/USP-SP/, "usp-sp"], [/INEP/, "inep"], [/SES-DF/, "iades"], [/\(FGV\)/, "fgv"]].find(x => x[0].test(PROVA.banca || "")) || [])[1] || "");
   const isMobile = () => document.documentElement.getAttribute("data-layout") === "m";
   const body = document.body;
 
@@ -194,13 +197,30 @@
     });
   }
   const ansHead = h => `<div class="ans-h"><h4>${h}</h4><button class="btn ghost ans-t" data-act="ocultar" type="button" aria-expanded="false" title="${T("Mostrar ou ocultar o gabarito (G)")}"><span data-tl>${T("Mostrar")}</span><span class="car" aria-hidden="true">▴</span></button></div>`;
+  /* estatística da prova oficial: só em questão de um item objetivo */
+  const ESTL = "ABCDE", estatDe = q => q.estat && q.estat.n > 0 && q.itens.length === 1 && q.itens[0].tipo === "objetiva" ? q.estat : null;
+  const pctEst = (q, id) => { const e = estatDe(q), i = ESTL.indexOf(id); return e ? Math.round(100 * (e.c[i] || 0) / e.n) : 0; };
+  const IC_EST = '<path d="M4 20h16"/><path d="M7 16v-5M12 16V5M17 16V9"/>';
+  function abrirEstat(id){
+    const q = qById.get(id), e = q && estatDe(q); if (!e) return;
+    const it = q.itens[0], s = st(it.id), el = document.getElementById(it.id), v = e.c[it.alternativas.length] || 0;
+    const d = document.createElement("dialog"); d.className = "est-dlg"; d.setAttribute("aria-labelledby", "estT");
+    d.innerHTML = `<h2 id="estT">${T("Questão {n}", {n: numDe(q)})}</h2>
+      <h3>${T("Prova oficial")}<span>${T("{n} pessoas", {n: e.n.toLocaleString(T.locale ? T.locale() : "pt-BR")})}</span></h3>
+      <ul>${[...el.querySelectorAll(".alt")].map(l => { const a = l.dataset.alt, p = 100 * (e.c[ESTL.indexOf(a)] || 0) / e.n;
+        return `<li class="${a === it.correta && q.anulada !== "anulada" ? "ok" : a === s.escolha ? "ruim" : ""}"><b>${l.querySelector(".L").textContent}</b><span class="tr"><i style="width:${p.toFixed(1)}%"></i></span><span class="p">${p.toFixed(p < 10 ? 1 : 0).replace(".", ",")}%</span></li>`; }).join("")}</ul>
+      ${v ? `<p>${T("Em branco")}: ${(100 * v / e.n).toFixed(1).replace(".", ",")}%</p>` : ""}
+      <p>${esc(e.f)}</p><div class="row"><button class="btn" type="button">${T("Fechar")}</button></div>`;
+    d.addEventListener("click", ev => { if (ev.target === d || ev.target.closest(".btn")) d.close(); });
+    d.addEventListener("close", () => d.remove()); body.appendChild(d); d.showModal();
+  }
   function itemHTML(it){
     const label = it._q.itens.length > 1 || it.rotulo !== String(it._q.numero) ? it.rotulo : T("Resposta");
     let b = it.ideia ? `<details class="ideia cad-only"><summary>${T("Conceito cobrado")}</summary><p>${it.ideia}</p></details>` : "";
     b += `<div class="ask">${it.enunciado}</div>`;
     if (it.tipo === "objetiva"){
       b += `<ul class="alts" role="radiogroup">` + it.alternativas.map(a =>
-        `<li><button class="risca" type="button" data-risca="${a.id}" aria-pressed="false" title="${T("Eliminar alternativa {x}", {x: a.id})}" aria-label="${T("Eliminar alternativa {x}", {x: a.id})}">✕</button><label class="alt" data-alt="${a.id}"><input type="radio" name="r-${it.id}" value="${a.id}" id="r-${it.id}-${a.id}"><span><span class="L">${a.id}</span>${a.texto}</span><span class="cm" hidden>${a.comentario||""}</span></label></li>`).join("") + `</ul>
+        `<li><button class="risca" type="button" data-risca="${a.id}" aria-pressed="false" title="${T("Eliminar alternativa {x}", {x: a.id})}" aria-label="${T("Eliminar alternativa {x}", {x: a.id})}">✕</button><label class="alt" data-alt="${a.id}"><input type="radio" name="r-${it.id}" value="${a.id}" id="r-${it.id}-${a.id}"><span>${estatDe(it._q) ? `<span class="pct" title="${T("Prova oficial")}">${pctEst(it._q, a.id)}%</span>` : ""}<span class="L">${a.id}</span>${a.texto}</span><span class="cm" hidden>${a.comentario||""}</span></label></li>`).join("") + `</ul>
         <div class="row"><button class="btn primary" data-act="confirmar" type="button" disabled>${T("Confirmar resposta")}</button><button class="btn ghost" data-act="refazer" type="button" hidden>${T("Refazer")}</button></div>
         <div class="ans" hidden>${ansHead(T("Gabarito"))}<div class="ans-b">${it.resposta||""}${videoHTML(it)}</div></div>`;
     } else {
@@ -239,7 +259,7 @@
   }
   function questaoHTML(q, o){
     return `<section class="q" id="${q.id}" data-q="${q.id}" style="--o:${o}">
-      <div class="q-head"><h3>${T("Questão {n}", {n: `<span data-qn>${q.numero}</span>`})}</h3><span class="pts">${T("{n} pontos", {n: num(q.pontos,1)})}</span><span class="chip">${q.tema}</span><span class="qbts"><button class="qflag" type="button" data-flag="${q.id}" aria-pressed="false" title="${T("Marcar para revisar (M)")}">${svgI(BI_FLAG)}<span class="ql">${T("Marcar")}</span></button>${window.QI_ADIAR ? `<button class="qflag qerro" type="button" data-adiar="${q.id}" aria-pressed="${window.QI_ADIAR.tem(q.id)}" title="${T("Adiar")}" aria-label="${T("Adiar")}">${svgI('<circle cx="11" cy="13" r="7.5" fill="none"/><path d="M11 9v4l2.5 2" fill="none"/><path d="M17 4.5h4M19 2.5v4" fill="none"/>')}</button>` : ""}${window.QI_NOTA ? `<button class="qflag qerro" type="button" data-nota="${q.id}" aria-pressed="${window.QI_NOTA.tem(q.id)}" title="${T("Anotação")} (N)" aria-label="${T("Anotação")}">${svgI('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>')}</button>` : ""}${window.QI_ERRO && window.QI_ERRO.tem(q.id) ? `<button class="qflag qerro" type="button" data-erro="${q.id}" title="${T("Avisar erro")}" aria-label="${T("Avisar erro")}">${svgI('<path d="M12 4 2.8 19.5h18.4z" fill="none"/><path d="M12 10v4.2M12 16.9v.1"/>')}</button>` : ""}</span></div>
+      <div class="q-head"><h3>${T("Questão {n}", {n: `<span data-qn>${q.numero}</span>`})}</h3><span class="pts">${T("{n} pontos", {n: num(q.pontos,1)})}</span><span class="chip">${q.tema}</span><span class="qbts"><button class="qflag" type="button" data-flag="${q.id}" aria-pressed="false" title="${T("Marcar para revisar (M)")}">${svgI(BI_FLAG)}<span class="ql">${T("Marcar")}</span></button>${window.QI_ADIAR ? `<button class="qflag qerro" type="button" data-adiar="${q.id}" aria-pressed="${window.QI_ADIAR.tem(q.id)}" title="${T("Adiar")}" aria-label="${T("Adiar")}">${svgI('<circle cx="11" cy="13" r="7.5" fill="none"/><path d="M11 9v4l2.5 2" fill="none"/><path d="M17 4.5h4M19 2.5v4" fill="none"/>')}</button>` : ""}${window.QI_NOTA ? `<button class="qflag qerro" type="button" data-nota="${q.id}" aria-pressed="${window.QI_NOTA.tem(q.id)}" title="${T("Anotação")} (N)" aria-label="${T("Anotação")}">${svgI('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>')}</button>` : ""}${estatDe(q) ? `<button class="qflag qerro qest" type="button" data-est="${q.id}" title="${T("Estatística")}" aria-label="${T("Estatística")}">${svgI(IC_EST)}</button>` : ""}${window.QI_ERRO && window.QI_ERRO.tem(q.id) ? `<button class="qflag qerro" type="button" data-erro="${q.id}" title="${T("Avisar erro")}" aria-label="${T("Avisar erro")}">${svgI('<path d="M12 4 2.8 19.5h18.4z" fill="none"/><path d="M12 10v4.2M12 16.9v.1"/>')}</button>` : ""}</span></div>
       <div class="stem">${q.enunciado}</div>
       ${q.figura ? `<figure><figcaption>${q.figura.legenda}</figcaption><div class="figbox">${q.figura.svg || `<img src="${q.figura.img}" alt="${esc(q.figura.alt||q.figura.legenda)}">`}</div>${q.figura.nota?`<div class="note">${q.figura.nota}</div>`:""}</figure>` : ""}
       ${q.itens.map(itemHTML).join("")}
@@ -273,6 +293,7 @@
     temaAuto: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
     escuro:   '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
     claro:    '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    cdFolha:  '<path d="M12 5.5C10 4 7 3.7 3.5 4v14.5c3.5-.3 6.5 0 8.5 1.5 2-1.5 5-1.8 8.5-1.5V4C17 3.7 14 4 12 5.5zM12 5.5V20"/>',
     original: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
     tema:     '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>',
     aleatoria:'<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
@@ -596,6 +617,7 @@
     padraoBtn.hidden = !Object.keys(window.qiPrefsDaProva()).length && !ord;
   }
   function aplicaAjustes(){
+    if (window.QI_CADERNO) window.QI_CADERNO.pref();
     window.qiTema(); window.qiPaleta(); pintaPal();
     relogio = window.qiPrefLer("relogio") !== "0"; crPinta();
     let m = ORD_PADRAO;
@@ -981,7 +1003,7 @@
   const navsAqui = () => NAVS_TODAS.filter(o => o[0] !== "dedo" || isMobile());
   let DEDO = false;
   const navKey = () => "nav:" + (isMobile() ? "m" : "d");
-  const navPref = () => { const v = window.qiPrefLer(navKey()); return navsAqui().some(o=>o[0]===v) ? v : (isMobile() ? "dedo" : "rolagem"); };
+  const navPref = () => { if (body.classList.contains("cd-folhas")) return "rolagem"; const v = window.qiPrefLer(navKey()); return navsAqui().some(o=>o[0]===v) ? v : (isMobile() ? "dedo" : "rolagem"); };
   let UM = false, pg = null;
   const pgDe = {q:null, cad:null};
   const navBtn = $("#navBtn"), pager = $("#pager");
@@ -989,7 +1011,9 @@
   /* rola só na vertical até o elemento (respeitando o scroll-margin-top). scrollIntoView também rolava para o lado
      quando a questão nova ainda entrava deslocada pela animação, e a tela aparecia torta por um instante */
   function rolaY(el){
+    /* 1ª questão ainda sem resposta: começa pela capa (modo caderno) */
     const m = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+    const cp = el.previousElementSibling; if (cp && cp.matches(".cd-capa") && el.querySelector('.item[data-st=""]')) el = cp;
     window.scrollTo({top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - m), left: 0, behavior: "instant"});
   }
   function paginas(){
@@ -1001,7 +1025,7 @@
     if (!P.includes(id)) id = P.includes(pg) ? pg : P[0];
     const de = P.indexOf(pg), muda = id !== pg && pronto;
     pg = id || null; pgDe[view] = pg;
-    $$("main > section.q.pg").forEach(x=>x.classList.remove("pg"));
+    $$("main section.q.pg").forEach(x=>x.classList.remove("pg"));
     if (pg && pg !== "res") document.getElementById(pg).classList.add("pg");
     body.classList.toggle("pg-res", pg === "res");
     pintaPager();
@@ -1027,7 +1051,7 @@
     const q = pg && pg !== "res" ? qById.get(pg) : null;
     /* destaca "Próxima" quando a questão atual já foi toda respondida */
     $("#pgProx").classList.toggle("pronto", !!q && q.itens.every(it=>{ const x = st(it.id); return it.tipo === "objetiva" ? x.confirmado : x.revelado; }));
-    $("#pgN").innerHTML = !P.length ? "" : pg === "res" ? `<b>${view === "cad" ? T("Resultado da revisão") : T("Resultado")}</b>`
+    $("#pgN").innerHTML = !P.length || !pg ? "" : pg === "res" ? `<b>${view === "cad" ? T("Resultado da revisão") : T("Resultado")}</b>`
       : `<b>${T("Questão {n}", {n: numDe(q)})}</b> · ${(view === "cad" ? T("{n} de {t} na revisão", {n: qs.indexOf(pg)+1, t: qs.length}) : T("{n} de {t}", {n: qs.indexOf(pg)+1, t: qs.length}))}`;
     $("#pgN").disabled = !isMobile();
     $("#pgN").title = isMobile() ? T("Abrir o mapa das questões") : "";
@@ -1257,6 +1281,8 @@
       <div class="stat"><span class="v">${frv(ptsGanhos,totPts)}</span><span class="k">${T("pontos no total · {p}", {p: pct(ptsGanhos,totPts)})}</span></div>
       <div class="stat"><span class="v">${pct(ptsGanhos,ptsAval)}</span><span class="k">${T("aproveitamento nos avaliados ({f})", {f: fr(ptsGanhos,ptsAval)})}</span></div>
       ${PROVA.notaMax ? `<div class="stat"><span class="v">${frv(ptsGanhos*escala,PROVA.notaMax)}</span><span class="k">${T("nota na escala da prova · {p}", {p: pct(ptsGanhos,totPts)})}</span></div>` : ""}
+      ${(() => { const L = PROVA.questoes.filter(q => estatDe(q) && !q.anulada && ["certa", "errada", "parcial"].includes(st(q.itens[0].id).status));
+        return L.length ? `<div class="stat"><span class="v">${Math.round(L.reduce((a, q) => a + 100 * (q.estat.c[ESTL.indexOf(q.itens[0].correta)] || 0) / q.estat.n, 0) / L.length)}%</span><span class="k">${T("prova oficial, nas mesmas questões")}</span></div>` : ""; })()}
       <div class="stat ok"><span class="v">${c.certa}</span><span class="k">${T("certas")}</span></div>
       <div class="stat mid"><span class="v">${c.parcial}</span><span class="k">${T("parciais")}</span></div>
       <div class="stat bad"><span class="v">${c.errada}</span><span class="k">${T("erradas")}</span></div>
@@ -1411,6 +1437,8 @@
     if (ad){ const on = window.QI_ADIAR.mudar(ad.dataset.adiar); ad.setAttribute("aria-pressed", String(on)); toast(on ? T("Volta amanhã") : T("De volta para hoje")); if (on && UM) vaiQuestao(1); return; }
     const nt = e.target.closest("[data-nota]");
     if (nt){ window.QI_NOTA.abrir(nt.dataset.nota); return; }
+    const es = e.target.closest("[data-est]");
+    if (es){ abrirEstat(es.dataset.est); return; }
     const er = e.target.closest("[data-erro]");
     if (er){ window.QI_ERRO.abrir(er.dataset.erro); return; }
     const fl = e.target.closest("[data-flag]");
@@ -1571,7 +1599,7 @@
     {t:T("Botões da Revisão"), x:`<p>${T("<b>Incluir parciais</b>: põe na lista também os itens que ficaram parciais.")}</p><p>${T("<b>Atualizar lista</b>: tira as que você já recuperou e as que desmarcou. Sem ele, a lista fica como está, mesmo se você recarregar a página ou abrir em outro aparelho.")}</p><p>${T("<b>Refazer todos</b>: apaga o que você refez na Revisão, para começar a revisão de novo. Pede confirmação; a aba Questões não muda.")}</p><p>${T("<b>Copiar como texto</b>: copia a lista (tema, ideia e enunciado de cada item) para colar nas suas anotações.")}</p>`},
     {sel:"#score", pulaSeOculto:true, t:T("Progresso e acertos"), x:`<p>${T("A barra mostra quantos itens você já avaliou e, ao lado, a pontuação e a porcentagem de acerto. O resultado completo fica no fim da página.")}</p>`},
     {sel:"#prefs", selM:"#prefBtn", t:T("Ajustes"), xM:`<p>${T("{ajustes} abre os ajustes:", {ajustes: ii("ajustes")})}</p>`, x:"",
-      fim:`<p>${ii("aleatoria")} ${TEM_ORIGINAL ? T("<b>Ordem</b>: por tema, aleatória (como simulado) ou a da prova.") : T("<b>Ordem</b>: por tema, aleatória (como simulado).")}<br>${ii("auto")} ${T("<b>Tela</b>: celular ou computador.")}<br>${ii("uma")} ${T("<b>Navegação</b>: uma questão por vez, com os botões Anterior e Próxima; <b>deslizar</b>, uma por vez passando com o dedo para o lado (no celular, sem os botões); ou todas em rolagem.")}<br>${ii("temaAuto")} ${T("<b>Tema</b>: claro ou escuro.")}<br>${ii("paleta")} ${T("<b>Paleta</b> de cores.")}<br>${ii("crono")} ${T("<b>Cronômetro</b>: o tempo de cada questão vai para o resultado.")}<br>${ii("olho")} ${T("<b>Relógio</b>: mostra ou esconde o tempo na barra.")}</p><p>${T("Ficam na barra, que acompanha a rolagem, e as escolhas ficam salvas neste navegador.")}</p>`},
+      fim:`<p>${CADERNO ? ii("cdFolha") + " " + T("<b>Caderno</b>: a prova com a cara da original.") + "<br>" : ""}${ii("aleatoria")} ${TEM_ORIGINAL ? T("<b>Ordem</b>: por tema, aleatória (como simulado) ou a da prova.") : T("<b>Ordem</b>: por tema, aleatória (como simulado).")}<br>${ii("auto")} ${T("<b>Tela</b>: celular ou computador.")}<br>${ii("uma")} ${T("<b>Navegação</b>: uma questão por vez, com os botões Anterior e Próxima; <b>deslizar</b>, uma por vez passando com o dedo para o lado (no celular, sem os botões); ou todas em rolagem.")}<br>${ii("temaAuto")} ${T("<b>Tema</b>: claro ou escuro.")}<br>${ii("paleta")} ${T("<b>Paleta</b> de cores.")}<br>${ii("crono")} ${T("<b>Cronômetro</b>: o tempo de cada questão vai para o resultado.")}<br>${ii("olho")} ${T("<b>Relógio</b>: mostra ou esconde o tempo na barra.")}</p><p>${T("Ficam na barra, que acompanha a rolagem, e as escolhas ficam salvas neste navegador.")}</p>`},
     {soD:true, t:T("Atalhos de teclado"), x:`<div class="atalhos"><span><span class="kbd">A</span>–<span class="kbd">E</span></span><span>${T("marca a alternativa da questão na tela")}</span><span><span class="kbd">Shift</span> + ${T("letra")}</span><span>${T("risca (elimina) a alternativa")}</span><span><span class="kbd">Enter</span></span><span>${T("confirma a resposta")}</span><span><span class="kbd">M</span></span><span>${T("marca a questão para revisar")}</span><span><span class="kbd">G</span></span><span>${T("mostra ou oculta o gabarito")}</span><span><span class="kbd">←</span> <span class="kbd">→</span></span><span>${T("questão anterior / próxima")}</span><span><span class="kbd">T</span></span><span>${T("inicia ou pausa o cronômetro")}</span></div>`},
     {t:T("Resultado"), x:`<p>${T("No fim da aba Questões. Os botões que apagam pedem confirmação antes:")}</p><p>${T("<b>Nova tentativa</b>: guarda esta tentativa no histórico (com o resultado por tema e por questão) e recomeça a prova do zero. A revisão e as marcações também recomeçam.")}</p><p>${T("<b>Apagar histórico</b>: apaga as tentativas guardadas. A tentativa atual continua.")}</p><p>${T("<b>Apagar todas as respostas</b>: apaga a tentativa atual, a revisão e as marcações, sem guardar no histórico. Não dá para desfazer.")}</p>`},
     {t:T("Pronto"), x:`<p>${T("Seu progresso fica salvo neste navegador.")}</p><p>${T("O {ajuda} reabre este tutorial quando quiser.", {ajuda: ii("ajuda")})}</p>`}
@@ -1717,5 +1745,93 @@
   aplicaNav();
   if (view==="cad") window.scrollTo({top:topOfContent(), behavior:"instant"});
   /* aberta pela busca: vai direto à questão */
+  /* ---------- modo caderno (v5.28): a prova com a cara do caderno da banca ----------
+     Só em prova de uma banca com modelo e com alternativas (certo ou errado repete o caso em cada item, e a folha não imitaria nada).
+     Botão nos ajustes, desligado de início; a escolha fica nesta prova. Tela larga: folhas A4 com duas colunas, paginadas pelo que
+     está no papel; gabarito e comentários abrem na coluna e esticam a folha. Tela estreita: uma coluna, letra maior.
+     Cada banca é um bloco de variáveis --cd-* no CSS (.est-<modelo>). */
+  if (CADERNO){
+    const NUM = {"usp-sp": n => String(n).padStart(2, "0"), inep: n => "QUESTÃO " + n, iades: n => "Questão " + n, fgv: n => n}[CADERNO];
+    let ligado = window.qiPrefLer("caderno") === "1", obs = null, pend = 0;
+    const cdBtn = document.createElement("button");
+    cdBtn.type = "button"; cdBtn.className = "tgl"; cdBtn.id = "cdBtn"; cdBtn.innerHTML = svg(IC.cdFolha);
+    $("#prefs").insertBefore(cdBtn, $("#telaBtn"));
+    const secoes = () => [...mainEl.querySelectorAll("section.q")];
+    const pinta = () => { cdBtn.setAttribute("aria-pressed", String(ligado)); cdBtn.dataset.tip = ligado ? T("Caderno: ligado") : T("Caderno: desligado"); cdBtn.setAttribute("aria-label", cdBtn.dataset.tip); };
+    /* figura no meio do enunciado, como no caderno: antes do último parágrafo quando o anterior termina em ":" */
+    function figuras(dentro){
+      for (const s of secoes()){
+        const st = s.querySelector(".stem");
+        if (dentro){ const f = s.querySelector(":scope > figure"), ps = st.querySelectorAll(":scope > p");
+          if (f && ps.length >= 2 && /:\s*$/.test(ps[ps.length - 2].textContent)){ f.dataset.cdMov = "1"; st.insertBefore(f, ps[ps.length - 1]); } }
+        else { const g = st.querySelector(":scope > figure[data-cd-mov]"); if (g){ delete g.dataset.cdMov; st.after(g); } }
+      }
+    }
+    const largo = () => !isMobile() && mainEl.clientWidth >= 640;
+    function desfazer(){
+      mainEl.querySelectorAll(".cd-capa").forEach(x => x.remove());
+      const qs = secoes(), fs = mainEl.querySelectorAll(".folha");
+      if (fs.length){ qs.forEach(s => mainEl.appendChild(s)); fs.forEach(f => f.remove()); }
+      mainEl.classList.remove("cd-zoom"); mainEl.style.removeProperty("--cd-z");
+    }
+    function paginar(){
+      if (obs) obs.disconnect();
+      const qs = secoes(), era = body.classList.contains("cd-folhas"), folhas = largo();
+      desfazer();
+      body.classList.toggle("cd-folhas", folhas); body.classList.toggle("cd-estreito", !folhas);
+      if (era !== folhas) aplicaNav();   /* na folha A4 a navegação é sempre a rolagem */
+      qs.forEach(s => s.querySelector(".q-head h3").dataset.n2 = NUM(s.querySelector("[data-qn]").textContent.trim()));
+      if (PROVA.capa && view === "q" && ordem === "original"){
+        const cp = document.createElement("div"); cp.className = "cd-capa" + (folhas ? " folha" : "");
+        cp.innerHTML = '<img width="1200" height="1698" alt="">'; cp.firstChild.src = PROVA.capa; cp.firstChild.alt = T("Capa da prova");
+        if (folhas || !qs[0]) mainEl.prepend(cp); else qs[0].before(cp);
+      }
+      if (folhas){
+        body.classList.add("cd-medindo");
+        let pg = 0, folha, cols, c, alt;
+        const nova = () => {
+          folha = document.createElement("div"); folha.className = "folha";
+          folha.innerHTML = `<div class="folha-cab"></div><div class="folha-cols"><div class="folha-col"></div><div class="folha-col"></div></div><div class="folha-rod">${++pg}</div>`;
+          folha.firstChild.textContent = PROVA.titulo; mainEl.appendChild(folha);
+          cols = folha.querySelectorAll(".folha-col"); c = 0; alt = folha.querySelector(".folha-cols").clientHeight - 12;
+        };
+        nova();
+        for (const s of qs){
+          cols[c].appendChild(s);
+          if (getComputedStyle(s).display === "none") continue;   /* fora da aba Revisão */
+          if (cols[c].offsetHeight > alt && [...cols[c].children].some(x => x !== s && x.offsetHeight)){ if (c === 0) c = 1; else nova(); cols[c].appendChild(s); }
+        }
+        body.classList.remove("cd-medindo");
+        mainEl.style.setProperty("--cd-z", Math.min(1.2, mainEl.clientWidth / 794).toFixed(3)); mainEl.classList.add("cd-zoom");
+      }
+      obs = new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.matches && n.matches("section.q")))) agenda(); });   /* trocou a ordem */
+      obs.observe(mainEl, {childList: true});
+    }
+    const agenda = () => { cancelAnimationFrame(pend); pend = requestAnimationFrame(() => { if (ligado) paginar(); }); };
+    function aplicaCaderno(){
+      body.classList.toggle("caderno", ligado); body.classList.toggle("est-" + CADERNO, ligado); pinta();
+      if (ligado){ figuras(true); paginar(); return; }
+      if (obs) obs.disconnect();
+      const era = body.classList.contains("cd-folhas");
+      desfazer(); figuras(false); body.classList.remove("cd-folhas", "cd-estreito"); if (era) aplicaNav();
+    }
+    cdBtn.addEventListener("click", () => {
+      const q = UM && pg && pg !== "res" ? document.getElementById(pg) : secoes().find(s => s.offsetHeight && s.getBoundingClientRect().bottom > 160);
+      ligado = !ligado; window.qiPrefGravar("caderno", ligado ? "1" : "0"); pintaPadrao();
+      aplicaCaderno(); showTip(cdBtn, 1500);
+      if (q) requestAnimationFrame(() => rolaY(q));
+    });
+    let rz, larg = innerWidth, marca = "";
+    addEventListener("resize", () => { if (innerWidth === larg) return; larg = innerWidth; clearTimeout(rz); rz = setTimeout(agenda, 200); });
+    /* trocou celular × computador ou Questões × Revisão, ou refez a lista da Revisão: repagina */
+    const olha = new MutationObserver(() => { const m = isMobile() + "" + body.classList.contains("v-cad"); if (m !== marca){ marca = m; agenda(); } });
+    olha.observe(document.documentElement, {attributes: true, attributeFilter: ["data-layout"]}); olha.observe(body, {attributes: true, attributeFilter: ["class"]});
+    $("#cadHead").addEventListener("click", () => setTimeout(agenda, 60));
+    window.QI_CADERNO = {pref(){ const v = window.qiPrefLer("caderno") === "1"; if (v !== ligado){ ligado = v; aplicaCaderno(); } }};
+    marca = isMobile() + "" + body.classList.contains("v-cad");
+    aplicaCaderno();
+    /* imagens e fontes chegam depois e mudam a altura: repagina uma vez (as capas de vídeo ficam fora: só carregam ao aparecer) */
+    if (document.fonts) Promise.all([document.fonts.ready, ...[...mainEl.querySelectorAll("figure img, .alt img, .stem img")].filter(i => i.loading !== "lazy").map(i => i.complete || new Promise(ok => i.onload = i.onerror = ok))]).then(() => setTimeout(agenda, 0));
+  }
   if (window.QI_IR && qById.has(window.QI_IR)){ const alvo = window.QI_IR; if (view === "cad") setView("q", {restore:false}); setTimeout(()=>go(alvo), 0); }
 })();

@@ -170,7 +170,13 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    v5.26: no site, cada questão tem também "Anotação" (lápis; preenchido quando há texto; atalho N), pelo mesmo caminho:
    window.QI_NOTA = {tem(id), abrir(id)}.
    v5.27: na Revisão do dia, "Adiar" (relógio): a questão volta amanhã e a tela passa para a próxima; tocar de novo desfaz.
-   window.QI_ADIAR = {tem(id), mudar(id)}. */
+   window.QI_ADIAR = {tem(id), mudar(id)}.
+   v5.28: modo caderno (botão nos ajustes): folhas A4 em duas colunas com o estilo da banca (USP-SP, INEP, IADES, FGV).
+   v5.28: estatística da prova oficial: q.estat = {f: fonte, n: pessoas, c: [A, B, C, D, em branco]} (posta pelo montar.js e pelo
+   publicar.js a partir de ferramentas/estatisticas/<id>.json). Depois de confirmar, cada alternativa mostra o percentual que a marcou,
+   e o ícone de barras abre os números da questão. É sempre "Prova oficial", para não confundir com respostas de quem usa o app.
+   v5.28: capa: PROVA.capa (imagem posta na montagem a partir de ferramentas/capas/<id>.webp, feita por ferramentas/capas.py): no modo
+   caderno, antes da 1ª questão, só na aba Questões e na ordem da prova. */
 /* Paleta: --hue = destaque no tema claro, --hue-d = no escuro. Fundos e linhas recebem um toque da cor. */
 /* Paletas: 4 cores cada (uma linha de cartela). --hue = cor principal (botões, destaques) no claro;
    --hue-d = a principal no escuro; --t2..--t4 = cores de apoio: alternam nos ícones dos temas e tingem os painéis.
@@ -745,6 +751,210 @@ html[data-layout="m"] .bar{position:sticky}
 html[data-layout="m"] .cr-show{order:5}
 html[data-layout="m"] .score{order:6}
 
+/* ===== modo caderno (v5.28): a prova com a cara do caderno da banca =====
+   body.caderno = folha; .est-<modelo> = a banca, só variáveis --cd-* e pequenos ajustes. O que é do caderno usa a fonte da banca;
+   o que o app acrescenta (gabarito, comentários, botões) fica na fonte do app, em tinta azul, como anotação. */
+body.est-usp-sp{
+  --cd-fonte:Arial,"Helvetica Neue","Liberation Sans",sans-serif;        /* original: Arial Light 9 pt */
+  --cd-peso:400;
+  --cd-tam:12px; --cd-entre:1.2;                                         /* 9 pt; entrelinha 10,8 pt */
+  --cd-num-fonte:"Baloo 2","Arial Rounded MT Bold","Segoe UI",sans-serif; /* original: Baloo 2 ExtraBold 14 pt (livre, OFL) */
+  --cd-num-tam:18.5px; --cd-num-peso:800;
+  --cd-cab-fonte:"Baloo 2","Arial Rounded MT Bold","Segoe UI",sans-serif; --cd-cab-tam:10.5px; --cd-cab-peso:600;
+  --cd-l-antes:"("; --cd-l-depois:")";                                   /* (A) */
+  --cd-justif:justify;
+  --cd-sep:radial-gradient(circle,#151d33 3.4px,transparent 4px) 0 50%/10px 10px no-repeat,
+    radial-gradient(circle,#253f86 3.4px,transparent 4px) 25% 50%/10px 10px no-repeat,
+    radial-gradient(circle,#347fbb 3.4px,transparent 4px) 50% 50%/10px 10px no-repeat,
+    radial-gradient(circle,#4aa7d1 3.4px,transparent 4px) 75% 50%/10px 10px no-repeat,
+    radial-gradient(circle,#68c3d8 3.4px,transparent 4px) 100% 50%/10px 10px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 10' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g'%3E%3Cstop offset='0' stop-color='%23151d33'/%3E%3Cstop offset='.25' stop-color='%23253f86'/%3E%3Cstop offset='.5' stop-color='%23347fbb'/%3E%3Cstop offset='.75' stop-color='%234aa7d1'/%3E%3Cstop offset='1' stop-color='%2368c3d8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='4' y='4.3' width='392' height='1.4' fill='url(%23g)'/%3E%3C/svg%3E") center/100% 100% no-repeat;                     /* fio degradê com 5 pontos */
+}
+
+/* mesa e folha */
+body.caderno{--cd-tinta:#1d3c8f;--cd-papel:#fff;--cd-mesa:#e3e3e0;background:var(--cd-mesa)}
+:root[data-theme="dark"] body.caderno{--cd-mesa:#202124}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body.caderno{--cd-mesa:#202124}}
+body.caderno main#prova{gap:0;--ink:#111;--muted:#6b7280;--bg:#fff;--caixa:#fff;--surface:#f3f6fc;--surface-2:#e3e9f5;--line:#d4d9e4;--accent:#1d3c8f;--ok:#1f7a45;--bad:#b3261e;--mid:#9a6700}
+body.cd-folhas #navBtn{display:none}
+body.caderno main .grp-h{display:none!important}
+.folha{width:794px;min-height:1123px;box-sizing:border-box;margin:0 auto 22px;padding:0 45px;background:var(--cd-papel);color:#111;
+  box-shadow:0 1px 3px rgba(0,0,0,.25);display:flex;flex-direction:column;position:relative}
+.folha-cab{height:55px;box-sizing:border-box;margin:0 -45px;padding:20px 45px 0;border-bottom:1px solid #000;text-align:center;
+  font:var(--cd-cab-peso) var(--cd-cab-tam)/1.2 var(--cd-cab-fonte);color:#000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.folha-cols{flex:1;display:grid;grid-template-columns:1fr 1fr;column-gap:39px;padding-top:12px;position:relative;align-items:start}
+.folha-cols::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px solid #000}  /* fio entre colunas */
+.folha-col{min-width:0;display:grid}
+.folha-rod{height:42px;margin:14px -45px 0;border-top:1px solid #000;font:400 10px/42px var(--cd-fonte);color:#555;text-align:center}
+main.cd-zoom .folha{zoom:var(--cd-z,1)}
+/* capa: foto do PDF original (PROVA.capa), antes da 1ª questão */
+body.v-cad .folha:not(:has(section.q.in-cad)){display:none}
+.cd-capa img{display:block;width:100%;height:auto}
+.folha.cd-capa{padding:0;min-height:0}
+body.cd-estreito .cd-capa{margin:-14px -18px 18px;border-bottom:1px solid #d5d5d5}
+body.um main > .cd-capa:not(:has(+ section.q.pg)){display:none}   /* uma por vez: só com a 1ª questão */
+
+/* celular: folha única, uma coluna, letra maior (a página A4 encolhida fica ilegível) */
+body.caderno.cd-estreito main#prova:not(:empty){background:var(--cd-papel);color:#111;padding:14px 18px 22px;margin-inline:-6px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+body.caderno.cd-estreito{--cd-tam:15px;--cd-num-tam:21px;--cd-justif:left}
+
+/* questão: número, enunciado, alternativas, fio pontilhado */
+body.caderno .q{display:block;font:var(--cd-peso) var(--cd-tam)/var(--cd-entre) var(--cd-fonte);color:#111;padding:2px 0 0}
+body.caderno .q + .q, body.caderno .folha-col > .q:not(:first-child){border-top:0}
+body.caderno .q:not(:last-child)::after{content:"";display:block;height:10px;margin:16px 0 4px;
+  background:var(--cd-sep)}
+body.caderno .q-head{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+body.caderno .q-head h3{font-size:0;line-height:1;margin:0}
+body.caderno .q-head h3::before{content:var(--cd-num-pref,"") attr(data-n2);font:var(--cd-num-peso) var(--cd-num-tam)/1 var(--cd-num-fonte);color:#000;letter-spacing:.01em}
+body.caderno .q-head .pts, body.caderno .q-head .chip{display:none}
+body.caderno .qbts{gap:2px}
+body.caderno .qflag, body.caderno .qflag.qerro{border:0;background:transparent;padding:2px;color:#c9c9c9;min-height:0;box-shadow:none}
+body.caderno .qflag .ql{display:none}
+body.caderno .qflag svg{width:14px;height:14px}
+body.caderno .qflag:hover{color:#888}
+body.caderno .qflag[aria-pressed="true"]{color:var(--cd-tinta)}
+body.caderno .stem{max-width:none;font:inherit;text-align:var(--cd-justif);hyphens:manual}
+body.caderno .stem p, body.caderno .ask p{margin:0 0 var(--cd-entre-p,1.2em)}
+body.caderno .stem p:last-child, body.caderno .ask p:last-child{margin-bottom:1.2em}
+body.caderno .stem .tbl, body.caderno .stem table{min-width:0;font-size:inherit}
+body.caderno .stem th, body.caderno .stem td{padding:1px 6px 1px 0;border:0;background:none}
+
+/* figura do caderno: sem moldura, legenda nem nota (são do app) */
+body.caderno .q figure{border:0;padding:0;margin:0 0 1.2em;background:none;max-width:none;display:block}
+body.caderno .q figure figcaption, body.caderno .q figure .note{display:none}
+body.caderno .q .figbox img{border-radius:0;max-width:90%;max-height:420px;width:auto;margin:0 auto}
+body.caderno .q .figbox svg{min-width:0}
+
+/* item: sem caixa, sem cabeçalho (rótulo, pontos, dificuldade, situação) */
+body.caderno .item{border:0!important;background:none;border-radius:0;display:block}
+body.caderno .item-h{display:none}
+body.caderno .item-b{padding:0;display:block}
+body.caderno .item-b .ask{max-width:none;text-align:var(--cd-justif)}
+body.caderno .item-b .ask:empty{display:none}
+
+/* alternativas: (A) Texto., coladas, sem caixas; marcar = círculo de caneta na letra */
+body.caderno .alts{display:block;margin:0}
+body.caderno .alts li{display:flex;align-items:flex-start;gap:0;position:relative}
+body.caderno .alt{display:block;flex:1;border:0;border-radius:0;padding:0;background:none!important;cursor:pointer;position:relative}
+body.caderno .alt input{position:absolute;opacity:0;pointer-events:none;margin:0}
+body.caderno .alt > span:first-of-type{display:block}
+body.caderno .alt .L{font:inherit;color:inherit;margin:0 .28em 0 0;display:inline-block;position:relative;padding:0 1px}
+body.caderno .alt .L::before{content:var(--cd-l-antes)} body.caderno .alt .L::after{content:var(--cd-l-depois)}
+body.caderno .alt.sel .L, body.caderno .alt.right.sel .L, body.caderno .alt.wrong .L{
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 24' preserveAspectRatio='none'%3E%3Cpath d='M31 3.5C24 .8 8 1.6 4 7.5c-4 6 2 13.4 14 14.2 11 .7 19.6-3.4 19.4-10C37.2 5.8 28 2.6 19 2.4' fill='none' stroke='%231d3c8f' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E")
+  center/100% 100% no-repeat;padding:3px 5px;margin:-3px calc(.28em - 4px) -3px -4px}
+body.caderno .alt:hover .L{color:var(--cd-tinta)}
+body.caderno .alts.locked .alt{cursor:default}
+body.caderno .alts.locked .alt:hover .L{color:inherit}
+/* depois de confirmar: marca-texto verde na certa, vermelho na errada marcada */
+body.caderno .alt.right > span:first-of-type{background:linear-gradient(transparent 12%,rgba(76,200,110,.38) 12%,rgba(76,200,110,.38) 88%,transparent 88%);box-decoration-break:clone;-webkit-box-decoration-break:clone}
+body.caderno .alt.wrong > span:first-of-type{background:linear-gradient(transparent 12%,rgba(235,80,70,.30) 12%,rgba(235,80,70,.30) 88%,transparent 88%)}
+body.caderno .alt.right > span:first-of-type, body.caderno .alt.wrong > span:first-of-type{display:inline}
+body.caderno .alts.foco .alt:not(.right):not(.wrong){opacity:1}
+/* riscar: ✕ discreto à direita, aparece ao passar o mouse; risco de lápis */
+body.caderno .alts li{flex-direction:row}
+body.caderno .risca{order:2;width:18px;height:18px;margin:0 0 0 6px;border:0;background:none;color:transparent;font-size:11px;flex:none}
+body.caderno .alts:not(.locked) li:hover .risca{color:#aaa}
+body.caderno .risca:hover{color:var(--bad)!important;background:none}
+body.caderno .risca[aria-pressed="true"]{color:#999;background:none}
+body.caderno .alts.locked .risca{visibility:hidden}
+body.caderno .alts:not(.locked) .alt.riscada{opacity:1}
+body.caderno .alts:not(.locked) .alt.riscada > span:first-of-type{color:#8a8a8a;text-decoration:line-through;text-decoration-color:#6a6a6a;text-decoration-thickness:1px}
+@media (hover:none){body.caderno .alts:not(.locked) .risca{color:#d4d4d4}}
+
+/* o que o app acrescenta: anotação em tinta azul, na fonte do app */
+body.caderno .alt .cm{display:block;font:400 11.5px/1.4 var(--f-body);color:var(--cd-tinta);margin:2px 0 4px 2.1em;text-align:left}
+body.caderno .alt .cm[hidden]{display:none}
+body.caderno .item-b > .row{margin:8px 0 0;gap:6px}
+body.caderno .item-b > .row .btn{font-size:0;min-height:0;width:26px;height:26px;padding:0;border-radius:50%;display:inline-grid;place-items:center;
+  border:1.5px solid var(--cd-tinta);background:#fff;color:var(--cd-tinta);box-shadow:none}
+body.caderno .item-b > .row .btn::before{font:600 14px/1 var(--f-body)}
+body.caderno .item-b > .row .btn[data-act="confirmar"]::before{content:"✓"}
+body.caderno .item-b > .row .btn[data-act="refazer"]::before{content:"↺"}
+body.caderno .item-b > .row .btn[data-act="confirmar"]{background:var(--cd-tinta);color:#fff}
+body.caderno .item-b > .row .btn:disabled{display:none}
+body.caderno .item-b > .row:not(:has(.btn:not([hidden]):not(:disabled))){display:none}
+body.caderno .ans{margin-top:10px;font:400 12.5px/1.5 var(--f-body);color:#1b2b4a;background:#f3f6fc;border-left:2px solid var(--cd-tinta);border-radius:0;padding:8px 10px;text-align:left}
+body.caderno .ans h4{color:var(--cd-tinta);font-size:10.5px}
+body.caderno .ans .ans-t{font-size:11px;padding:1px 4px;color:var(--cd-tinta)}
+body.caderno .ans table{min-width:0;font-size:12px}
+body.caderno .fontes{margin-top:8px;font:400 11px/1.4 var(--f-body);border-top:0;padding-top:0;color:#777}
+body.caderno .fontes summary{color:#999;font-weight:400}
+body.caderno .q:has(.item[data-st=""]) .fontes{display:none}   /* só depois de responder */
+body.caderno .yt{max-width:none}
+
+
+/* medir sem as anotações (a paginação usa só o que está no papel) */
+body.cd-medindo .ans, body.cd-medindo .item-b > .row, body.cd-medindo .fontes, body.cd-medindo .alt .cm{display:none!important}
+
+/* botão na barra */
+#cdBtn[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+body.caderno .ans .ans-b{font-size:12px;line-height:1.45}
+body.caderno .ans ol.passos{gap:4px}
+/* INEP (Enamed, Revalida): tarja com o número, letras em negrito com recuo */
+body.est-inep{
+  --cd-peso:400; --cd-fonte:"Calibri Light",Calibri,Carlito,"Segoe UI",sans-serif; --cd-tam:13.3px; --cd-entre:1.21; --cd-entre-p:.35em;
+  --cd-num-fonte:"Myriad Pro",Calibri,Carlito,"Segoe UI",sans-serif; --cd-num-tam:13.5px; --cd-num-peso:700;
+  --cd-cab-fonte:Arial,"Liberation Sans",sans-serif; --cd-cab-tam:14px; --cd-cab-peso:700;
+  --cd-l-antes:"("; --cd-l-depois:")"; --cd-l-peso:700; --cd-recuo:29px; --cd-justif:justify; --cd-cor:#a9652b;
+}
+body.caderno.est-inep .q-head{background:var(--cd-cor);padding:2px 4px 2px 8px;margin:0 0 14px;min-height:18px}
+body.caderno.est-inep .q-head h3::before{color:#fff}
+body.caderno.est-inep .q-head .qflag{color:rgba(255,255,255,.65)}
+body.caderno.est-inep .q-head .qflag:hover, body.caderno.est-inep .q-head .qflag[aria-pressed="true"]{color:#fff}
+body.caderno.est-inep .folha-cab{text-align:left;margin:0;padding:22px 0 0;border-bottom-color:var(--cd-cor)}
+body.caderno.est-inep .folha-cols::before{border-color:var(--cd-cor)}
+body.caderno.est-inep .folha-rod{border-top:0}
+/* IADES (SES-DF): Times, número em versalete com fio */
+body.est-iades{
+  --cd-peso:400; --cd-fonte:"Times New Roman","Liberation Serif",Tinos,serif; --cd-tam:13.3px; --cd-entre:1.19; --cd-entre-p:1em;
+  --cd-num-fonte:"Times New Roman","Liberation Serif",Tinos,serif; --cd-num-tam:18px; --cd-num-peso:700;
+  --cd-cab-fonte:"Times New Roman","Liberation Serif",Tinos,serif; --cd-cab-tam:12px; --cd-cab-peso:700;
+  --cd-l-antes:"("; --cd-l-depois:")"; --cd-l-peso:700; --cd-recuo:34px; --cd-justif:justify;
+}
+body.caderno.est-iades .q-head h3::before{font-variant:small-caps}
+body.caderno.est-iades .q-head::after{content:"";flex:1;border-bottom:1.5px solid #000;align-self:flex-end;margin-bottom:3px;order:1}
+body.caderno.est-iades .q-head .qbts{order:2}
+body.caderno.est-iades .folha-cab{text-align:right;margin:0;padding:22px 0 0;border-bottom-width:2px}
+body.caderno.est-iades .folha-rod{margin:14px 0 0;font-weight:700;border-top-width:2px}
+/* FGV: Calibri 9 pt, número simples, sem fio entre as questões */
+body.est-fgv{
+  --cd-peso:400; --cd-fonte:Calibri,Carlito,"Segoe UI",sans-serif; --cd-tam:12.6px; --cd-entre:1.24; --cd-entre-p:0;
+  --cd-num-fonte:Calibri,Carlito,"Segoe UI",sans-serif; --cd-num-tam:13px; --cd-num-peso:700;
+  --cd-cab-fonte:Arial,"Liberation Sans",sans-serif; --cd-cab-tam:10.5px; --cd-cab-peso:400;
+  --cd-l-antes:"("; --cd-l-depois:")"; --cd-recuo:20px; --cd-justif:justify;
+}
+body.caderno.est-fgv .q-head{margin-bottom:6px}
+body.caderno.est-fgv .q:not(:last-child)::after{height:14px}
+body.caderno.est-fgv .folha-cab{text-align:left;margin:0;padding:26px 0 0}
+body.caderno.est-fgv .folha-rod{margin:14px 0 0;text-align:right}
+/* letra com recuo (texto da alternativa alinhado) */
+body.caderno:not(.est-usp-sp) .alt{padding-left:var(--cd-recuo)}
+body.caderno:not(.est-usp-sp) .alt .L{margin-left:calc(-1 * var(--cd-recuo));min-width:calc(var(--cd-recuo) - .28em);font-weight:var(--cd-l-peso,inherit)}
+body.caderno:not(.est-usp-sp) .alt.sel .L, body.caderno:not(.est-usp-sp) .alt.right.sel .L, body.caderno:not(.est-usp-sp) .alt.wrong .L{
+  padding:3px 4px;margin:-3px calc(.28em - 3px) -3px calc(-1 * var(--cd-recuo) - 3px);background-size:1.9em 100%;background-position:left center}
+body.caderno:not(.est-usp-sp) .alt .cm{margin-left:0}
+/* alternativa em imagem: no tamanho do caderno */
+body.caderno .alt img{max-height:150px;width:auto;border-radius:0}
+/* estatística da prova oficial */
+.alt .pct{display:none;float:right;margin-left:12px;font:600 13px/1.6 var(--f-num);color:var(--muted);font-variant-numeric:tabular-nums}
+.alts.locked .pct{display:inline}
+.q:has(.item[data-st=""]) .qest{display:none}
+body.caderno .alt .pct{font:600 11px/1.4 var(--f-body);color:var(--cd-tinta)}
+body.cd-medindo .pct{display:none!important}
+.est-dlg{border:1px solid var(--line);border-radius:16px;padding:20px;width:min(420px,calc(100vw - 24px));background:var(--bg);color:var(--ink)}
+.est-dlg::backdrop{background:rgba(0,0,0,.55)}
+.est-dlg h2{font-size:18px;margin:0 0 12px}
+.est-dlg h3{font-size:14px;margin:0 0 8px;display:flex;justify-content:space-between;gap:10px}
+.est-dlg h3 span,.est-dlg p{font-weight:400;font-size:13px;color:var(--muted)}
+.est-dlg p{margin:6px 0 0}
+.est-dlg ul{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
+.est-dlg li{display:grid;grid-template-columns:18px minmax(0,1fr) 48px;gap:10px;align-items:center;font-variant-numeric:tabular-nums}
+.est-dlg .tr{height:12px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.est-dlg .tr i{display:block;height:100%;background:var(--muted)}
+.est-dlg .ok .tr i{background:var(--ok)} .est-dlg .ruim .tr i{background:var(--bad)}
+.est-dlg .p{text-align:right}
+.est-dlg .row{justify-content:flex-end;margin-top:12px}
 .casa{flex:0 0 auto;width:40px;height:40px}
 .casa svg{width:20px;height:20px}
 html[data-layout="m"] .bar .tabs{flex:1 1 0}
@@ -874,10 +1084,10 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
 <div class="scrim" id="scrim" hidden></div>
 <div id="tut" hidden><div id="tut-spot" hidden></div><div id="tut-bal" role="dialog" aria-modal="true" aria-label="Tutorial"></div></div>
 
-<script src="idioma.js?v=bfbb8beb06"></script>
-<script src="site.js?v=a8f0c62b11"></script>
+<script src="idioma.js?v=1bd7aafb1c"></script>
+<script src="site.js?v=0bdb00ec53"></script>
 <script src="nuvem-config.js?v=ce016325d5"></script>
 <script src="nuvem.js?v=da41b73591"></script>
-<script src="carregar.js?v=1d93a1a15e"></script>
+<script src="carregar.js?v=b18b689736"></script>
 </body>
 </html>

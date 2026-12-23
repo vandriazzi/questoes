@@ -153,6 +153,6 @@
     barra.prepend(b);
   }
   const s = document.createElement("script");
-  s.src = "motor.js?v=dd0c7256fd";
+  s.src = "motor.js?v=24fff90ffc";
   document.body.appendChild(s);
 })();

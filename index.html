@@ -415,7 +415,9 @@ body.com-nav .top{flex-wrap:wrap}
 .perfil-id h2{font-size:20px;overflow-wrap:anywhere}
 .perfil-id .m{font-size:13.5px;color:var(--muted)}
 .perfil-nums{display:flex;gap:28px;margin:0 0 16px}
-.perfil-nums div{display:grid}
+.perfil-nums div,.perfil-nums button{display:grid}
+.perfil-nums button{border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:0;cursor:pointer}
+.perfil-nums button:hover span{color:var(--accent)}
 .perfil-nums b{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
 .perfil-nums span{font-size:13px;color:var(--muted)}
 .perfil-abas{display:flex;border-top:1px solid var(--line);margin-bottom:12px}
@@ -477,8 +479,8 @@ body.com-nav .top{flex-wrap:wrap}
 .agenda i{flex:1;max-width:18px;min-height:3px;border-radius:3px;background:color-mix(in srgb,var(--accent) 35%,var(--surface-2))}
 .agenda i:first-child{background:var(--accent)}
 /* por assunto */
-#dlgAss,#dlgNot{width:min(620px,calc(100vw - 24px));padding:0;display:none;flex-direction:column;max-height:min(760px,calc(100dvh - 24px))}
-#dlgAss[open],#dlgNot[open]{display:flex}
+#dlgAss,#dlgNot,#dlgNum{width:min(620px,calc(100vw - 24px));padding:0;display:none;flex-direction:column;max-height:min(760px,calc(100dvh - 24px))}
+#dlgAss[open],#dlgNot[open],#dlgNum[open]{display:flex}
 .not-l{display:flex;align-items:flex-start;gap:4px;border-bottom:1px solid var(--line)}
 .not-l > button:first-child{flex:1;min-width:0;display:grid;gap:4px;border:0;background:transparent;color:var(--ink);text-align:left;padding:10px 0;font:inherit;font-size:14.5px;cursor:pointer}
 .not-l > button:first-child:disabled{cursor:default}
@@ -532,6 +534,11 @@ body.com-nav .top{flex-wrap:wrap}
   .barra-l .nome{grid-area:nome} .barra-l .num{grid-area:num} .barra-l .trk{grid-area:trk} .barra-l > :last-child{grid-area:tr}
   .painel{padding:14px 12px}
 }
+#dlgNum .barra-l{grid-template-columns:minmax(0,1fr) 110px 92px}
+@media (max-width:640px){
+  #dlgNum .barra-l{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nome num" "trk trk"}
+  #dlgNum .barra-l > :last-child{grid-area:num}
+}
 .treinos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .treinos button{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-align:left;font-size:14.5px;font-weight:600}
 .treinos button:hover{border-color:var(--accent)}
@@ -539,6 +546,16 @@ body.com-nav .top{flex-wrap:wrap}
 .treinos .n{margin-left:auto;font-weight:400;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
 @media (max-width:700px){.treinos{grid-template-columns:1fr 1fr}.treinos button{padding:8px 11px;gap:8px;font-size:14px}}
 .dom{display:inline-flex;align-items:center;gap:3px;margin-left:7px;color:var(--ok);font-size:12.5px;font-variant-numeric:tabular-nums;vertical-align:middle}.dom svg{width:14px;height:14px}
+.seq{display:flex;align-items:center;gap:14px;margin:8px 0 18px;flex-wrap:wrap}
+.seq .tot{display:flex;align-items:center;gap:7px;border:0;background:none;color:var(--ink);font:inherit;font-weight:650;font-size:16px;padding:0;cursor:pointer}
+.seq .tot svg{width:21px;height:21px;color:#e8833a}
+.seq .tot.fria svg{color:var(--muted)}
+.seq ol{display:flex;gap:6px;list-style:none;margin:0;padding:0}
+.seq li{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+.seq li.sim{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:650}
+.seq li.hoje:not(.sim){border-color:var(--accent)}
+.seq .dia{margin-left:auto;display:flex;align-items:center;gap:7px}
+.seq .dia svg{width:17px;height:17px}
 .treinar{width:32px;height:32px;border:1px solid transparent;border-radius:8px;background:none;color:var(--muted);display:grid;place-items:center}
 .treinar:hover{border-color:var(--accent);color:var(--accent)}
 .treinar svg{width:16px;height:16px}
@@ -797,6 +814,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 
   <main id="principal" hidden>
    <div id="vListas">
+    <div class="seq" id="seq" hidden></div>
     <section class="secao" id="secTreino" hidden><h2 data-t>Treinos</h2><div class="treinos" id="gTreino"></div></section>
     <section class="secao" id="secCont" hidden><h2 data-t>Mais recentes</h2><div class="grade" id="gCont"></div></section>
     <section class="secao" id="secPastas" hidden><h2 data-t>Pastas</h2><div class="grade pastas" id="gPastas"></div></section>
@@ -927,7 +945,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <p class="intro-d" id="inD"></p>
   <div class="intro-p" id="inP"></div>
   <ul class="intro-temas" id="inTemas"></ul>
-  <div class="dlg-acoes"><button class="btn" type="button" id="inEst" hidden aria-pressed="false"></button><button class="btn" type="button" data-fechar data-t>Fechar</button><button class="btn" type="button" id="inAtu" hidden data-t>Atualizar</button><button class="btn" type="button" id="inAdd"></button><button class="btn primary" type="button" id="inIr">Começar</button></div>
+  <div class="dlg-acoes"><button class="btn" type="button" id="inComp" hidden></button><button class="btn" type="button" id="inEst" hidden aria-pressed="false"></button><button class="btn" type="button" data-fechar data-t>Fechar</button><button class="btn" type="button" id="inAtu" hidden data-t>Atualizar</button><button class="btn" type="button" id="inAdd"></button><button class="btn primary" type="button" id="inIr">Começar</button></div>
 </dialog>
 <dialog id="dlgEsc" aria-labelledby="escT">
   <div class="esc-topo"><h2 id="escT" data-t>Listas</h2><input type="search" id="escFiltro" placeholder="Buscar lista" aria-label="Buscar lista" autocomplete="off"></div>
@@ -937,6 +955,11 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 <dialog id="dlgNot" aria-labelledby="notT">
   <div class="ass-topo"><h2 id="notT" data-t>Anotações</h2><input type="search" id="notFiltro" placeholder="Filtrar" aria-label="Filtrar" autocomplete="off"></div>
   <div class="ass-lista" id="notLista"></div>
+  <div class="ass-pe"><span class="n"></span><button class="btn" type="button" data-fechar data-t>Fechar</button></div>
+</dialog>
+<dialog id="dlgNum" aria-labelledby="numT">
+  <div class="ass-topo"><h2 id="numT"></h2></div>
+  <div class="ass-lista" id="numLista"></div>
   <div class="ass-pe"><span class="n"></span><button class="btn" type="button" data-fechar data-t>Fechar</button></div>
 </dialog>
 <dialog id="dlgAss" aria-labelledby="assT">
@@ -969,8 +992,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=bfbb8beb06"></script>
-<script src="site.js?v=a8f0c62b11"></script>
+<script src="idioma.js?v=1bd7aafb1c"></script>
+<script src="site.js?v=0bdb00ec53"></script>
 <script src="nuvem-config.js?v=ce016325d5"></script>
 <script src="nuvem.js?v=da41b73591"></script>
 <script>
@@ -1494,6 +1517,26 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* sorteio com peso: quanto maior o peso, maior a chance de entrar */
   const sortear = (L, peso, porTema = 99) => { const n = {}; return L.map(x => [Math.pow(Math.random(), 1 / Math.max(.01, peso(x))), x]).sort((a, b) => b[0] - a[0]).map(x => x[1])
     .filter(x => { const k = temasDe(x)[0] || ""; return (n[k] = (n[k] || 0) + 1) <= porTema; }).slice(0, TREINO_N); };
+  /* ---------- sequência de dias (2026-12-23): dias seguidos com ao menos uma resposta ----------
+     qi:_dias = {"AAAA-MM-DD": 1}, grupo próprio na sincronização (no máximo 1 gravação por dia): apagar respostas ou refazer uma questão
+     não quebra a sequência. Os dias vêm da hora de cada resposta (qi-sync:meta). Hoje sem resposta ainda não quebra. */
+  const LS_DIAS = "qi:_dias", diaDe = t => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  function diasFeitos(){
+    const D = lsJ(LS_DIAS) || {}, meta = lsJ("qi-sync:meta") || {}, desde = Date.now() - 60 * 864e5; let novo = false;
+    for (const [k, m] of Object.entries(meta)) if (/^qi:[^:_][^:]*(:revisao)?$/.test(k))
+      for (const [i, t] of Object.entries((m && m.sub) || {})) if (!i.startsWith("__") && t >= desde){ const d = diaDe(t); if (!D[d]){ const o = lsJ(k); if (o && o[i] && Object.keys(o[i]).length){ D[d] = 1; novo = true; } } }
+    if (novo) try { localStorage.setItem(LS_DIAS, JSON.stringify(D)); } catch(e){}
+    return D;
+  }
+  function desenharSeq(mostra){
+    const cx = $("#seq"), D = mostra ? diasFeitos() : {}, volta = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return d; };
+    cx.hidden = !Object.keys(D).length; if (cx.hidden) return;
+    let n = 0; for (let i = D[diaDe(volta(0))] ? 0 : 1; D[diaDe(volta(i))]; i++) n++;
+    const rev = QI.srs.ligada() ? QI.srs.vencidas(listaGeral()) : null, q = rev ? rev.refs.length : 0;
+    cx.innerHTML = `<button class="tot${n ? "" : " fria"}" type="button" data-aba="perfil" title="${T("Dias seguidos")}">${svgI('<path d="M12 3c.5 3.500 5 5.500 5 10.500a5 5 0 0 1-10 0c0-2 1-3.500 2-4.500.300 1.500 1 2 1.500 2C10.500 8 10.500 5.500 12 3z"/>')}${T.n(n, "dia", "dias")}</button>
+      <ol>${[6, 5, 4, 3, 2, 1, 0].map(i => { const d = volta(i), s = !!D[diaDe(d)]; return `<li class="${s ? "sim" : ""}${i ? "" : " hoje"}" title="${d.toLocaleDateString(T.locale(), {weekday: "long"})}">${d.toLocaleDateString(T.locale(), {weekday: "narrow"})}</li>`; }).join("")}</ol>
+      ${q ? `<button class="btn dia" type="button" data-dia>${svgI(IC_DIA)}${T("Revisão do dia")} · ${q}</button>` : ""}`;
+  }
   function desenharTreinos(mostra){
     const C = mostra ? candidatas() : null, vis = C ? TREINOS.filter(([k]) => C[k].length) : [];
     $("#secTreino").hidden = !vis.length;
@@ -1684,7 +1727,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const atu = $("#inAtu"); atu.hidden = true;
     const ol = e.origemLink;
     if (ol && ol.c && NUVEM.usuario() && NUVEM.link) NUVEM.link.meta(ol.c).then(m => { if (introId === id && m && m.v !== ol.v) atu.hidden = false; }).catch(() => {});
-    mostrarEstrela(ol && ol.c);
+    mostrarEstrela(ol && ol.c); mostrarComp(e, (ol && ol.c) || (e.pub && e.link));
     $("#dlgIntro").showModal(); $("#inIr").focus();
   }
   $("#inIr").onclick = async () => { if (linkRec){ const id = await guardarLink(); $("#dlgIntro").close(); location.href = "prova.html?p=" + encodeURIComponent(id); return; } const e = acha(introId); if (e && !naMinha(e)) QI.minhas.por(e.id); $("#dlgIntro").close(); location.href = "prova.html?p=" + encodeURIComponent(introId); };
@@ -1971,8 +2014,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     $("#pfBio").hidden = !eu.bio; $("#pfBio").textContent = eu.bio || "";
     $("#pfLinks").innerHTML = linksHTML(eu.links); $("#pfLinks").hidden = !eu.links.length;
     const L = listaGeral(), D = dadosDes(), tot = soma(D, () => "tudo")[0] || {f: 0, ac: null};
-    $("#pfNums").innerHTML = [[L.length, T("listas")], [tot.f, T("feitas")], [pc(tot.ac), T("acerto")]]
-      .map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join("");
+    $("#pfNums").innerHTML = [["listas", L.length, L.length], ["feitas", tot.f, tot.f], ["acerto", pc(tot.ac), tot.f]]
+      .map(([k, b, tem]) => { const x = `<b>${b}</b><span>${T(k)}</span>`; return tem ? `<button type="button" data-pfnum="${k}">${x}</button>` : `<div>${x}</div>`; }).join("");
     $$("#pfAbas [data-pfaba]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.pfaba === pfAba)));
     const pub = !!+lerPriv()[pfAba];
     $("#pfPriv").innerHTML = `<button class="priv" type="button" data-priv="${pfAba}" data-pub="${pub ? 1 : 0}" title="${esc(pub ? T("Público: tornar privado") : T("Privado: tornar público"))}" aria-label="${esc(pub ? T("Público: tornar privado") : T("Privado: tornar público"))}">${svgI(pub ? I.globo : I.cadeado)}</button>`;
@@ -1980,6 +2023,26 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     else if (pfAba === "rev") desenharRevisoes();
     else desenharCriadas();
   }
+  /* números do perfil: tocar abre as listas por trás deles (listas: todas, por nome; feitas: mais feitas primeiro; acerto: pior primeiro) */
+  function abrirNums(k){
+    const S = new Map(soma(dadosDes(), x => x.ref[0]).map(o => [o.k, o]));
+    let R = listaGeral().map(e => Object.assign({n: 0, c: 0, p: 0, e: 0, f: 0, ac: null}, S.get(e.id), {id: e.id, nome: nomeDe(e)}));
+    if (k !== "listas") R = R.filter(o => o.f);
+    R.sort((a, b) => (k === "feitas" ? b.f - a.f : k === "acerto" ? (a.ac ?? 2) - (b.ac ?? 2) : 0) || cmp(a.nome, b.nome));
+    const w = (v, n) => (n ? 100 * v / n : 0).toFixed(2) + "%";
+    $("#numT").textContent = T(({listas: "Listas", feitas: "Feitas", acerto: "Acerto"})[k]);
+    $("#numLista").innerHTML = R.map(o => `<div class="barra-l clica" role="button" tabindex="0" data-numir="${esc(o.id)}" title="${esc(o.nome)}">
+      <span class="nome">${esc(o.nome)}</span>
+      <span class="trk"><i class="c" style="width:${w(o.c, o.n)}"></i><i class="p" style="width:${w(o.p, o.n)}"></i><i class="e" style="width:${w(o.e, o.n)}"></i></span>
+      <span class="num"><b>${pc(o.ac)}</b> · ${o.f}/${o.n}</span></div>`).join("");
+    $("#dlgNum").showModal(); $("#numLista").scrollTop = 0;
+  }
+  $("#pfNums").addEventListener("click", ev => { const b = ev.target.closest("[data-pfnum]"); if (b) abrirNums(b.dataset.pfnum); });
+  $("#dlgNum").addEventListener("click", ev => {
+    const d = ev.currentTarget; if (ev.target === d || ev.target.closest("[data-fechar]")){ d.close(); return; }
+    const b = ev.target.closest("[data-numir]"); if (b){ d.close(); abrirIntro(b.dataset.numir); }
+  });
+  $("#dlgNum").addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches("[data-numir]")){ ev.preventDefault(); ev.target.click(); } });
   /* ---------- meu perfil: nome, @usuário, bio e foto (como no Instagram) ----------
      Fica no aparelho (qi-site:eu) e, com conta, no perfil público da nuvem (QI_NUVEM.perfil). Sem nada escolhido, usa o nome e a foto do Google. */
   /* links do perfil (até 3): o site é reconhecido pelo endereço e vira ícone; o nome do site aparece ao passar o mouse */
@@ -2153,7 +2216,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       if (ab === "explorar") desenharExplorar(termo); else if (ab === "revisao") desenharRevisao(); else desenharPerfil();
       entra(ab); return;
     }
-    desenharTreinos(!termo && !aqui);
+    desenharSeq(!termo && !aqui); desenharTreinos(!termo && !aqui);
     if (termo){ resultados(termo, visiveis); return; }
 
     /* trilha */
@@ -2210,7 +2273,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     try { publicadas = await QI.catalogo(chave); } catch(e){ publicadas = []; aviso(T(e.message)); }
     QI.minhas.iniciar(publicadas);
     desenhar();
-    abrirLinkPend();
+    abrirLinkPend(); abrirListaPend();
   }
 
   /* ---------- entrada: Google ou senha ---------- */
@@ -2344,8 +2407,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 
   /* ---------- compartilhar por link (2026-12-16): ?l=<código>. Só com conta Google (as regras pedem login para ler) ---------- */
   const urlLink = c => location.origin + location.pathname.replace(/[^/]*$/, "") + "?l=" + c;
-  async function mandarLink(c, nome){
-    const url = urlLink(c);
+  const mandarLink = (c, nome) => mandarUrl(urlLink(c), nome);
+  async function mandarUrl(url, nome){
     if (navigator.share && matchMedia("(pointer: coarse)").matches){ try { await navigator.share({title: nome, url}); return; } catch(e){ if (e && e.name === "AbortError") return; } }
     try { await navigator.clipboard.writeText(url); aviso(T("Link copiado")); } catch(e){ await pedirTexto(T("Link"), url, T("OK")); }
   }
@@ -2429,6 +2492,13 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       ${x.motivo ? `<span class="etq">${esc(T((MOTIVOS.find(m => m[0] === x.motivo) || [, "Outro"])[1]))}</span>` : ""}</button></div>`;
   const contadores = x => (x.estrelas > 0 ? ` · <span class="cnt" title="${esc(T("Estrelas"))}">${svgI(I.estrela)}${x.estrelas}</span>` : "")
     + (x.adicoes > 0 ? ` · <span class="cnt" title="${esc(T("Adicionaram"))}">${svgI(I.add)}${x.adicoes}</span>` : "");
+  /* compartilhar o link de uma lista do Explorar, sua ou de outra pessoa: ?l=<código> (comunidade) ou ?i=<id> (do Darcy; quem abre precisa da senha) */
+  let compDe = null;
+  function mostrarComp(e, c){
+    const b = $("#inComp"); compDe = c ? {c} : e && !e.importada && !e.mosaico && publicadas.some(x => x.id === e.id) ? {i: e.id} : null;
+    b.hidden = !compDe; b.innerHTML = svgI(I.compartilhar); b.title = T("Compartilhar"); b.setAttribute("aria-label", b.title);
+  }
+  $("#inComp").onclick = () => { if (compDe) mandarUrl(compDe.c ? urlLink(compDe.c) : urlLink("").replace(/l=$/, "i=") + encodeURIComponent(compDe.i), $("#inT").textContent); };
   /* estrela na apresentação de uma lista do Explorar (de outra pessoa): 2 leituras ao abrir */
   let estC = "";
   function mostrarEstrela(c){
@@ -2467,6 +2537,13 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   const LS_LINK = "qi-link";
   let linkRec = null;
   try { const c = new URLSearchParams(location.search).get("l"); if (c){ sessionStorage.setItem(LS_LINK, c); history.replaceState(null, "", location.pathname + location.hash); } } catch(e){}
+  /* ?i=<id>: link de uma lista do Darcy; espera a senha, se ainda não entrou */
+  const LS_ABRE = "qi-abre";
+  try { const i = new URLSearchParams(location.search).get("i"); if (i){ sessionStorage.setItem(LS_ABRE, i.slice(0, 80)); history.replaceState(null, "", location.pathname + location.hash); } } catch(e){}
+  function abrirListaPend(){
+    let i = null; try { i = sessionStorage.getItem(LS_ABRE); sessionStorage.removeItem(LS_ABRE); } catch(e){}
+    if (i && publicadas.some(e => e.id === i)) abrirIntro(i);
+  }
   async function abrirLinkPend(){
     let c = null; try { c = sessionStorage.getItem(LS_LINK); } catch(e){}
     if (!c || !NUVEM.configurada) return;
@@ -2499,7 +2576,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     $("#inTemas").hidden = blocos.length < 2;
     $("#inIr").textContent = T("Começar");
     const add = $("#inAdd"); add.hidden = false; add.textContent = T("+ Minha lista"); $("#inAtu").hidden = true;
-    mostrarEstrela(c);
+    mostrarEstrela(c); mostrarComp(null, c);
     $("#dlgIntro").showModal(); $("#inIr").focus();
   }
   async function guardarLink(){
@@ -2580,7 +2657,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     AL: "Nordeste", BA: "Nordeste", CE: "Nordeste", MA: "Nordeste", PB: "Nordeste", PE: "Nordeste", PI: "Nordeste", RN: "Nordeste", SE: "Nordeste",
     DF: "Centro-Oeste", GO: "Centro-Oeste", MS: "Centro-Oeste", MT: "Centro-Oeste",
     ES: "Sudeste", MG: "Sudeste", RJ: "Sudeste", SP: "Sudeste", PR: "Sul", RS: "Sul", SC: "Sul"};
-  const regDe = b => /INEP|Enamed|Revalida|ENARE/i.test(b) ? "Nacional" : MOS_UF[(/^([A-Z]{2})\s+[–-]\s/.exec(b) || [])[1]] || "";
+  const regDe = b => /INEP|Enamed|Revalida|ENARE|^Nacional\b/i.test(b) ? "Nacional" : MOS_UF[(/^([A-Z]{2})\s+[–-]\s/.exec(b) || [])[1]] || "";
   const finDe = (f, b, origem) => QI.FINALIDADES.includes(f) ? f : /Revalida/i.test(b) ? "Revalida" : /Enamed/i.test(b) ? "Enamed" : b || /Resid/i.test(origem || "") ? "Residência" : "Faculdade";
   const MOS_REG = ["Nacional", "Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"];
   const MOS_FIN = ["Residência", "Enamed", "Revalida", "Concurso", "Faculdade", "Outra"];

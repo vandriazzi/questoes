@@ -1,12 +1,13 @@
 /* Guarda o site e as provas no aparelho: abre na hora e funciona sem internet.
    A cada publicação muda a VERSAO; o aparelho baixa a versão nova em segundo plano e passa a usá-la
    na próxima vez que o site for aberto. */
-const VERSAO = "46940eebd333";
+const VERSAO = "d4779aa043cd";
 const ARQUIVOS = [
  "./",
  "provas/8696a5c40abad4e71484.bin",
  "provas/63658174f421b37341de.bin",
  "provas/a60fdc209358ebede978.bin",
+ "provas/9ec9d21e2ab436be4b29.bin",
  "provas/12e42209d702b97a9992.bin",
  "provas/86b78d0698ca11bfea93.bin",
  "provas/0c6a447ac2aa25a90bfa.bin",
@@ -14,11 +15,13 @@ const ARQUIVOS = [
  "provas/c93d532088e57f6cb98f.bin",
  "provas/0cccdd37ef0420a20e1e.bin",
  "provas/a4ef1698452de271bb91.bin",
+ "provas/ec184dbecc02b38f46b8.bin",
  "provas/ec8676c1486b98a17f78.bin",
  "provas/17bb91031648d3d808d8.bin",
  "provas/65cafec678caace67b68.bin",
  "provas/1e7e0dd61fc8f47a8acb.bin",
  "provas/fedd8d0314e0593c8c5d.bin",
+ "provas/ff43a25eeebd3b758ea8.bin",
  "provas/ac90697132448afdc6c9.bin",
  "provas/6ab6b5482a7c2af08ed7.bin",
  "provas/319ab05993bff87fc251.bin",
@@ -31,6 +34,7 @@ const ARQUIVOS = [
  "provas/3fbcbbc66ec4a521840b.bin",
  "provas/c2a66adbc6bb3b25e2a8.bin",
  "provas/ff255c553a5ae122d113.bin",
+ "provas/c9b025c4ddb18cc136ca.bin",
  "provas/ddfdfb944e8c48c96209.bin",
  "provas/a1a1a0393088a91f8741.bin",
  "provas/2989893eaa71ff85b41d.bin",
