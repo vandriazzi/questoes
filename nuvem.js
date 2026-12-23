@@ -322,9 +322,21 @@
   function metaExp(rec, autor, direto){
     const P = rec.prova || {}, qs = P.questoes || [], conta = {}, s = (x, m) => String(x || "").slice(0, m);
     for (const q of qs){ const a = q && (q.area || q.bloco); if (a) conta[a] = (conta[a] || 0) + 1; }
-    const area = Object.entries(conta).sort((a, b) => b[1] - a[1])[0];
-    return {dono: usuario.uid, titulo: s(P.titulo, 120), autor: s(autor, 30), n: qs.length, area: s(area && area[0], 40),
+    const maisVistos = c => Object.entries(c).sort((a, b) => b[1] - a[1]).map(x => x[0]), area = maisVistos(conta);
+    /* campos do filtro do Explorar (2026-12-23): tipo, assuntos até o tema (só os da árvore; os 20 mais frequentes, até 1.200 letras
+       para a vitrine caber em 1 documento), bancas e anos */
+    const QI = window.QI || {}, A = QI.ASSUNTOS || {}, cA = {}, cB = {}, cAno = {}, um = (c, k) => { if (k) c[k] = (c[k] || 0) + 1; };
+    for (const q of qs){
+      if (!q) continue;
+      for (const [a, e, t] of [[q.area, ...(q.etiquetas || [])], ...(q.caminhos || [])]) if (A[a]) um(cA, A[a][e] && A[a][e][t] ? [a, e, t].join("|") : a);
+      const b = String(q.banca || P.banca || "").trim(); um(cB, b && ((QI.acharBanca && QI.acharBanca(b)) || b).slice(0, 60));
+      const ano = String(q.ano || P.ano || ""); if (/^\d{4}$/.test(ano)) um(cAno, ano);
+    }
+    const assuntos = []; let letras = 0;
+    for (const k of maisVistos(cA)){ if (assuntos.length >= 20 || letras + k.length > 1200) break; assuntos.push(k); letras += k.length; }
+    return {dono: usuario.uid, titulo: s(P.titulo, 120), autor: s(autor, 30), n: qs.length, area: s(area[0], 40),
       disciplina: s((P.disciplina || {}).nome, 40), banca: s(P.banca, 40), idioma: ["pt", "en", "es"].includes(P.idioma) ? P.idioma : "pt",
+      fin: (QI.FINALIDADES || []).includes(P.finalidade) ? P.finalidade : "", assuntos, bancas: maisVistos(cB).slice(0, 8), anos: maisVistos(cAno).slice(0, 10),
       em: Date.now(), status: direto ? "ok" : "fila"};
   }
   const emLista = (docs, chave) => { const r = []; docs.forEach(d => r.push(Object.assign(d.data(), {[chave]: d.id}))); return r; };
@@ -332,7 +344,7 @@
      Montada só pelo administrador (ao aprovar, recusar ou confiar, e ao abrir o Explorar com ela velha); os outros leem 1 documento,
      guardado no aparelho por 1 h (qi-sync:vitrine). Sem vitrine (ainda não montada ou sem permissão), cai na consulta antiga. */
   const LS_VIT = "qi-sync:vitrine", LS_VITSUJA = "qi-sync:vitSuja", VIT_VALE = 36e5, VIT_VELHA = 6 * 36e5;
-  const CAMPOS_VIT = ["c", "dono", "titulo", "autor", "n", "area", "disciplina", "banca", "idioma", "em", "estrelas", "adicoes"];
+  const CAMPOS_VIT = ["c", "dono", "titulo", "autor", "n", "area", "disciplina", "banca", "idioma", "em", "estrelas", "adicoes", "fin", "assuntos", "bancas", "anos"];
   function vitrineGuardada(){ const c = lerJ(LS_VIT, null); return c && c.d && Date.now() - (c.lida || 0) < VIT_VALE ? c.d : null; }
   async function lerVitrine(){
     const c = vitrineGuardada(); if (c) return c;

@@ -190,6 +190,7 @@
     ["Filtrar assunto", "Filter topics", "Filtrar temas"],
     ["Filtrar tema", "Filter sections", "Filtrar secciones"],
     ["Filtros", "Filters", "Filtros"],
+    ["Ver", "Show", "Ver"],
     ["Filtros da revisão geral", "Full review filters", "Filtros del repaso general"],
     ["Floresta", "Forest", "Bosque"],
     ["Fontes", "Sources", "Fuentes"],

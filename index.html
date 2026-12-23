@@ -317,6 +317,9 @@ dialog input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);
   body.com-nav .aviso{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 }
 .top .busca{margin-left:auto}
+#expFiltro{position:relative;width:44px;height:44px;margin-left:8px}
+#expFiltro i{position:absolute;top:-6px;right:-6px;font-style:normal;font-size:11px;min-width:18px;height:18px;border-radius:9px;background:var(--accent);color:var(--bg);display:grid;place-items:center;padding:0 5px}
+@media (max-width:700px){ #expFiltro{order:4} #expFiltro:not([hidden]){margin-left:0} .busca:has(+ #expFiltro:not([hidden])){flex:1;width:auto} }
 body.com-nav .top{flex-wrap:wrap}
 /* explorar */
 .cnt{display:inline-flex;align-items:center;gap:2px}
@@ -661,6 +664,7 @@ dialog .marcar input[type=checkbox], #dlgMos input[type=checkbox]{accent-color:v
 .mos-grupo{margin:0 0 16px}.mos-grupo h3{font-size:13px;color:var(--muted);margin:0 0 8px;font-weight:600}
 .mos-max{display:flex;align-items:center;gap:10px}.mos-max input{width:110px;min-height:40px;border:1px solid var(--line);border-radius:var(--r);padding:0 10px;background:var(--surface);color:var(--ink)}
 .mos-ativos{display:flex;flex-wrap:wrap;gap:6px;padding:8px 20px;border-top:1px solid var(--line)}
+.exp-ativos{border:0;padding:0 0 14px}
 .mos-ativos:empty{display:none}
 .mos-ativos .chip{min-height:30px;font-size:13px;padding:0 6px 0 11px}
 .mos-ativos .chip b{font-weight:400;color:var(--muted)}
@@ -735,6 +739,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       <input type="search" id="buscaTxt" placeholder="Buscar questão ou lista" aria-label="Buscar questão ou lista" autocomplete="off" enterkeyhint="search">
       <button class="limpa" type="button" id="buscaLimpa" aria-label="Limpar busca" hidden><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </label>
+    <button class="ico-bt" type="button" id="expFiltro" hidden></button>
   </header>
   <nav class="trilha" id="trilha" aria-label="Pastas" hidden></nav>
   <input type="file" id="arq" accept=".json,application/json" multiple hidden>
@@ -763,6 +768,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
    </div>
    <div id="vExp" hidden>
     <div class="chips exp-chips" id="expIdi" role="group" aria-label="Idioma"></div>
+    <div class="mos-ativos exp-ativos" id="expAtivos"></div>
     <button class="exp-volta" type="button" id="expVolta" data-expcat="" hidden></button>
     <div id="expL"></div>
    </div>
@@ -853,7 +859,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <div class="ed-corpo">
     <input type="text" id="edTit" maxlength="100" placeholder="Título (ex.: P1 de Cardiologia 2024)" aria-label="Título" autocomplete="off">
     <textarea id="edDesc" rows="3" maxlength="300" placeholder="De onde vem, para que serve, como foi feita" aria-label="Descrição"></textarea>
-    <div class="ed-grade"><input type="text" id="edBanca" maxlength="60" placeholder="Banca ou faculdade" aria-label="Banca ou faculdade" autocomplete="off"><input type="text" id="edDisc" maxlength="40" placeholder="Disciplina" aria-label="Disciplina" autocomplete="off"><input type="text" id="edSem" maxlength="20" placeholder="Semestre" aria-label="Semestre" autocomplete="off"><input type="text" id="edAno" inputmode="numeric" maxlength="4" placeholder="Ano" aria-label="Ano" autocomplete="off"><select id="edFin" aria-label="Tipo"></select></div><datalist id="dlAss"></datalist>
+    <div class="ed-grade"><input type="text" id="edBanca" list="dlBanca" maxlength="60" placeholder="Banca ou faculdade" aria-label="Banca ou faculdade" autocomplete="off"><input type="text" id="edDisc" maxlength="40" placeholder="Disciplina" aria-label="Disciplina" autocomplete="off"><input type="text" id="edSem" maxlength="20" placeholder="Semestre" aria-label="Semestre" autocomplete="off"><input type="text" id="edAno" inputmode="numeric" maxlength="4" placeholder="Ano" aria-label="Ano" autocomplete="off"><select id="edFin" aria-label="Tipo"></select></div><datalist id="dlAss"></datalist><datalist id="dlBanca"></datalist>
     <div class="chips" id="edTags"><button class="chip" type="button" data-edtag="provaAntiga" aria-pressed="false" data-t>Prova antiga</button><button class="chip" type="button" data-edtag="feitaComIA" aria-pressed="false" data-t>Feita com IA</button></div>
     <div id="edQs" style="display:grid;gap:12px"></div>
     <div class="ed-linha"><button class="btn" type="button" id="edMais" data-t>+ Questão</button></div>
@@ -920,10 +926,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=5447164eae"></script>
-<script src="site.js?v=6ca4fe6fc9"></script>
+<script src="idioma.js?v=cb00485a33"></script>
+<script src="site.js?v=7896c5f655"></script>
 <script src="nuvem-config.js?v=ce016325d5"></script>
-<script src="nuvem.js?v=c52ae16601"></script>
+<script src="nuvem.js?v=6f4dc1d535"></script>
 <script>
 (function(){
   "use strict";
@@ -1682,7 +1688,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     if (aba() === "explorar" && !perfilAberto()) desenhar();
   }
   function desenharTerceiro(u){
-    $("#expIdi").innerHTML = "";
+    $("#expIdi").innerHTML = ""; pintaFiltroExp(false);
     const volta = $("#expVolta"); volta.hidden = false; volta.dataset.expcat = ""; volta.innerHTML = svgI(I.seta) + esc(T("Explorar"));
     if (!pessoas.has(u)) carregarPessoa(u);
     const v = pessoas.get(u);
@@ -1737,13 +1743,16 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const cats = categorias(L), volta = $("#expVolta");
     if (expCat && !cats.some(c => c.k === expCat)) expCat = "";
     let html = "";
-    if (termo){   /* busca: resultado em grade */
+    const filtra = pintaFiltroExp(true);
+    if (termo || filtra){   /* busca e filtro: resultado em grade */
       volta.hidden = true;
-      const vis = L.filter(e => combina(nomeDe(e) + " " + (e.titulo || "") + " " + (e.origem || "") + " " + ((e.disciplina || {}).nome || "") + " " + (e.banca || ""), termo));
-      const pes = autoresCom().filter(p => combina([p.nome, p.usuario, p.bio].join(" "), termo));
+      const passa = filtra ? resultadoExp(L) : null, bate = t => !termo || combina(t, termo);
+      const vis = L.filter(e => (!passa || passa.has(e.id)) && bate(nomeDe(e) + " " + (e.titulo || "") + " " + (e.origem || "") + " " + ((e.disciplina || {}).nome || "") + " " + (e.banca || "")));
+      if (passa) vis.sort((a, b) => passa.get(b.id) - passa.get(a.id));   /* mais questões do que foi pedido primeiro */
+      const pes = filtra ? [] : autoresCom().filter(p => combina([p.nome, p.usuario, p.bio].join(" "), termo));
       if (pes.length) html += `<section class="secao"><h2>${T("Perfis")}</h2><div class="grade-pessoas">${pes.map(cartaoPessoa).join("")}</div></section>`;
       if (vis.length) html += `<section class="secao"><h2>${T("Listas")}</h2><div class="grade exp-grade">${vis.map(cartaoExp).join("")}</div></section>`;
-      const com = ((comunidade || {}).ok || []).filter(x => combina([x.titulo, x.autor, x.area, x.disciplina, x.banca].join(" "), termo));
+      const com = ((comunidade || {}).ok || []).filter(x => (!passa || passa.has("c:" + x.c)) && bate([x.titulo, x.autor, x.area, x.disciplina, x.banca].join(" ")));
       if (com.length) html += `<section class="secao"><h2>${T("Da comunidade")}</h2><div class="grade exp-grade">${com.map(x => cartaoCom(x)).join("")}</div></section>`;
     } else if (expCat){   /* uma categoria inteira, em grade */
       const c = cats.find(x => x.k === expCat);
@@ -1961,7 +1970,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     $("#nav").hidden = false;
     $("#nav").querySelectorAll("[data-aba]").forEach(b => b.dataset.aba === ab && !b.classList.contains("nav-marca") ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
     $("#vListas").hidden = ab !== "inicio"; $("#vExp").hidden = ab !== "explorar"; $("#vRev").hidden = ab !== "revisao"; $("#vPerfil").hidden = ab !== "perfil";
-    $("#busca").hidden = ab !== "inicio" && ab !== "explorar";
+    $("#busca").hidden = ab !== "inicio" && ab !== "explorar"; if (ab !== "explorar") $("#expFiltro").hidden = true;
     const ph = ab === "explorar" ? "Buscar no Explorar" : "Buscar questão ou lista";
     $("#buscaTxt").placeholder = T(ph); $("#buscaTxt").setAttribute("aria-label", T(ph));
     $("#buscaLimpa").hidden = !termo;
@@ -2040,7 +2049,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 
   /* ---------- entrada: Google ou senha ---------- */
   function mostrarEntrada(){
-    $("#principal").hidden = true; $("#nav").hidden = true; document.body.classList.remove("com-nav"); $("#busca").hidden = true; $("#trilha").hidden = true;
+    $("#principal").hidden = true; $("#nav").hidden = true; document.body.classList.remove("com-nav"); $("#busca").hidden = $("#expFiltro").hidden = true; $("#trilha").hidden = true;
     const nuvem = NUVEM.configurada, logado = !!NUVEM.usuario();
     $("#btGoogle").hidden = !nuvem || logado; $("#ou").hidden = !nuvem || logado;
     $("#entradaTxt").textContent = T("Digite a senha uma vez");   /* conta Google ainda sem a chave das provas */
@@ -2385,8 +2394,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     AL: "Nordeste", BA: "Nordeste", CE: "Nordeste", MA: "Nordeste", PB: "Nordeste", PE: "Nordeste", PI: "Nordeste", RN: "Nordeste", SE: "Nordeste",
     DF: "Centro-Oeste", GO: "Centro-Oeste", MS: "Centro-Oeste", MT: "Centro-Oeste",
     ES: "Sudeste", MG: "Sudeste", RJ: "Sudeste", SP: "Sudeste", PR: "Sul", RS: "Sul", SC: "Sul"};
+  const regDe = b => /INEP|Enamed|Revalida|ENARE/i.test(b) ? "Nacional" : MOS_UF[(/^([A-Z]{2})\s+[–-]\s/.exec(b) || [])[1]] || "";
+  const finDe = (f, b, origem) => QI.FINALIDADES.includes(f) ? f : /Revalida/i.test(b) ? "Revalida" : /Enamed/i.test(b) ? "Enamed" : b || /Resid/i.test(origem || "") ? "Residência" : "Faculdade";
   const MOS_REG = ["Nacional", "Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"];
-  const MOS_FIN = ["Residência", "Enamed", "Revalida", "Faculdade"];
+  const MOS_FIN = ["Residência", "Enamed", "Revalida", "Faculdade", "Outra"];
   const MOS_ABAS = [["ass", "Assunto"], ["banca", "Banca"], ["ano", "Ano"], ["reg", "Região"], ["fin", "Tipo"], ["lista", "Listas"], ["av", "Avançados"], ["qs", "Questões"]];
   const MOS_DIMS = ["ass", "banca", "ano", "reg", "fin", "lista", "sit", "dif"];
   let mos = null, mosRasc = null;
@@ -2397,26 +2408,72 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     for (const e of L){
       const Sit = new Map(QI.situacao(e.id, e.qs).map(x => [x.q, x.st]));
       e.qs.forEach((x, i) => {
-        const banca = x[2] || e.banca || "", uf = (/^([A-Z]{2})\s+[–-]\s/.exec(banca) || [])[1] || "";
-        const nac = /INEP|Enamed|Revalida/i.test(banca);
-        const fin = QI.FINALIDADES.includes(e.finalidade) && e.finalidade !== "Outra" ? e.finalidade : /Revalida/i.test(banca) ? "Revalida" : /Enamed/i.test(banca) ? "Enamed" : banca || /Resid/i.test(e.origem || "") ? "Residência" : "Faculdade";
+        const banca = x[2] || e.banca || "", fin = finDe(e.finalidade, banca, e.origem);
         const st = Sit.get(x[0]) || [], feita = st.some(Boolean);
         const cams = QI.caminhos(x).map(c => c.filter(Boolean));
         U.push({pid: e.id, q: x[0], k: e.id + "|" + x[0], n: i + 1, lista: nomeDe(e), banca: banca || "Sem banca", ano: String(x[8] || e.ano || ""),
-          reg: nac ? "Nacional" : MOS_UF[uf] || "", fin, dif: x[5] || "", anul: !!x[7], cams,
+          reg: regDe(banca), fin, dif: x[5] || "", anul: !!x[7], cams,
           sit: !feita ? "nova" : st.some(s => s === "errada" || s === "parcial") ? "errada" : "certa",
           chaves: new Set(cams.flatMap(c => c.map((_, j) => c.slice(0, j + 1).join("|"))))});
       });
     }
     return {L, U};
   }
+  /* ---------- filtro do Explorar (2026-12-23): as abas do mosaico, contando listas em vez de questões ----------
+     Lista do site: entra se ao menos uma questão passa em tudo. Lista da comunidade: só tem o resumo (metaExp), então cada aba
+     é conferida com o que a lista declara. Banca fora da lista conhecida vira "Outras". */
+  const EXP_ABAS = MOS_ABAS.slice(0, 5);
+  let expF = null;
+  const chavesDe = cams => new Set(cams.flatMap(c => c.map((_, j) => c.slice(0, j + 1).join("|"))));
+  function universoExp(L){
+    const U = [], conhece = new Set(Object.keys(QI.BANCAS)), txt = v => (Array.isArray(v) ? v : []).map(String);
+    for (const e of L) for (const x of e.qs || []) if (x[2] || e.banca) conhece.add(x[2] || e.banca);
+    for (const e of L) for (const x of e.qs || []){
+      const b = x[2] || e.banca || "", cams = QI.caminhos(x).map(c => c.filter(Boolean).slice(0, 3));
+      U.push({pid: e.id, banca: b || "Sem banca", ano: String(x[8] || e.ano || ""), reg: regDe(b), fin: finDe(e.finalidade, b, e.origem), cams, chaves: chavesDe(cams)});
+    }
+    for (const x of (comunidade || {}).ok || []){
+      const bs = txt(x.bancas).length ? txt(x.bancas) : x.banca ? [QI.acharBanca(x.banca) || String(x.banca)] : [];
+      const as = txt(x.assuntos).length ? txt(x.assuntos) : QI.AREAS[x.area] ? [x.area] : [], cams = as.map(a => a.split("|").slice(0, 3));
+      U.push({pid: "c:" + x.c, banca: bs.length ? bs.map(b => conhece.has(b) ? b : "Outras") : "Sem banca", ano: txt(x.anos), reg: bs.map(regDe), fin: finDe(x.fin, bs[0] || "", ""), cams, chaves: chavesDe(cams)});
+    }
+    return U;
+  }
+  /* listas que passam → quantas questões delas passam */
+  function resultadoExp(L){
+    const M = new Map(); for (const x of universoExp(L)) if (passaMos(x, expF)) M.set(x.pid, (M.get(x.pid) || 0) + 1);
+    return M;
+  }
+  const chipsF = (F, attr) => MOS_DIMS.flatMap(d => F[d].map(v => `<button class="chip" type="button" ${attr}="${d}" data-mv="${esc(v)}" aria-label="${esc(T("Tirar"))}">${esc((ROT_MOS[d] || (x => x))(v))} ${svgI('<path d="M6 6l12 12M18 6 6 18"/>')}</button>`));
+  /* botão com o número de filtros e os filtros ligados; devolve se há algum */
+  function pintaFiltroExp(mostra){
+    const chips = mostra && expF ? chipsF(expF, "data-fxtira") : [], b = $("#expFiltro");
+    b.hidden = !mostra; b.title = T("Filtros"); b.setAttribute("aria-label", b.title);
+    b.innerHTML = svgI(I.filtro) + (chips.length ? `<i>${chips.length}</i>` : "");
+    $("#expAtivos").innerHTML = chips.join("");
+    return chips.length > 0;
+  }
+  function abrirFiltroExp(){
+    const L = publicadas.filter(e => !expIdi || idiomaDe(e) === expIdi), F = JSON.parse(JSON.stringify(expF || novoF()));
+    mos = {exp: true, id: null, L, U: universoExp(L), F, fora: new Set(), aba: "ass", termo: "", abertos: new Set(F.ass.map(k => k.split("|")[0]))};
+    abreMos(T("Filtros"));
+  }
+  /* o mesmo diálogo serve ao mosaico e ao Explorar */
+  function abreMos(titulo){
+    $("#mosT").textContent = titulo; $("#mosNome").hidden = $("#mosExp").hidden = !!mos.exp; $("#mosOk").textContent = mos.exp ? T("Ver") : T("Salvar");
+    pintaMos(); $("#dlgMos").showModal();
+  }
+  $("#expFiltro").onclick = abrirFiltroExp;
+  $("#expAtivos").addEventListener("click", ev => { const b = ev.target.closest("[data-fxtira]"); if (!b) return;
+    const L = expF[b.dataset.fxtira]; L.splice(L.indexOf(b.dataset.mv), 1); desenhar(); });
+
   /* a questão passa nos filtros? (sem = aba que não conta, para os números de cada opção) */
   function passaMos(x, F, sem_){
     if (!F.anul && x.anul) return false;
     for (const d of MOS_DIMS){
       if (d === sem_ || !F[d].length) continue;
       if (d === "ass"){ if (!F.ass.some(k => x.chaves.has(k))) return false; }
-      else if (!F[d].includes(d === "lista" ? x.pid : x[d])) return false;
+      else if (![].concat(d === "lista" ? x.pid : x[d]).some(v => F[d].includes(v))) return false;
     }
     return true;
   }
@@ -2440,22 +2497,25 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       F.lista = [...extra]; U.forEach(x => { if (extra.has(x.pid) && !tem.has(x.k)) fora.add(x.k); });
     }
     mos = {id: m ? m.id : null, L, U, F, fora, aba: "ass", termo: "", abertos: new Set(F.ass.map(k => k.split("|")[0]))};
-    $("#mosT").textContent = m ? T("Editar mosaico") : T("Novo mosaico");
     $("#mosNome").value = r ? r.nome : m ? m.nome : "";
-    pintaMos(); $("#dlgMos").showModal();
+    abreMos(m ? T("Editar mosaico") : T("Novo mosaico"));
     if (!m && !r && L.length) $("#mosNome").focus();
   }
-  /* número de questões por opção de uma aba, com os outros filtros valendo */
+  /* número de questões (no Explorar, de listas) por opção de uma aba, com os outros filtros valendo */
   function contaMos(d, chave){
-    const M = new Map();
-    for (const x of mos.U){ if (!passaMos(x, mos.F, d)) continue; for (const v of chave(x)) if (v) M.set(v, (M.get(v) || 0) + 1); }
+    const M = new Map(), S = new Map();
+    for (const x of mos.U){ if (!passaMos(x, mos.F, d)) continue;
+      for (const v of new Set(chave(x).flat())) if (v){
+        if (mos.exp){ const s = S.get(v) || S.set(v, new Set()).get(v); if (s.has(x.pid)) continue; s.add(x.pid); }
+        M.set(v, (M.get(v) || 0) + 1); } }
     return M;
   }
   const opMos = (d, v, rot, n, extraCls) => { const on = mos.F[d].includes(v);
     return `<label class="mos-op${n || on ? "" : " zero"}${extraCls ? " " + extraCls : ""}"><input type="checkbox" data-md="${d}" data-mv="${esc(v)}"${on ? " checked" : ""}>${esc(rot)}<span class="n">${n || 0}</span></label>`; };
   function corpoMos(){
     const F = mos.F, a = mos.aba, termo = sem(mos.termo || "");
-    if (!mos.L.length) return `<div class="mos-vazio">${T("Minha lista está vazia")}<button class="btn primary" type="button" data-mexp>${T("Explorar")}</button></div>`;
+    if (!mos.U.length && mos.exp) return `<div class="mos-vazio">${T("Nenhuma lista publicada")}</div>`;
+    if (!mos.L.length && !mos.exp) return `<div class="mos-vazio">${T("Minha lista está vazia")}<button class="btn primary" type="button" data-mexp>${T("Explorar")}</button></div>`;
     const busca = ph => `<input type="search" class="busca" id="mosBusca" placeholder="${esc(T(ph))}" value="${esc(mos.termo || "")}" autocomplete="off">`;
     if (a === "ass"){
       const N = contaMos("ass", x => [...x.chaves]);
@@ -2486,16 +2546,16 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       return h;
     }
     if (a === "banca"){
-      const N = contaMos("banca", x => [x.banca]), V = [...new Set(mos.U.map(x => x.banca))].sort(cmp);
-      return busca("Filtrar banca") + V.filter(v => (N.get(v) || F.banca.includes(v)) && (!termo || sem(v).includes(termo))).map(v => opMos("banca", v, v === "Sem banca" ? T("Sem banca") : v, N.get(v))).join("");
+      const N = contaMos("banca", x => [x.banca]), V = [...new Set(mos.U.flatMap(x => x.banca))].sort((x, y) => (x === "Sem banca" || x === "Outras") - (y === "Sem banca" || y === "Outras") || cmp(x, y));
+      return busca("Filtrar banca") + V.filter(v => (N.get(v) || F.banca.includes(v)) && (!termo || sem(v).includes(termo))).map(v => opMos("banca", v, ROT_MOS.banca(v), N.get(v))).join("");
     }
     if (a === "ano"){
-      const N = contaMos("ano", x => [x.ano]), V = [...new Set(mos.U.map(x => x.ano).filter(Boolean))].sort().reverse();
+      const N = contaMos("ano", x => [x.ano]), V = [...new Set(mos.U.flatMap(x => x.ano).filter(Boolean))].sort().reverse();
       return V.map(v => opMos("ano", v, v, N.get(v))).join("");
     }
     if (a === "reg"){
       const N = contaMos("reg", x => [x.reg]);
-      return MOS_REG.filter(v => mos.U.some(x => x.reg === v)).map(v => opMos("reg", v, T(v), N.get(v))).join("");
+      return MOS_REG.filter(v => mos.U.some(x => [].concat(x.reg).includes(v))).map(v => opMos("reg", v, T(v), N.get(v))).join("");
     }
     if (a === "fin"){
       const N = contaMos("fin", x => [x.fin]);
@@ -2525,12 +2585,12 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     }
     return h;
   }
-  const ROT_MOS = {ass: k => k.split("|").pop(), lista: v => { const e = acha(v); return e ? nomeDe(e) : v; }, sit: v => T(({nova: "Não feitas", errada: "Erradas", certa: "Certas"})[v]),
+  const ROT_MOS = {ass: k => k.split("|").pop(), banca: v => v === "Sem banca" || v === "Outras" ? T(v) : v, lista: v => { const e = acha(v); return e ? nomeDe(e) : v; }, sit: v => T(({nova: "Não feitas", errada: "Erradas", certa: "Certas"})[v]),
     dif: v => T(({f: "Fácil", m: "Média", d: "Difícil"})[v]), reg: v => T(v), fin: v => T(v)};
   function pintaMos(foco){
     if (!mos) return;
     const F = mos.F;
-    $("#mosAbas").innerHTML = MOS_ABAS.map(([k, t]) => { const n = k === "av" ? F.sit.length + F.dif.length + (F.anul ? 1 : 0) + (F.max ? 1 : 0) : k === "qs" ? mos.fora.size : (F[k] || []).length;
+    $("#mosAbas").innerHTML = (mos.exp ? EXP_ABAS : MOS_ABAS).map(([k, t]) => { const n = k === "av" ? F.sit.length + F.dif.length + (F.anul ? 1 : 0) + (F.max ? 1 : 0) : k === "qs" ? mos.fora.size : (F[k] || []).length;
       return `<button type="button" role="tab" data-maba="${k}" aria-selected="${mos.aba === k}">${k === "av" ? svgI(I.filtro) : ""}${T(t)}${n ? `<i>${n}</i>` : ""}</button>`; }).join("");
     const abas = $("#mosAbas"), sel = abas.querySelector("[aria-selected=\"true\"]");
     if (sel && (sel.offsetLeft < abas.scrollLeft || sel.offsetLeft + sel.offsetWidth > abas.scrollLeft + abas.clientWidth)) abas.scrollLeft = sel.offsetLeft - (abas.clientWidth - sel.offsetWidth) / 2;
@@ -2538,10 +2598,11 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     c.innerHTML = corpoMos();
     if (foco !== false) c.scrollTop = y;
     if (foco === "busca"){ const b = $("#mosBusca"); if (b){ b.focus(); b.setSelectionRange(b.value.length, b.value.length); } }
-    const ativos = MOS_DIMS.flatMap(d => F[d].map(v => `<button class="chip" type="button" data-mtira="${d}" data-mv="${esc(v)}" aria-label="${esc(T("Tirar"))}">${esc((ROT_MOS[d] || (x => x))(v))} ${svgI('<path d="M6 6l12 12M18 6 6 18"/>')}</button>`));
+    const ativos = chipsF(F, "data-mtira");
     if (F.anul) ativos.push(`<button class="chip" type="button" data-mtira="anul">${T("Anuladas")} ${svgI('<path d="M6 6l12 12M18 6 6 18"/>')}</button>`);
     if (F.max) ativos.push(`<button class="chip" type="button" data-mtira="max">${F.max} ${T("sorteadas")} ${svgI('<path d="M6 6l12 12M18 6 6 18"/>')}</button>`);
     $("#mosAtivos").innerHTML = ativos.join("");
+    if (mos.exp){ const n = new Set(escolhidasMos().map(x => x.pid)).size; $("#mosN").textContent = T.n(n, "lista", "listas"); $("#mosOk").disabled = !n; return; }
     const base = escolhidasMos().filter(x => !mos.fora.has(x.k)).length, n = F.max ? Math.min(F.max, base) : base;
     $("#mosN").textContent = qtdQ(n);
     $("#mosOk").disabled = !n;
@@ -2561,6 +2622,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const ti = t.closest("[data-mtira]");
     if (ti){ const k = ti.dataset.mtira; if (k === "anul") mos.F.anul = false; else if (k === "max") mos.F.max = 0; else alternaMos(k, ti.dataset.mv); pintaMos(); return; }
     const ar = t.closest("[data-mar]"); if (ar){ const k = ar.dataset.mar; if (mos.abertos.has(k)) mos.abertos.delete(k); else mos.abertos.add(k); pintaMos(); return; }
+    if (t.closest("#mosOk") && mos.exp){ expF = mos.F; expCat = ""; d.close(); mos = null; desenhar(); window.scrollTo(0, 0); return; }
     if (t.closest("#mosOk")){
       const nome = $("#mosNome").value.trim();
       if (!nome){ tremer($("#mosNome")); $("#mosNome").focus(); return; }
@@ -2755,6 +2817,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     }
     $("#edTit").value = ED.titulo; $("#edDesc").value = ED.descricao; $("#edBanca").value = ED.banca || ""; $("#edAno").value = ED.ano || "";
     $("#edFin").innerHTML = opc(ED.finalidade || "", [["", T("Tipo")], ...QI.FINALIDADES.map(k => [k, T(k)])]);
+    if (!$("#dlBanca").options.length) $("#dlBanca").innerHTML = Object.keys(QI.BANCAS).map(b => `<option value="${esc(b)}"></option>`).join("");
     if (!$("#dlAss").options.length) $("#dlAss").innerHTML = QI.indiceAssuntos().todos.map(c => `<option value="${esc(QI.textoCaminho(c))}"></option>`).join("");
     $("#edDisc").value = ED.disc || ""; $("#edSem").value = ED.semestre || "";
     document.querySelectorAll("#edTags [data-edtag]").forEach(b => b.setAttribute("aria-pressed", String(!!ED[b.dataset.edtag])));
@@ -2802,6 +2865,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       </div></details>
     </section>`).join("");
   }
+  /* banca digitada de outro jeito ("SES DF", "Einstein") vira o nome da lista; a que não está nela fica como foi escrita */
+  $("#edBanca").addEventListener("change", ev => { const b = QI.acharBanca(ev.target.value); if (b) ev.target.value = b; });
   [["#edTit", "titulo"], ["#edDesc", "descricao"], ["#edBanca", "banca"], ["#edDisc", "disc"], ["#edSem", "semestre"]].forEach(([sel, k]) =>
     ["input", "change"].forEach(tipo => $(sel).addEventListener(tipo, ev => { if (ED[k] === ev.target.value) return; ED[k] = ev.target.value; edGuardar(); })));
   $("#edTags").addEventListener("click", ev => { const b = ev.target.closest("[data-edtag]"); if (!b) return; const k = b.dataset.edtag; ED[k] = !ED[k]; b.setAttribute("aria-pressed", String(ED[k])); edGuardar(); });
