@@ -139,6 +139,19 @@
 .erro-pe{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}`;
     document.head.appendChild(st); }
 
+  /* ---------- estatística de quem usa o Darcy (2026-12-23): o total guardado no aparelho vale na hora; o novo chega por trás ---------- */
+  if (window.QI_NUVEM && QI_NUVEM.configurada && QI_NUVEM.estat){
+    let dados = QI_NUVEM.estat.guardada(); const cod = {};
+    const listas = origem ? [...new Set(Object.values(origem).map(o => o.l))] : [id];
+    await Promise.all(listas.map(async l => { cod[l] = await QI_NUVEM.estat.codigo(l).catch(() => null); }));
+    const lista = l => (dados && cod[l] && dados[cod[l]]) || null;
+    window.QI_ESTAT = {
+      de(q, it){ const o = daQuestao(q), L = o && lista(o.l); return (L && L.q && L.q[origem ? it.replace(/^p\d+_/, "") : it]) || null; },
+      n(){ const L = origem ? null : lista(id); return (L && L.n) || 0; }
+    };
+    QI_NUVEM.estat.ler().then(d => { if (d && d !== dados){ dados = d; window.dispatchEvent(new Event("qi-estat")); } }).catch(() => {});
+  }
+
   window.PROVA = P;
   window.QI_IR = pars.get("q");
   document.title = P.titulo;
@@ -153,6 +166,6 @@
     barra.prepend(b);
   }
   const s = document.createElement("script");
-  s.src = "motor.js?v=35128a55a7";
+  s.src = "motor.js?v=b55070975f";
   document.body.appendChild(s);
 })();

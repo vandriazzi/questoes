@@ -184,7 +184,9 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    C e E no lugar das alternativas; no caderno, o caso aparece uma vez só (caso()).
    v5.29: cartão-resposta embaixo do mapa (#cartao): marca sem abrir a questão e "Corrigir" confirma todas as marcadas.
    v5.29: ajustes agrupados: Aparência (tela, tema, cores, padrão) e Cronômetro (com o olho). Paleta Minha com 4 cores
-   (qi:paleta-cores = {p, a, c, d}); as prontas ficam atrás do botão "+". */
+   (qi:paleta-cores = {p, a, c, d}); as prontas ficam atrás do botão "+".
+   v5.30: estatística "No Darcy" (quem usa o app), sempre separada da "Prova oficial": window.QI_ESTAT = {de(questão, item): [A, B, C…] | null,
+   n(): pessoas que fizeram a lista}, posto pela página do site; o evento "qi-estat" redesenha. Só vem questão com 10 respostas ou mais. */
 /* Paleta: --hue = destaque no tema claro, --hue-d = no escuro. Fundos e linhas recebem um toque da cor. */
 /* Paletas: 4 cores cada (uma linha de cartela). --hue = cor principal (botões, destaques) no claro;
    --hue-d = a principal no escuro; --t2..--t4 = cores de apoio: alternam nos ícones dos temas e tingem os painéis.
@@ -323,7 +325,8 @@ body.v-geral #tabC, body.v-geral #resultado [data-view="cad"], body.v-dia #tabC,
 .grp > summary:hover{background:var(--surface)}
 .grp-n{font:600 13.5px/1.35 var(--f-body);color:var(--ink)}
 /* ícone do bloco (tema) */
-.bi{--tn:var(--hue);width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:8px;background:color-mix(in srgb,var(--tn) 13%,var(--bg));color:var(--tn)}
+:where(.bi){--tn:var(--hue)}
+.bi{width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:8px;background:color-mix(in srgb,var(--tn) 13%,var(--bg));color:var(--tn)}
 .bi svg{width:17px;height:17px}
 .grp.at > summary .bi{background:var(--tn);color:#fff}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .bi{background:color-mix(in srgb,var(--tn) 30%,var(--bg));color:color-mix(in srgb,var(--tn) 45%,#fff)}}
@@ -396,6 +399,9 @@ body.um.dedo .pager{display:none}   /* Deslizar: troca com o dedo, sem os botõe
 .q-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
 .q-head h3{font-size:23px}
 .chip{display:inline-block;font:500 12px/1.2 var(--f-body);padding:4px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent);letter-spacing:.01em}
+.q-head .chip{background:color-mix(in srgb,var(--t4) 20%,var(--bg));color:color-mix(in srgb,var(--t4) 72%,var(--ink))}
+:root[data-theme="dark"] .q-head .chip{background:color-mix(in srgb,var(--t4) 38%,var(--bg));color:color-mix(in srgb,var(--t4) 35%,#fff)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .q-head .chip{background:color-mix(in srgb,var(--t4) 38%,var(--bg));color:color-mix(in srgb,var(--t4) 35%,#fff)}}
 .pts{font:500 13px var(--f-num);color:var(--muted)}
 .stem{max-width:72ch;font-size:16px}
 figure{margin:0;padding:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);display:grid;gap:10px;max-width:760px}
@@ -956,6 +962,7 @@ body.cd-medindo .pct{display:none!important}
 .est-dlg h3{font-size:14px;margin:0 0 8px;display:flex;justify-content:space-between;gap:10px}
 .est-dlg h3 span,.est-dlg p{font-weight:400;font-size:13px;color:var(--muted)}
 .est-dlg p{margin:6px 0 0}
+.est-dlg p + h3{margin-top:18px}
 .est-dlg ul{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
 .est-dlg li{display:grid;grid-template-columns:18px minmax(0,1fr) 48px;gap:10px;align-items:center;font-variant-numeric:tabular-nums}
 .est-dlg .tr{height:12px;border-radius:99px;background:var(--surface-2);overflow:hidden}
@@ -984,7 +991,7 @@ html[data-layout="m"] body:not(.caderno) .alts.ce:has(.cm:not([hidden])){grid-te
 .ct-t::after{content:"";width:6px;height:6px;flex:none;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;margin-right:3px}
 .ct-t[aria-expanded="true"]::after{transform:rotate(45deg)}
 .ct-t:hover{color:var(--accent)}
-.ct-g{display:grid;gap:0;align-content:start;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;background:var(--caixa);border:1px solid var(--line);border-radius:8px;padding:4px}
+.ct-g{display:grid;gap:0;align-content:start;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;background:var(--caixa);border:1px solid var(--line);border-radius:8px;padding:4px}
 .ct-l{display:flex;align-items:center;gap:4px;padding:2px 3px;border-radius:5px}
 .ct-l:nth-child(even){background:color-mix(in srgb,var(--accent) 7%,transparent)}
 .ct-l.cur{box-shadow:inset 0 0 0 1.5px var(--accent)}
@@ -998,7 +1005,7 @@ html[data-layout="m"] body:not(.caderno) .alts.ce:has(.cm:not([hidden])){grid-te
 .ct-l.ok .ct-b.certa{background:var(--ok);border-color:var(--ok);color:var(--bg)}
 .ct-l.ok .ct-b.errada{background:var(--bad);border-color:var(--bad);color:var(--bg)}
 .ct-c{justify-self:stretch;text-align:center}
-html[data-layout="d"] aside.map.ct-on{display:flex;flex-direction:column;gap:10px;height:calc(100dvh - var(--barh) - 28px)}
+html[data-layout="d"] aside.map.ct-on{display:flex;flex-direction:column;gap:10px;height:calc(100dvh - max(var(--barh) + 14px, var(--ladoy, 0px)) - 14px);max-height:none}
 html[data-layout="d"] aside.map.ct-on > *{flex:none}
 html[data-layout="d"] aside.map.ct-on .map-leg{display:none}
 html[data-layout="d"] aside.map.ct-on .map-grid{grid-template-columns:repeat(10,minmax(0,1fr));gap:2px}
@@ -1223,6 +1230,7 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
         <div><h3 data-t>Desempenho por tema</h3><div class="tbl"><table class="byq" id="byt"></table></div></div>
         <div><h3 data-t>Desempenho por dificuldade</h3><div class="tbl"><table class="byq" id="byd"></table></div></div>
         <div id="bybW" hidden><h3 data-t>Desempenho por banca</h3><div class="tbl"><table class="byq" id="byb"></table></div></div>
+        <div id="resD" hidden><h3><span data-t>No Darcy</span> <span class="muted" id="resDn" style="font-weight:400;font-size:13px"></span></h3><div class="tbl"><table class="byq" id="byDarcy"></table></div></div>
         <details class="fold"><summary data-t>Pontuação por questão</summary><div class="tbl"><table class="byq" id="byq"></table></div></details>
         <div id="hist" hidden>
           <h3 data-t>Tentativas</h3>
@@ -1266,10 +1274,10 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
 <div class="scrim" id="scrim" hidden></div>
 <div id="tut" hidden><div id="tut-spot" hidden></div><div id="tut-bal" role="dialog" aria-modal="true" aria-label="Tutorial"></div></div>
 
-<script src="idioma.js?v=de115a6042"></script>
+<script src="idioma.js?v=9aa0604a90"></script>
 <script src="site.js?v=0bdb00ec53"></script>
 <script src="nuvem-config.js?v=ce016325d5"></script>
-<script src="nuvem.js?v=da41b73591"></script>
-<script src="carregar.js?v=d36f73152b"></script>
+<script src="nuvem.js?v=c5ea0d6b5a"></script>
+<script src="carregar.js?v=b11f4581d9"></script>
 </body>
 </html>

@@ -73,7 +73,21 @@
     const antes = getOrig.call(ls, k);
     setOrig.call(ls, k, v);
     anotar(String(k), antes, String(v));
+    primeiraVez(String(k), antes, String(v));
   };
+  /* primeira resposta de cada questão objetiva (2026-12-23), para a estatística "No Darcy": qi:<lista>:c1 = {item: letra}. Nunca muda
+     depois de gravada (refazer e nova tentativa não contam) e sincroniza com a lista. Aqui, e não no motor, para valer também nos mosaicos */
+  const LETRA_OK = /^[A-J]$/;
+  const primeiraDe = s => s && typeof s === "object" && s.confirmado && !s.p1 && LETRA_OK.test(s.escolha || "") ? s.escolha : null;
+  function primeiraVez(k, antes, depois){
+    const m = /^qi:([a-z0-9][A-Za-z0-9-]*)$/.exec(k); if (!m) return;
+    const c = objeto(getOrig.call(ls, k + ":c1") || "{}") || {}; let n = 0;
+    for (const t of [antes, depois]){ const o = t == null ? null : objeto(t); if (!o) continue;
+      for (const [i, s] of Object.entries(o)){ const l = c[i] ? null : primeiraDe(s); if (l){ c[i] = l; n++; } } }
+    if (!n) return;
+    ls.setItem(k + ":c1", JSON.stringify(c));
+    const p = lerJ(LS_CPEND, {}); if (!p[m[1]]){ p[m[1]] = 1; gravarJ(LS_CPEND, p); }
+  }
   proto.removeItem = function(k){
     if (this !== ls) return remOrig.call(this, k);
     const antes = getOrig.call(ls, k);
@@ -171,8 +185,9 @@
   async function sair(){
     await carregar(); if (!fb) return;
     let enviou = false;
+    contaJa = true;
     if (usuario) try { await sincronizar(); enviou = !sujos.size && !Object.keys(lerJ(LS_LPEND, {})).length; } catch(e){}
-    await fb.auth.signOut(fb.A);
+    contaJa = false; await fb.auth.signOut(fb.A);
     if (enviou){ await esvaziarAparelho(); try { remOrig.call(ls, LS_DONO); } catch(_){} recarregar(); }
   }
 
@@ -190,6 +205,7 @@
   }
 
   /* ---------- gasto: leituras e gravações do dia neste aparelho (para medir; aparece no Sincronizar) ---------- */
+  const LS_CPEND = "qi-sync:contPend";   /* listas com resposta nova, ainda não enviada para a estatística */
   const LS_USO = "qi-sync:uso", LS_VISTO = "qi-sync:visto", LS_PEND = "qi-sync:pend", LS_CHEIA = "qi-sync:cheia";
   const lerJ = (k, pad) => { try { const v = JSON.parse(getOrig.call(ls, k) || "null"); return v == null ? pad : v; } catch(e){ return pad; } };
   const gravarJ = (k, v) => { try { setOrig.call(ls, k, JSON.stringify(v)); } catch(e){} };
@@ -531,6 +547,98 @@
     },
     async resolver(ids){ await carregar(); if (!explorar.admin()) return; await emLote(ids.map(id => b => b.delete(fb.fs.doc(fb.D, "avisos", id)))); }
   };
+  /* ---------- estatística de quem usa o Darcy (2026-12-23) ----------
+     contagens/{lista~uid} = {l, uid, r: "item:letra|item:letra", em}: as primeiras respostas de uma conta numa lista. Só a própria conta e o
+     administrador leem. publico/estat = {em, t}: o total, sem conta nenhuma, montado pelo administrador (1 vez por dia, ao abrir o app);
+     t = JSON {lista: {n: fizeram, q: {item: [A, B, C…]}}}. Questão com menos de 10 respostas e lista com menos de 5 pessoas não entram.
+     Lista do Darcy: o id; da comunidade: o código do link. Ligada para todos; qi:_cont = "0" (Ajustes) desliga e apaga o que foi enviado.
+     Gasto: 1 gravação por lista a cada 10 min de uso, no máximo, e 1 ao sair; 1 leitura a cada 12 h para mostrar. */
+  const LS_CONT = "qi-sync:cont", LS_ESTAT = "qi-sync:estat", EST_VALE = 12 * 36e5, EST_VELHA = 24 * 36e5, MIN_Q = 10, MIN_L = 5;
+  let contaJa = false;   /* saindo da conta: manda sem esperar os 10 min */
+  const contaLigada = () => getOrig.call(ls, "qi:_cont") !== "0";
+  /* lista daqui → nome na estatística; null = não conta (autoral que não está no Explorar, mosaico, apagada) */
+  async function codigoEst(id){
+    if (!/^[a-z0-9]/.test(id) || /^mos-/.test(id)) return null;
+    const imp = window.QI && window.QI.importadas, rec = imp ? await imp.ler(id) : null;
+    if (rec) return rec.origemLink ? rec.origemLink.c : rec.link && rec.link.pub ? rec.link.c : null;
+    return /^(aut|imp)-/.test(id) ? null : id;
+  }
+  function primeirasDe(id){
+    const S0 = objeto(getOrig.call(ls, "qi:" + id) || "{}") || {}, r = {};
+    for (const [i, s] of Object.entries(S0)){ const l = primeiraDe(s); if (l) r[i] = l; }
+    return Object.assign(r, objeto(getOrig.call(ls, "qi:" + id + ":c1") || "{}") || {});
+  }
+  const docCont = l => fb.fs.doc(fb.D, "contagens", l + "~" + usuario.uid);
+  async function contarRespostas(U){
+    const uid = usuario.uid, todos = lerJ(LS_CONT, {}), meu = todos[uid];
+    /* a escolha pode ter mudado em outro aparelho e ainda não ter descido: espera a próxima volta */
+    const i = (U.indice || {})._cont; if (i && i !== ((lerJ(LS_VISTO, {})[uid]) || {})._cont) return;
+    if (!contaLigada()){
+      if (meu === 0) return;
+      const r = await fb.fs.getDocs(fb.fs.query(fb.fs.collection(fb.D, "contagens"), fb.fs.where("uid", "==", uid))); usar(Math.max(1, r.size || 0), 0);
+      const ids = []; r.forEach(d => ids.push(d.id));
+      await emLote(ids.map(x => b => b.delete(fb.fs.doc(fb.D, "contagens", x))));
+      todos[uid] = 0; gravarJ(LS_CONT, todos); return;
+    }
+    const feito = meu || {}, pend = lerJ(LS_CPEND, {}), saindo = contaJa || document.visibilityState === "hidden", ag = Date.now();
+    /* primeira vez nesta conta (ou religou): tudo o que já foi respondido */
+    const ids = meu ? Object.keys(pend) : [...meusGrupos()].filter(g => /^[a-z0-9]/.test(g));
+    const ops = [], prontos = [];
+    for (const id of ids){
+      const l = await codigoEst(id); if (!l){ prontos.push(id); continue; }
+      if (meu && !saindo && feito[l] && ag - feito[l].em < 6e5) continue;
+      const r = Object.entries(primeirasDe(id)).filter(([k, v]) => /^[A-Za-z0-9_.-]{1,40}$/.test(k) && LETRA_OK.test(v)).sort((a, b) => a[0] < b[0] ? -1 : 1).map(x => x.join(":")).join("|").slice(0, 20000);
+      prontos.push(id); if (!r || (feito[l] && feito[l].r === r.length)) continue;
+      ops.push(b => b.set(docCont(l), {l, uid, r, em: ag})); feito[l] = {em: ag, r: r.length};
+    }
+    if (ops.length) await emLote(ops);
+    todos[uid] = feito; gravarJ(LS_CONT, todos);
+    const p2 = lerJ(LS_CPEND, {}); prontos.forEach(x => delete p2[x]); gravarJ(LS_CPEND, p2);
+  }
+  let estP = null;
+  const lerTexto = t => { try { return JSON.parse(t) || {}; } catch(_){ return {}; } };
+  async function montarEstat(){
+    const r = await fb.fs.getDocs(fb.fs.query(fb.fs.collection(fb.D, "contagens"), fb.fs.limit(5000))); usar(Math.max(1, r.size || 0), 0);
+    const vit = await lerVitrine().catch(() => null), QI = window.QI, ch = QI.chaveValida ? await QI.chaveValida() : null;
+    const cat = ch ? await QI.catalogoCache(ch) : [], tam = {}, valem = {};
+    if (!cat.length) return null;   /* sem a chave não dá para conferir as listas */
+    cat.forEach(e => { tam[e.id] = e.n; valem[e.id] = new Set(e.itens); });
+    ((vit && vit.itens) || []).forEach(x => { tam[x.c] = x.n || 0; });
+    const T = {};
+    r.forEach(d => { const x = d.data(); if (!(x.l in tam) || typeof x.r !== "string") return;
+      const L = T[x.l] ||= {n: 0, q: {}}, vistos = new Set();
+      for (const par of x.r.split("|")){ const [i, a] = par.split(":"); if (!LETRA_OK.test(a || "") || !/^[A-Za-z0-9_.-]{1,40}$/.test(i) || i === "__proto__" || vistos.has(i) || (valem[x.l] && !valem[x.l].has(i))) continue;
+        vistos.add(i); const c = L.q[i] ||= []; const k = a.charCodeAt(0) - 65; while (c.length <= k) c.push(0); c[k]++; }
+      if (vistos.size >= Math.max(1, tam[x.l] / 2)) L.n++; });
+    const sai = {};
+    for (const [l, L] of Object.entries(T)){
+      const q = Object.fromEntries(Object.entries(L.q).filter(([, c]) => c.reduce((a, b) => a + b, 0) >= MIN_Q)), o = {};
+      if (L.n >= MIN_L) o.n = L.n; if (Object.keys(q).length) o.q = q; if (Object.keys(o).length) sai[l] = o;
+    }
+    const t = JSON.stringify(sai); if (t.length > 900000) throw new Error("estatística grande demais");
+    await fb.fs.setDoc(fb.fs.doc(fb.D, "publico", "estat"), {em: Date.now(), t}); usar(0, 1);
+    gravarJ(LS_ESTAT, {lida: Date.now(), em: Date.now(), t}); return t;
+  }
+  const estat = {
+    ligada: contaLigada, codigo: codigoEst,
+    guardada(){ const c = lerJ(LS_ESTAT, null); return c && c.t ? lerTexto(c.t) : null; },
+    /* o total ({lista: {n, q}}) ou null; 1 leitura a cada 12 h. O administrador remonta quando passa de 1 dia */
+    ler(){
+      return estP ||= (async () => {
+        await carregar(); if (!fb || !usuario) return null;
+        const c = lerJ(LS_ESTAT, null), adm = ADMINS.includes(usuario.uid); let t = c && c.t, em = (c && c.em) || 0;
+        if (!c || Date.now() - (c.lida || 0) > EST_VALE){
+          const d = await fb.fs.getDoc(fb.fs.doc(fb.D, "publico", "estat")); usar(1, 0);
+          t = d.exists() ? d.data().t : ""; em = d.exists() ? d.data().em || 0 : 0; gravarJ(LS_ESTAT, {lida: Date.now(), em, t});
+        }
+        if (adm && Date.now() - em > EST_VELHA) try { t = (await montarEstat()) || t; } catch(e){ console.warn("estatística:", e); }
+        return t ? lerTexto(t) : null;
+      })().finally(() => { estP = null; });
+    },
+    montar: montarEstat,
+    /* mudou a opção nos Ajustes: manda (ou apaga) logo */
+    mudou(){ return sincronizar(["_cont"]); }
+  };
   const link = {
     codigo: c => CODIGO.test(c || ""),
     /* liga (ou atualiza) o link da lista id; devolve o código */
@@ -667,7 +775,7 @@
   async function esvaziarAparelho(){
     const ks = []; for (let i = 0; i < ls.length; i++){ const k = ls.key(i); if (grupoDe(k)) ks.push(k); }
     ks.forEach(k => { try { remOrig.call(ls, k); } catch(_){} });
-    gravarMeta({}); sujos = new Set(); gravarPend(); geracao.clear(); gravarJ(LS_LPEND, {});
+    gravarMeta({}); sujos = new Set(); gravarPend(); geracao.clear(); gravarJ(LS_LPEND, {}); gravarJ(LS_CPEND, {});
     const imp = window.QI && window.QI.importadas;
     if (imp && imp.ids) for (const id of await imp.ids()) await imp.apagar(id);
   }
@@ -746,6 +854,7 @@
       vistoTodos[uid] = visto; gravarJ(LS_VISTO, vistoTodos);
       if (completa && !grupos){ cheia[uid] = Date.now(); gravarJ(LS_CHEIA, cheia); }
       try { mudaram += await sincListas(uid, U, !grupos); } catch(e){ console.warn("listas na nuvem:", e); }
+      try { await contarRespostas(U); } catch(e){ console.warn("estatística:", e); }
       guardarU();   /* índice e listas atualizados por este envio */
       if (trocou) recarregar();                             // a tela ainda mostra a conta anterior
       return mudaram;
@@ -772,7 +881,7 @@
   window.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden"){
       saiuEm = Date.now();
-      if (usuario && (sujos.size || Object.keys(lerLPend()).length)){ clearTimeout(espera); sujoDesde = 0; sincronizar([...sujos]).catch(() => {}); }
+      if (usuario && (sujos.size || Object.keys(lerLPend()).length || (contaLigada() && Object.keys(lerJ(LS_CPEND, {})).length))){ clearTimeout(espera); sujoDesde = 0; sincronizar([...sujos]).catch(() => {}); }
     } else if (Date.now() - saiuEm > 3000) trazer();
   });
   window.addEventListener("online", trazer);
@@ -780,7 +889,7 @@
 
   window.QI_NUVEM = {
     configurada: !!CFG,
-    carregar, entrar, sair, sincronizar, trocarChave, perfil, listaMudou, link, avisos, explorar,
+    carregar, entrar, sair, sincronizar, trocarChave, perfil, listaMudou, link, avisos, explorar, estat,
     usuario: () => usuario,
     uso: () => { const u = lerJ(LS_USO, null); return u && u.d === new Date().toLocaleDateString("sv") ? u : {l: 0, g: 0}; },
     aoMudarUsuario: f => { ouvintes.add(f); return () => ouvintes.delete(f); },

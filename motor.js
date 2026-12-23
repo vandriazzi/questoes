@@ -201,18 +201,23 @@
   const ansHead = h => `<div class="ans-h"><h4>${h}</h4><button class="btn ghost ans-t" data-act="ocultar" type="button" aria-expanded="false" title="${T("Mostrar ou ocultar o gabarito (G)")}"><span data-tl>${T("Mostrar")}</span><span class="car" aria-hidden="true">▴</span></button></div>`;
   /* estatística da prova oficial: só em questão de um item objetivo */
   const ESTL = "ABCDE", estatDe = q => q.estat && q.estat.n > 0 && q.itens.length === 1 && q.itens[0].tipo === "objetiva" ? q.estat : null;
-  const pctEst = (q, id) => { const e = estatDe(q), i = ESTL.indexOf(id); return e ? Math.round(100 * (e.c[i] || 0) / e.n) : 0; };
+  /* quem usa o Darcy: mesmo formato {n, c}; a oficial tem prioridade ao lado da alternativa */
+  const darcyDe = q => { const E = window.QI_ESTAT, i = q.itens[0]; if (!E || q.itens.length !== 1 || i.tipo !== "objetiva") return null;
+    const c = E.de(q.id, i.id), n = c ? c.reduce((a, x) => a + (x || 0), 0) : 0; return n ? {n, c, darcy: true} : null; };
+  const numEst = q => estatDe(q) || darcyDe(q);
+  const acertoEst = (q, e) => 100 * (e.c[ESTL.indexOf(q.itens[0].correta)] || 0) / e.n;
   const IC_EST = '<path d="M4 20h16"/><path d="M7 16v-5M12 16V5M17 16V9"/>';
   function abrirEstat(id){
-    const q = qById.get(id), e = q && estatDe(q); if (!e) return;
-    const it = q.itens[0], s = st(it.id), el = document.getElementById(it.id), v = e.c[it.alternativas.length] || 0;
-    const d = document.createElement("dialog"); d.className = "est-dlg"; d.setAttribute("aria-labelledby", "estT");
-    d.innerHTML = `<h2 id="estT">${T("Questão {n}", {n: numDe(q)})}</h2>
-      <h3>${T("Prova oficial")}<span>${T("{n} pessoas", {n: e.n.toLocaleString(T.locale ? T.locale() : "pt-BR")})}</span></h3>
+    const q = qById.get(id); if (!q || !numEst(q)) return;
+    const it = q.itens[0], s = st(it.id), el = document.getElementById(it.id);
+    const parte = (nome, e, pe) => { if (!e) return ""; const v = e.darcy ? 0 : e.c[it.alternativas.length] || 0; return `
+      <h3>${nome}<span>${T("{n} pessoas", {n: e.n.toLocaleString(T.locale ? T.locale() : "pt-BR")})}</span></h3>
       <ul>${[...el.querySelectorAll(".alt")].map(l => { const a = l.dataset.alt, p = 100 * (e.c[ESTL.indexOf(a)] || 0) / e.n;
         return `<li class="${a === it.correta && q.anulada !== "anulada" ? "ok" : a === s.escolha ? "ruim" : ""}"><b>${l.querySelector(".L").textContent}</b><span class="tr"><i style="width:${p.toFixed(1)}%"></i></span><span class="p">${p.toFixed(p < 10 ? 1 : 0).replace(".", ",")}%</span></li>`; }).join("")}</ul>
       ${v ? `<p>${T("Em branco")}: ${(100 * v / e.n).toFixed(1).replace(".", ",")}%</p>` : ""}
-      <p>${esc(e.f)}</p><div class="row"><button class="btn" type="button">${T("Fechar")}</button></div>`;
+      <p>${esc(pe)}</p>`; };
+    const d = document.createElement("dialog"); d.className = "est-dlg"; d.setAttribute("aria-labelledby", "estT"); const of = estatDe(q);
+    d.innerHTML = `<h2 id="estT">${T("Questão {n}", {n: numDe(q)})}</h2>${parte(T("Prova oficial"), of, of && of.f)}${parte(T("No Darcy"), darcyDe(q), T("Primeira resposta de cada pessoa, sem nome."))}<div class="row"><button class="btn" type="button">${T("Fechar")}</button></div>`;
     d.addEventListener("click", ev => { if (ev.target === d || ev.target.closest(".btn")) d.close(); });
     d.addEventListener("close", () => d.remove()); body.appendChild(d); d.showModal();
   }
@@ -222,7 +227,7 @@
     b += `<div class="ask">${it.enunciado}</div>`;
     if (it.tipo === "objetiva"){
       b += `<ul class="alts${ehCE(it) ? " ce" : ""}" role="radiogroup">` + it.alternativas.map(a =>
-        `<li><button class="risca" type="button" data-risca="${a.id}" aria-pressed="false" title="${T("Eliminar alternativa {x}", {x: a.id})}" aria-label="${T("Eliminar alternativa {x}", {x: a.id})}">✕</button><label class="alt" data-alt="${a.id}"><input type="radio" name="r-${it.id}" value="${a.id}" id="r-${it.id}-${a.id}"><span>${estatDe(it._q) ? `<span class="pct" title="${T("Prova oficial")}">${pctEst(it._q, a.id)}%</span>` : ""}<span class="L">${a.id}</span>${a.texto}</span><span class="cm" hidden>${a.comentario||""}</span></label></li>`).join("") + `</ul>
+        `<li><button class="risca" type="button" data-risca="${a.id}" aria-pressed="false" title="${T("Eliminar alternativa {x}", {x: a.id})}" aria-label="${T("Eliminar alternativa {x}", {x: a.id})}">✕</button><label class="alt" data-alt="${a.id}"><input type="radio" name="r-${it.id}" value="${a.id}" id="r-${it.id}-${a.id}"><span><span class="pct"></span><span class="L">${a.id}</span>${a.texto}</span><span class="cm" hidden>${a.comentario||""}</span></label></li>`).join("") + `</ul>
         <div class="row"><button class="btn primary" data-act="confirmar" type="button" disabled>${T("Confirmar resposta")}</button><button class="btn ghost" data-act="refazer" type="button" hidden>${T("Refazer")}</button></div>
         <div class="ans" hidden>${ansHead(T("Gabarito"))}<div class="ans-b">${it.resposta||""}${videoHTML(it)}</div></div>`;
     } else {
@@ -261,7 +266,7 @@
   }
   function questaoHTML(q, o){
     return `<section class="q" id="${q.id}" data-q="${q.id}" style="--o:${o}">
-      <div class="q-head"><h3>${T("Questão {n}", {n: `<span data-qn>${q.numero}</span>`})}</h3><span class="pts">${T("{n} pontos", {n: num(q.pontos,1)})}</span><span class="chip">${q.tema}</span><span class="qbts"><button class="qflag" type="button" data-flag="${q.id}" aria-pressed="false" title="${T("Marcar para revisar (M)")}">${svgI(BI_FLAG)}<span class="ql">${T("Marcar")}</span></button>${window.QI_ADIAR ? `<button class="qflag qerro" type="button" data-adiar="${q.id}" aria-pressed="${window.QI_ADIAR.tem(q.id)}" title="${T("Adiar")}" aria-label="${T("Adiar")}">${svgI('<circle cx="11" cy="13" r="7.5" fill="none"/><path d="M11 9v4l2.5 2" fill="none"/><path d="M17 4.5h4M19 2.5v4" fill="none"/>')}</button>` : ""}${window.QI_NOTA ? `<button class="qflag qerro" type="button" data-nota="${q.id}" aria-pressed="${window.QI_NOTA.tem(q.id)}" title="${T("Anotação")} (N)" aria-label="${T("Anotação")}">${svgI('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>')}</button>` : ""}${estatDe(q) ? `<button class="qflag qerro qest" type="button" data-est="${q.id}" title="${T("Estatística")}" aria-label="${T("Estatística")}">${svgI(IC_EST)}</button>` : ""}${window.QI_ERRO && window.QI_ERRO.tem(q.id) ? `<button class="qflag qerro" type="button" data-erro="${q.id}" title="${T("Avisar erro")}" aria-label="${T("Avisar erro")}">${svgI('<path d="M12 4 2.8 19.5h18.4z" fill="none"/><path d="M12 10v4.2M12 16.9v.1"/>')}</button>` : ""}</span></div>
+      <div class="q-head"><h3>${T("Questão {n}", {n: `<span data-qn>${q.numero}</span>`})}</h3><span class="pts">${T("{n} pontos", {n: num(q.pontos,1)})}</span><span class="chip">${q.tema}</span><span class="qbts"><button class="qflag" type="button" data-flag="${q.id}" aria-pressed="false" title="${T("Marcar para revisar (M)")}">${svgI(BI_FLAG)}<span class="ql">${T("Marcar")}</span></button>${window.QI_ADIAR ? `<button class="qflag qerro" type="button" data-adiar="${q.id}" aria-pressed="${window.QI_ADIAR.tem(q.id)}" title="${T("Adiar")}" aria-label="${T("Adiar")}">${svgI('<circle cx="11" cy="13" r="7.5" fill="none"/><path d="M11 9v4l2.5 2" fill="none"/><path d="M17 4.5h4M19 2.5v4" fill="none"/>')}</button>` : ""}${window.QI_NOTA ? `<button class="qflag qerro" type="button" data-nota="${q.id}" aria-pressed="${window.QI_NOTA.tem(q.id)}" title="${T("Anotação")} (N)" aria-label="${T("Anotação")}">${svgI('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>')}</button>` : ""}${q.itens.length === 1 && q.itens[0].tipo === "objetiva" ? `<button hidden class="qflag qerro qest" type="button" data-est="${q.id}" title="${T("Estatística")}" aria-label="${T("Estatística")}">${svgI(IC_EST)}</button>` : ""}${window.QI_ERRO && window.QI_ERRO.tem(q.id) ? `<button class="qflag qerro" type="button" data-erro="${q.id}" title="${T("Avisar erro")}" aria-label="${T("Avisar erro")}">${svgI('<path d="M12 4 2.8 19.5h18.4z" fill="none"/><path d="M12 10v4.2M12 16.9v.1"/>')}</button>` : ""}</span></div>
       <div class="stem">${q.enunciado}</div>
       ${q.figura ? `<figure><figcaption>${q.figura.legenda}</figcaption><div class="figbox">${q.figura.svg || `<img src="${q.figura.img}" alt="${esc(q.figura.alt||q.figura.legenda)}">`}</div>${q.figura.nota?`<div class="note">${q.figura.nota}</div>`:""}</figure>` : ""}
       ${q.itens.map(itemHTML).join("")}
@@ -552,6 +557,10 @@
     window.qiTema(); syncPrefs(); showTip($("#temaBtn"), 1500);
   });
   window.addEventListener("resize", relayout);
+  /* no alto da página o painel do mapa começa mais embaixo: --ladoy = onde ele começa, para o cartão acabar sempre dentro da tela */
+  { let q = 0; const lado = () => { q = 0; document.documentElement.style.setProperty("--ladoy", Math.max(0, Math.round($(".layout").getBoundingClientRect().top)) + "px"); };
+    const pede = () => { q ||= requestAnimationFrame(lado); };
+    window.addEventListener("scroll", pede, {passive:true}); window.addEventListener("resize", pede); lado(); }
   if (window.ResizeObserver) new ResizeObserver(setBarH).observe(bar);
 
   /* ---------- paleta de cores (lista com amostras) ---------- */
@@ -576,7 +585,7 @@
     const prontas = PALETAS.filter(p=>p[2]);
     /* a escolhida, a Minha e, atrás do "+", as outras prontas */
     $("#palLista").innerHTML = prontas.filter(p=>p[0]===o[0]).map(linha).join("") +
-      `<div class="pp-minha${o[0]==="propria" ? " on" : ""}"><button type="button" role="radio" aria-checked="${o[0]==="propria"}" data-pal="propria">${T("Minha")}</button><span class="pp-cores">${["p","a","c","d"].map((k,i)=>`<input type="color" data-cor="${k}" value="${mc[k]}" title="${T("Cor {n}", {n: i+1})}" aria-label="${T("Cor {n}", {n: i+1})}">`).join("")}</span></div>` +
+      `<div class="pp-minha${o[0]==="propria" ? " on" : ""}"><button type="button" role="radio" aria-checked="${o[0]==="propria"}" data-pal="propria">${T("Minha")}</button><span class="pp-cores">${["p","a","c","d"].map((k,i)=>`<input type="color" data-cor="${k}" value="${mc[k]}" title="${[T("Botões"), T("Painel dos temas"), T("Painel do mapa"), T("Etiqueta do tema")][i]}" aria-label="${[T("Botões"), T("Painel dos temas"), T("Painel do mapa"), T("Etiqueta do tema")][i]}">`).join("")}</span></div>` +
       `<button type="button" class="pp-mais" aria-expanded="${palMais}" title="${T("Mais paletas")}" aria-label="${T("Mais paletas")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>` +
       (palMais ? prontas.filter(p=>p[0]!==o[0]).map(linha).join("") : "");
   }
@@ -1207,9 +1216,11 @@
       const locked = !!s.confirmado, risc = s.riscadas || {};
       el.querySelector(".alts").classList.toggle("locked", locked);
       el.querySelector(".alts").classList.toggle("foco", locked && !gabVis(it));
+      const est = numEst(it._q), eb = el.closest("section.q").querySelector(".qest"); if (eb) eb.hidden = !est;
       el.querySelectorAll(".alt").forEach(l=>{
         const id=l.dataset.alt, inp=l.querySelector("input");
         l.classList.toggle("riscada", !!risc[id]);
+        const pc = l.querySelector(".pct"); pc.textContent = est ? Math.round(100 * (est.c[ESTL.indexOf(id)] || 0) / est.n) + "%" : ""; pc.title = est ? (est.darcy ? T("No Darcy") : T("Prova oficial")) : "";
         const rb = el.querySelector(`[data-risca="${id}"]`);
         rb.setAttribute("aria-pressed", String(!!risc[id])); rb.disabled = locked;
         const L = (LETRA.get(it.id) || {})[id] || id;
@@ -1348,6 +1359,8 @@
       ${PROVA.notaMax ? `<div class="stat"><span class="v">${frv(ptsGanhos*escala,PROVA.notaMax)}</span><span class="k">${T("nota na escala da prova · {p}", {p: pct(ptsGanhos,totPts)})}</span></div>` : ""}
       ${(() => { const L = PROVA.questoes.filter(q => estatDe(q) && !q.anulada && ["certa", "errada", "parcial"].includes(st(q.itens[0].id).status));
         return L.length ? `<div class="stat"><span class="v">${Math.round(L.reduce((a, q) => a + 100 * (q.estat.c[ESTL.indexOf(q.itens[0].correta)] || 0) / q.estat.n, 0) / L.length)}%</span><span class="k">${T("prova oficial, nas mesmas questões")}</span></div>` : ""; })()}
+      ${(() => { const L = PROVA.questoes.filter(q => darcyDe(q) && !q.anulada && ["certa", "errada", "parcial"].includes(st(q.itens[0].id).status));
+        return L.length ? `<div class="stat"><span class="v">${Math.round(L.reduce((a, q) => a + acertoEst(q, darcyDe(q)), 0) / L.length)}%</span><span class="k">${T("no Darcy, nas mesmas questões")}</span></div>` : ""; })()}
       <div class="stat ok"><span class="v">${c.certa}</span><span class="k">${T("certas")}</span></div>
       <div class="stat mid"><span class="v">${c.parcial}</span><span class="k">${T("parciais")}</span></div>
       <div class="stat bad"><span class="v">${c.errada}</span><span class="k">${T("erradas")}</span></div>
@@ -1359,6 +1372,11 @@
     $("#byt").innerHTML = `<thead><tr><th>${T("Tema|bloco")}</th><th class="num">${T("Itens")}</th><th class="num">${T("Certas")}</th><th class="num">${T("Parciais")}</th><th class="num">${T("Erradas")}</th><th class="num">${T("Pontos")}</th><th class="num">%</th>${comT?`<th class="num">${T("Tempo")}</th>`:""}</tr></thead><tbody>` +
       GRUPOS.map(g=>{ const v=g.itens.reduce((a,i)=>a+i.pontos,0), gg=ganho(g.itens);
         return `<tr><td>${g.nome}</td><td class="num">${g.itens.length}</td><td class="num">${cont(g.itens,"certa")}</td><td class="num">${cont(g.itens,"parcial")}</td><td class="num">${cont(g.itens,"errada")}</td><td class="num">${fr(gg,v)}</td><td class="num">${pct(gg,v)}</td>${comT?`<td class="num">${tQ(g.qs)}</td>`:""}</tr>`; }).join("") + `</tbody>`;
+    /* no Darcy: as mais erradas entre as que você já respondeu (as outras ficam de fora, para não dar pista) */
+    { const E = window.QI_ESTAT, L = PROVA.questoes.filter(q => !q.anulada && st(q.itens[0].id).confirmado && darcyDe(q)).map(q => ({q, e: darcyDe(q)})).map(x => ({...x, p: acertoEst(x.q, x.e)})).sort((a, b) => a.p - b.p).slice(0, 10), n = E && E.n ? E.n() : 0;
+      $("#resD").hidden = !L.length; $("#resDn").textContent = n ? T.n(n, "pessoa fez", "pessoas fizeram") : "";
+      $("#byDarcy").innerHTML = !L.length ? "" : `<thead><tr><th>${T("Mais erradas")}</th><th>${T("Tema|bloco")}</th><th class="num">${T("Acerto")}</th><th class="num">${T("Você")}</th></tr></thead><tbody>` +
+        L.map(({q, p}) => { const s = st(q.itens[0].id).status; return `<tr><td><button class="map-link" type="button" data-go="${q.id}">${T("Q{n}", {n: numDe(q)})}</button></td><td>${q.tema}</td><td class="num">${Math.round(p)}%</td><td class="num">${s === "certa" ? "✓" : "✕"}</td></tr>`; }).join("") + "</tbody>"; }
     const difs = Object.keys(DIF).filter(d=>ITENS.some(i=>i.dificuldade===d));
     $("#byd").innerHTML = difs.length ? `<thead><tr><th>${T("Dificuldade")}</th><th class="num">${T("Itens")}</th><th class="num">${T("Certas")}</th><th class="num">${T("Parciais")}</th><th class="num">${T("Erradas")}</th><th class="num">${T("Pontos")}</th><th class="num">%</th></tr></thead><tbody>` +
       difs.map(d=>{ const its=ITENS.filter(i=>i.dificuldade===d), v=its.reduce((a,i)=>a+i.pontos,0), gg=ganho(its);
@@ -1931,5 +1949,6 @@
     /* imagens e fontes chegam depois e mudam a altura: repagina uma vez (as capas de vídeo ficam fora: só carregam ao aparecer) */
     if (document.fonts) Promise.all([document.fonts.ready, ...[...mainEl.querySelectorAll("figure img, .alt img, .stem img")].filter(i => i.loading !== "lazy").map(i => i.complete || new Promise(ok => i.onload = i.onerror = ok))]).then(() => setTimeout(agenda, 0));
   }
+  window.addEventListener("qi-estat", () => refresh());
   if (window.QI_IR && qById.has(window.QI_IR)){ const alvo = window.QI_IR; if (view === "cad") setView("q", {restore:false}); setTimeout(()=>go(alvo), 0); }
 })();

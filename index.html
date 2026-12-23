@@ -126,10 +126,10 @@ window.qiPaleta = function(){ document.documentElement.setAttribute("data-paleta
   --bg:#1d1611; --surface:#261d16; --surface-2:#30251c; --ink:#efe3d1; --muted:#b4a28b; --line:#41321f;
   --accent-ink:#1d1611; --accent-soft:#3b2b1c; --ok-soft:#1f2d1c; --mid-soft:#3a2b12; --bad-soft:#3d1d17; --scrim:rgba(0,0,0,.6)}}
 /* paleta do app (cores da logo): verde #26705b, marinho #193d5f, marrom #653f24, bege #ddcbaf.
-   Claro: fundo bege; escuro: fundo marinho. Vem depois das cores do motor para valer por cima delas. */
+   Claro: branco esverdeado com painéis em verde suave (antes bege, que puxava para o laranja); escuro: fundo marinho. Vem depois das cores do motor para valer por cima delas. */
 :root[data-paleta="darcy"]{--hue:#26705b; --hue-d:#74c7ab; --t2:#193d5f; --t3:#653f24; --t4:#a87a3e;
-  --bg:#f8f4ec; --caixa:#fffdf8; --surface:#f2ebdf; --surface-2:#e9dfcf; --ink:#1d2925; --muted:#62695f; --line:#e0d5c3;
-  --accent-soft:#dcebe2; --scrim:rgba(25,38,48,.45)}
+  --bg:#f7faf7; --caixa:#ffffff; --surface:#e8f1eb; --surface-2:#d7e6dc; --ink:#16261f; --muted:#54645b; --line:#c8dace;
+  --accent-soft:#cfe6da; --scrim:rgba(25,38,48,.45)}
 :root[data-paleta="darcy"][data-theme="dark"]{
   --bg:#0c1620; --caixa:#101c27; --surface:#122130; --surface-2:#182a3b; --ink:#e7ece8; --muted:#98a8b2; --line:#22364a;
   --accent-ink:#0c1620; --accent-soft:#143229; --scrim:rgba(0,0,0,.6)}
@@ -995,10 +995,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=de115a6042"></script>
+<script src="idioma.js?v=9aa0604a90"></script>
 <script src="site.js?v=0bdb00ec53"></script>
 <script src="nuvem-config.js?v=ce016325d5"></script>
-<script src="nuvem.js?v=da41b73591"></script>
+<script src="nuvem.js?v=c5ea0d6b5a"></script>
 <script>
 (function(){
   "use strict";
@@ -1150,14 +1150,14 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   }
 
   /* ---------- cartões ---------- */
-  function corpoCartao(e, onde){
+  function corpoCartao(e, onde, extra = ""){
     const D = e.mosaico ? {icone: "camadas"} : e.disciplina || {}, cor = /^#[0-9a-f]{6}$/i.test(D.cor || "") ? D.cor : "";
     const pr = e.mosaico ? progressoMos(e) : QI.progresso(e.id, e.itens);
     const pct = pr.total ? Math.round(100 * pr.feitos / pr.total) : 0;
     const meta = [e.mosaico ? T("Mosaico") : e.origem, qtdQ(e.n)].filter(Boolean).join(" · ");
     return `<span class="logo" style="${cor ? "--dc:" + cor : ""}" aria-hidden="true">${svgI(BI[D.icone] || BI.livro)}</span>
         <span class="t">${esc(nomeDe(e))}${e.importada ? `<span class="etq">${T("Importada")}</span>` : ""}${e.pub && ST_EXP[expSt()[e.link]] ? `<span class="etq">${T(ST_EXP[expSt()[e.link]])}</span>` : ""}</span>
-        <span class="m">${onde ? `<span class="onde">${esc(onde)}</span> · ` : ""}${esc(meta)}</span>
+        <span class="m">${onde ? `<span class="onde">${esc(onde)}</span> · ` : ""}${esc(meta)}${extra}</span>
         ${pr.feitos ? `<span class="p"><span class="barra"><i style="width:${pct}%"></i></span><span class="m">${txtAcerto(pr)}</span></span>` : ""}`;
   }
   function cartao(e, destaque, onde){
@@ -1171,7 +1171,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function cartaoExp(e){
     const tem = naMinha(e), nome = nomeDe(e);
     return `<div class="card-w exp${tem ? " na-lista" : ""}">
-      <button class="card" type="button" data-abrir="${esc(e.id)}">${corpoCartao(e)}${idiomaDe(e) !== T.idioma() ? `<span class="etq idi" lang="${idiomaDe(e)}">${idiomaDe(e).toUpperCase()}</span>` : ""}</button>
+      <button class="card" type="button" data-abrir="${esc(e.id)}">${corpoCartao(e, "", fizeram(e.id))}${idiomaDe(e) !== T.idioma() ? `<span class="etq idi" lang="${idiomaDe(e)}">${idiomaDe(e).toUpperCase()}</span>` : ""}</button>
       <button class="add${tem ? " tem" : ""}" type="button" data-add="${esc(e.id)}" aria-pressed="${tem}" aria-label="${esc(tem ? T("Tirar {x} da Minha lista", {x: nome}) : T("Adicionar {x} à Minha lista", {x: nome}))}" >${svgI(tem ? I.tem : I.add)}<span>${tem ? T("Na lista") : T("Minha lista")}</span></button>
     </div>`;
   }
@@ -2494,7 +2494,16 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       <span class="m">${[semAutor ? "" : autorHTML(x.autor), ...[x.area || x.disciplina, x.banca, qtdQ(x.n || 0)].map(esc)].filter(Boolean).join(" · ")}${contadores(x)}</span>
       ${x.motivo ? `<span class="etq">${esc(T((MOTIVOS.find(m => m[0] === x.motivo) || [, "Outro"])[1]))}</span>` : ""}</button></div>`;
   const contadores = x => (x.estrelas > 0 ? ` · <span class="cnt" title="${esc(T("Estrelas"))}">${svgI(I.estrela)}${x.estrelas}</span>` : "")
-    + (x.adicoes > 0 ? ` · <span class="cnt" title="${esc(T("Adicionaram"))}">${svgI(I.add)}${x.adicoes}</span>` : "");
+    + (x.adicoes > 0 ? ` · <span class="cnt" title="${esc(T("Adicionaram"))}">${svgI(I.add)}${x.adicoes}</span>` : "") + fizeram(x.c);
+  /* quantas pessoas fizeram a lista (pelo menos metade), da estatística "No Darcy" */
+  let estD = null, estPedida = false;
+  function fizeram(l){
+    if (!NUVEM.estat) return "";
+    if (!estPedida){ estPedida = true; estD = NUVEM.estat.guardada();
+      NUVEM.estat.ler().then(d => { if (d && JSON.stringify(d) !== JSON.stringify(estD)){ estD = d; if (aba() === "explorar") desenhar(); } }).catch(() => {}); }
+    const n = estD && estD[l] && estD[l].n;
+    return n ? ` · <span class="cnt" title="${esc(T("Fizeram"))}">${svgI('<path d="M4 20h16"/><path d="M7 16v-5M12 16V5M17 16V9"/>')}${n}</span>` : "";
+  }
   /* compartilhar o link de uma lista do Explorar, sua ou de outra pessoa: ?l=<código> (comunidade) ou ?i=<id> (do Darcy; quem abre precisa da senha) */
   let compDe = null;
   function mostrarComp(e, c){
@@ -3288,7 +3297,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     ["ordem", "Ordem", "original", [["original","Original"],["tema","Por tema"],["aleatoria","Aleatória"]]],
     ["nav:d", "Navegação no notebook", "rolagem", [["uma","Uma por vez"],["rolagem","Rolagem"]]],
     ["nav:m", "Navegação no celular", "dedo", [["dedo","Deslizar"],["uma","Uma por vez"],["rolagem","Rolagem"]]],
-    ["relogio", "Relógio", "1", [["1","Visível"],["0","Oculto"]]]
+    ["relogio", "Relógio", "1", [["1","Visível"],["0","Oculto"]]],
+    ["_cont", "Minhas respostas na estatística", "1", [["1","Contar, sem nome"],["0","Não contar"]]]
   ];
   /* paleta Minha: as cores são escolhidas dentro de uma lista (qi:paleta-cores) */
   const coresMinha = () => { let o = null; try { o = JSON.parse(localStorage.getItem("qi:paleta-cores") || "null"); } catch(e){}
@@ -3309,6 +3319,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const b = ev.target.closest("[data-aj]"); if (!b) return;
     try { localStorage.setItem("qi:" + b.dataset.aj, b.dataset.v); } catch(e){}
     window.qiLayout(); window.qiTema(); window.qiPaleta(); pintaAjustes();
+    if (b.dataset.aj === "_cont" && NUVEM.estat && NUVEM.usuario && NUVEM.usuario()) NUVEM.estat.mudou().catch(() => {});
     const n = $(`[data-aj="${b.dataset.aj}"][data-v="${b.dataset.v}"]`); if (n) n.focus();
   });
 
