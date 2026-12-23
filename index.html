@@ -15,7 +15,7 @@
    qi:layout = "auto" | "mobile" | "desktop"  → visualização celular (m) × notebook (d)
    qi:tema   = "auto" | "claro"  | "escuro"   → tema claro ou escuro
    qi:paleta = "oceano" | "floresta" | "lavanda" | "goiaba" | "nanquim" | "pergaminho" | "propria" → paleta de cores
-   qi:paleta-cores = {"p": "#rrggbb", "a": "#rrggbb"} → cor principal e de apoio da paleta "propria" (Minha), para todas as provas
+   qi:paleta-cores = {"p", "a", "c", "d": "#rrggbb"} → as 4 cores da paleta "propria" (Minha; a 1ª é a principal), para todas as provas
    (também qi:relogio, qi:nav:m, qi:nav:d e qi:ordem). Esse é o padrão, escolhido nos Ajustes da página inicial do site.
    v5.13: o que se muda dentro de uma prova vale só para ela (qi-pref:<id da prova>, fica no aparelho). */
 window.qiPrefId = function(){ var id = window.QI_PROVA_ID; if (!id) try { id = new URLSearchParams(location.search).get("p"); } catch(e){} return id || ""; };
@@ -56,14 +56,17 @@ window.qiPaleta = function(){
   if (["oceano","floresta","lavanda","goiaba","nanquim","pergaminho","propria"].indexOf(p) < 0) p = "oceano";
   var html = document.documentElement;
   html.setAttribute("data-paleta", p);
-  if (p === "propria"){ var c = window.qiCores(); html.style.setProperty("--pp1", c.p); html.style.setProperty("--pp2", c.a); }
+  if (p === "propria"){ var c = window.qiCores(); html.style.setProperty("--pp1", c.p); html.style.setProperty("--pp2", c.a); html.style.setProperty("--pp3", c.c); html.style.setProperty("--pp4", c.d); }
   return p;
 };
 /* v5.22: cores da paleta Minha (globais, valem para todas as provas) */
 window.qiCores = function(){
   var o = null; try { o = JSON.parse(localStorage.getItem("qi:paleta-cores") || "null"); } catch(e){}
   var hex = function(x, d){ return /^#[0-9a-f]{6}$/i.test(x || "") ? x : d; };
-  return {p: hex(o && o.p, "#1c5fa8"), a: hex(o && o.a, "#c46a3c")};
+  /* sem a 3ª e a 4ª cor (paleta feita antes da v5.29): misturas das duas primeiras, como era */
+  var mix = function(x, y, k){ var r = "#"; for (var i = 1; i < 7; i += 2) r += ("0" + Math.round(parseInt(x.substr(i, 2), 16) * k + parseInt(y.substr(i, 2), 16) * (1 - k)).toString(16)).slice(-2); return r; };
+  var p = hex(o && o.p, "#1c5fa8"), a = hex(o && o.a, "#c46a3c");
+  return {p: p, a: a, c: hex(o && o.c, mix(p, a, .5)), d: hex(o && o.d, mix(a, "#3d4552", .7))};
 };
 window.qiLayout(); window.qiTema(); window.qiPaleta();
 </script>
@@ -79,9 +82,9 @@ window.qiPaleta = function(){ document.documentElement.setAttribute("data-paleta
 :root[data-paleta="goiaba"]{--hue:#b02f68; --hue-d:#f39abf; --t2:#c9575a; --t3:#9a4777; --t4:#c46a3c}
 :root[data-paleta="nanquim"]{--hue:#3d4552; --hue-d:#cbd2dc; --t2:#5a6472; --t3:#4b5873; --t4:#6e6862}
 :root[data-paleta="pergaminho"]{--hue:#8a5a2b; --hue-d:#d9a86a; --t2:#a0522d; --t3:#7a6a2f; --t4:#6b4f3a}
-/* v5.22: Minha (cores escolhidas pela pessoa, em --pp1 e --pp2) */
+/* v5.22: Minha (cores escolhidas pela pessoa, em --pp1 a --pp4) */
 :root[data-paleta="propria"]{--hue:var(--pp1,#1c5fa8); --hue-d:color-mix(in srgb,var(--pp1,#1c5fa8) 55%,#fff);
-  --t2:var(--pp2,#c46a3c); --t3:color-mix(in srgb,var(--pp1,#1c5fa8) 50%,var(--pp2,#c46a3c)); --t4:color-mix(in srgb,var(--pp2,#c46a3c) 70%,#3d4552)}
+  --t2:var(--pp2,#c46a3c); --t3:var(--pp3,#706572); --t4:var(--pp4,#9c5f43)}
 /* tom de cada ícone de tema (--tn), legível no claro e no escuro */
 .tn1{--tn:var(--hue)} .tn2{--tn:var(--t2)} .tn3{--tn:var(--t3)} .tn4{--tn:var(--t4)}
 :root{
@@ -992,7 +995,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=1bd7aafb1c"></script>
+<script src="idioma.js?v=de115a6042"></script>
 <script src="site.js?v=0bdb00ec53"></script>
 <script src="nuvem-config.js?v=ce016325d5"></script>
 <script src="nuvem.js?v=da41b73591"></script>
@@ -3289,17 +3292,20 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   ];
   /* paleta Minha: as cores são escolhidas dentro de uma lista (qi:paleta-cores) */
   const coresMinha = () => { let o = null; try { o = JSON.parse(localStorage.getItem("qi:paleta-cores") || "null"); } catch(e){}
-    const h = (x, d) => /^#[0-9a-f]{6}$/i.test(x || "") ? x : d; return [h(o && o.p, "#1c5fa8"), h(o && o.a, "#c46a3c")]; };
+    const h = (x, d) => /^#[0-9a-f]{6}$/i.test(x || "") ? x : d; return [h(o && o.p, "#1c5fa8"), h(o && o.a, "#c46a3c"), o && h(o.c, null), o && h(o.d, null)].filter(Boolean); };
+  let ajMais = false;   /* paletas prontas: só a escolhida e a Minha, até tocar no "+" */
   const ajLer = (k, padrao) => { try { return localStorage.getItem("qi:" + k) || padrao; } catch(e){ return padrao; } };
   function pintaAjustes(){
     $("#ajL").innerHTML = AJ.map(([k, rot, padrao, ops]) => { const v = ajLer(k, padrao);
+      if (k === "paleta" && !ajMais) ops = ops.filter(([o]) => o === v || o === "propria");
       return `<div class="aj-l"><span>${T(rot)}</span><div class="seg" role="radiogroup" aria-label="${esc(T(rot))}">${ops.map(([o, n, cs]) =>
-        `<button type="button" role="radio" aria-checked="${o === v}" data-aj="${k}" data-v="${o}">${(cs = cs || (o === "propria" ? coresMinha() : null)) ? `<span class="sws">${cs.map(c => `<span class="sw" style="background:${c}"></span>`).join("")}</span>` : ""}${T(n)}</button>`).join("")}</div></div>`; }).join("");
+        `<button type="button" role="radio" aria-checked="${o === v}" data-aj="${k}" data-v="${o}">${(cs = cs || (o === "propria" ? coresMinha() : null)) ? `<span class="sws">${cs.map(c => `<span class="sw" style="background:${c}"></span>`).join("")}</span>` : ""}${T(n)}</button>`).join("")}${k === "paleta" && !ajMais ? `<button type="button" data-aj-mais title="${esc(T("Mais paletas"))}" aria-label="${esc(T("Mais paletas"))}">+</button>` : ""}</div></div>`; }).join("");
   }
-  $("#btAjustes").onclick = () => { fecharMenu(); pintaAjustes(); $("#dlgAjustes").showModal(); };
+  $("#btAjustes").onclick = () => { fecharMenu(); ajMais = false; pintaAjustes(); $("#dlgAjustes").showModal(); };
   $("#dlgAjustes").addEventListener("click", ev => {
     const d = ev.currentTarget;
     if (ev.target === d || ev.target.closest("[data-fechar]")) return d.close();
+    if (ev.target.closest("[data-aj-mais]")){ ajMais = true; return pintaAjustes(); }
     const b = ev.target.closest("[data-aj]"); if (!b) return;
     try { localStorage.setItem("qi:" + b.dataset.aj, b.dataset.v); } catch(e){}
     window.qiLayout(); window.qiTema(); window.qiPaleta(); pintaAjustes();

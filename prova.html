@@ -12,7 +12,7 @@
    qi:layout = "auto" | "mobile" | "desktop"  → visualização celular (m) × notebook (d)
    qi:tema   = "auto" | "claro"  | "escuro"   → tema claro ou escuro
    qi:paleta = "oceano" | "floresta" | "lavanda" | "goiaba" | "nanquim" | "pergaminho" | "propria" → paleta de cores
-   qi:paleta-cores = {"p": "#rrggbb", "a": "#rrggbb"} → cor principal e de apoio da paleta "propria" (Minha), para todas as provas
+   qi:paleta-cores = {"p", "a", "c", "d": "#rrggbb"} → as 4 cores da paleta "propria" (Minha; a 1ª é a principal), para todas as provas
    (também qi:relogio, qi:nav:m, qi:nav:d e qi:ordem). Esse é o padrão, escolhido nos Ajustes da página inicial do site.
    v5.13: o que se muda dentro de uma prova vale só para ela (qi-pref:<id da prova>, fica no aparelho). */
 window.qiPrefId = function(){ var id = window.QI_PROVA_ID; if (!id) try { id = new URLSearchParams(location.search).get("p"); } catch(e){} return id || ""; };
@@ -53,14 +53,17 @@ window.qiPaleta = function(){
   if (["oceano","floresta","lavanda","goiaba","nanquim","pergaminho","propria"].indexOf(p) < 0) p = "oceano";
   var html = document.documentElement;
   html.setAttribute("data-paleta", p);
-  if (p === "propria"){ var c = window.qiCores(); html.style.setProperty("--pp1", c.p); html.style.setProperty("--pp2", c.a); }
+  if (p === "propria"){ var c = window.qiCores(); html.style.setProperty("--pp1", c.p); html.style.setProperty("--pp2", c.a); html.style.setProperty("--pp3", c.c); html.style.setProperty("--pp4", c.d); }
   return p;
 };
 /* v5.22: cores da paleta Minha (globais, valem para todas as provas) */
 window.qiCores = function(){
   var o = null; try { o = JSON.parse(localStorage.getItem("qi:paleta-cores") || "null"); } catch(e){}
   var hex = function(x, d){ return /^#[0-9a-f]{6}$/i.test(x || "") ? x : d; };
-  return {p: hex(o && o.p, "#1c5fa8"), a: hex(o && o.a, "#c46a3c")};
+  /* sem a 3ª e a 4ª cor (paleta feita antes da v5.29): misturas das duas primeiras, como era */
+  var mix = function(x, y, k){ var r = "#"; for (var i = 1; i < 7; i += 2) r += ("0" + Math.round(parseInt(x.substr(i, 2), 16) * k + parseInt(y.substr(i, 2), 16) * (1 - k)).toString(16)).slice(-2); return r; };
+  var p = hex(o && o.p, "#1c5fa8"), a = hex(o && o.a, "#c46a3c");
+  return {p: p, a: a, c: hex(o && o.c, mix(p, a, .5)), d: hex(o && o.d, mix(a, "#3d4552", .7))};
 };
 window.qiLayout(); window.qiTema(); window.qiPaleta();
 </script>
@@ -176,7 +179,12 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    publicar.js a partir de ferramentas/estatisticas/<id>.json). Depois de confirmar, cada alternativa mostra o percentual que a marcou,
    e o ícone de barras abre os números da questão. É sempre "Prova oficial", para não confundir com respostas de quem usa o app.
    v5.28: capa: PROVA.capa (imagem posta na montagem a partir de ferramentas/capas/<id>.webp, feita por ferramentas/capas.py): no modo
-   caderno, antes da 1ª questão, só na aba Questões e na ordem da prova. */
+   caderno, antes da 1ª questão, só na aba Questões e na ordem da prova.
+   v5.29: caderno para todas as provas com banca (Cebraspe, AOCP e Ibest novos; banca sem modelo usa o da FGV). Certo ou errado: bolinhas
+   C e E no lugar das alternativas; no caderno, o caso aparece uma vez só (caso()).
+   v5.29: cartão-resposta embaixo do mapa (#cartao): marca sem abrir a questão e "Corrigir" confirma todas as marcadas.
+   v5.29: ajustes agrupados: Aparência (tela, tema, cores, padrão) e Cronômetro (com o olho). Paleta Minha com 4 cores
+   (qi:paleta-cores = {p, a, c, d}); as prontas ficam atrás do botão "+". */
 /* Paleta: --hue = destaque no tema claro, --hue-d = no escuro. Fundos e linhas recebem um toque da cor. */
 /* Paletas: 4 cores cada (uma linha de cartela). --hue = cor principal (botões, destaques) no claro;
    --hue-d = a principal no escuro; --t2..--t4 = cores de apoio: alternam nos ícones dos temas e tingem os painéis.
@@ -187,9 +195,9 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
 :root[data-paleta="goiaba"]{--hue:#b02f68; --hue-d:#f39abf; --t2:#c9575a; --t3:#9a4777; --t4:#c46a3c}
 :root[data-paleta="nanquim"]{--hue:#3d4552; --hue-d:#cbd2dc; --t2:#5a6472; --t3:#4b5873; --t4:#6e6862}
 :root[data-paleta="pergaminho"]{--hue:#8a5a2b; --hue-d:#d9a86a; --t2:#a0522d; --t3:#7a6a2f; --t4:#6b4f3a}
-/* v5.22: Minha (cores escolhidas pela pessoa, em --pp1 e --pp2) */
+/* v5.22: Minha (cores escolhidas pela pessoa, em --pp1 a --pp4) */
 :root[data-paleta="propria"]{--hue:var(--pp1,#1c5fa8); --hue-d:color-mix(in srgb,var(--pp1,#1c5fa8) 55%,#fff);
-  --t2:var(--pp2,#c46a3c); --t3:color-mix(in srgb,var(--pp1,#1c5fa8) 50%,var(--pp2,#c46a3c)); --t4:color-mix(in srgb,var(--pp2,#c46a3c) 70%,#3d4552)}
+  --t2:var(--pp2,#c46a3c); --t3:var(--pp3,#706572); --t4:var(--pp4,#9c5f43)}
 /* tom de cada ícone de tema (--tn), legível no claro e no escuro */
 .tn1{--tn:var(--hue)} .tn2{--tn:var(--t2)} .tn3{--tn:var(--t3)} .tn4{--tn:var(--t4)}
 :root{
@@ -740,7 +748,7 @@ body.um .col{overflow-x:clip;overflow-clip-margin:12px}
 .cr-show.pausa .cr-sv{color:var(--muted)}
 .cr-show.corre{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
 /* celular: os ajustes ficam num painel aberto pelo botão de engrenagem */
-html[data-layout="m"] .prefs{position:absolute;right:0;top:calc(100% + 6px);z-index:22;display:grid;grid-template-columns:repeat(4,auto);justify-content:center;justify-items:center;gap:12px 18px;max-width:min(352px,calc(100vw - 24px));
+html[data-layout="m"] .prefs{position:absolute;right:0;top:calc(100% + 6px);z-index:22;display:grid;grid-template-columns:repeat(3,auto);justify-content:center;justify-items:center;gap:12px 18px;max-width:min(352px,calc(100vw - 24px));
   background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 12px 34px rgba(0,0,0,.22)}
 html[data-layout="m"] body:not(.prefs-open) .prefs{display:none}
 html[data-layout="m"] .prefs .tgl{width:40px;height:40px}
@@ -955,6 +963,171 @@ body.cd-medindo .pct{display:none!important}
 .est-dlg .ok .tr i{background:var(--ok)} .est-dlg .ruim .tr i{background:var(--bad)}
 .est-dlg .p{text-align:right}
 .est-dlg .row{justify-content:flex-end;margin-top:12px}
+/* ===== v5.29: certo ou errado com bolinhas, como no cartão-resposta ===== */
+body:not(.caderno) .alts.ce{grid-template-columns:repeat(2,minmax(0,1fr));max-width:440px}
+.alts.ce li{display:block} .alts.ce .risca{display:none} .alts.ce .alt{height:100%}
+.alts.ce .alt input{position:absolute;opacity:0;pointer-events:none;margin:0}
+body:not(.caderno) .alts.ce .alt{position:relative;grid-template-columns:minmax(0,1fr)}
+body:not(.caderno) .alts.ce .alt > span:first-of-type{display:flex;align-items:center;gap:10px;font-weight:500}
+body:not(.caderno) .alts.ce .alt .cm{grid-column:1}
+body:not(.caderno) .alts.ce .L{width:32px;height:32px;flex:none;margin:0;display:grid;place-items:center;border:2px solid currentColor;border-radius:50%;font-size:14px}
+body:not(.caderno) .alts.ce .alt.sel .L{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+body:not(.caderno) .alts.ce .alt.right .L{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+body:not(.caderno) .alts.ce .alt.wrong .L{background:var(--bad);border-color:var(--bad);color:var(--bg)}
+.alts.ce .alt:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+html[data-layout="m"] body:not(.caderno) .alts.ce:has(.cm:not([hidden])){grid-template-columns:minmax(0,1fr)}
+
+/* ===== v5.29: cartão-resposta, embaixo do mapa (no celular, dentro do painel do mapa) ===== */
+.cartao{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;border-top:1px solid var(--line);padding-top:10px;min-height:0}
+.ct-t{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:0;color:var(--muted);font:600 12.5px var(--f-body);letter-spacing:.06em;text-transform:uppercase;text-align:left}
+.ct-t b{margin-left:auto;font:500 12px var(--f-num);letter-spacing:0;color:var(--ink)}
+.ct-t::after{content:"";width:6px;height:6px;flex:none;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;margin-right:3px}
+.ct-t[aria-expanded="true"]::after{transform:rotate(45deg)}
+.ct-t:hover{color:var(--accent)}
+.ct-g{display:grid;gap:0;align-content:start;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;background:var(--caixa);border:1px solid var(--line);border-radius:8px;padding:4px}
+.ct-l{display:flex;align-items:center;gap:4px;padding:2px 3px;border-radius:5px}
+.ct-l:nth-child(even){background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.ct-l.cur{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.ct-l button{border:0;background:transparent;padding:0;color:var(--ink)}
+.ct-l .ct-q{flex:1 1 24px;min-width:24px;text-align:right;padding-right:5px;font:600 12px/1 var(--f-num);font-variant-numeric:tabular-nums}
+.ct-l .ct-q:hover{color:var(--accent)}
+.ct-l .ct-b{width:20px;height:20px;flex:none;border:1.3px solid var(--muted);border-radius:50%;font:500 10px/1 var(--f-num);color:var(--muted);display:grid;place-items:center}
+.ct-l:not(.ok) .ct-b:hover{border-color:var(--accent);color:var(--accent)}
+.ct-l .ct-b[aria-checked="true"]{background:var(--ink);border-color:var(--ink);color:var(--ink)}   /* bolinha preenchida, como à caneta */
+.ct-l.ok .ct-b{cursor:default}
+.ct-l.ok .ct-b.certa{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.ct-l.ok .ct-b.errada{background:var(--bad);border-color:var(--bad);color:var(--bg)}
+.ct-c{justify-self:stretch;text-align:center}
+html[data-layout="d"] aside.map.ct-on{display:flex;flex-direction:column;gap:10px;height:calc(100dvh - var(--barh) - 28px)}
+html[data-layout="d"] aside.map.ct-on > *{flex:none}
+html[data-layout="d"] aside.map.ct-on .map-leg{display:none}
+html[data-layout="d"] aside.map.ct-on .map-grid{grid-template-columns:repeat(10,minmax(0,1fr));gap:2px}
+html[data-layout="d"] aside.map.ct-on .sq{font-size:9px;border-radius:3px}
+html[data-layout="d"] aside.map.ct-on .cartao{flex:1 0 190px;display:flex;flex-direction:column}
+html[data-layout="d"] aside.map.ct-on .ct-g{flex:1;min-height:0}
+html[data-layout="d"] .ct-g.duas{grid-template-columns:1fr 1fr;grid-template-rows:repeat(var(--ctr),auto);grid-auto-flow:column}
+html[data-layout="d"] .ct-g.duas .ct-l:nth-child(even){background:none}
+/* celular: o cartão vem no alto do painel do mapa e, aberto, toma o lugar dos quadrados */
+html[data-layout="m"] aside.map .sheet-head{order:-2} html[data-layout="m"] .cartao{order:-1;border-top:0;border-bottom:1px solid var(--line);padding:4px 4px 14px}
+html[data-layout="m"] .ct-t{min-height:36px}
+html[data-layout="m"] aside.map.ct-on :is(.map-grid,.map-leg){display:none}
+html[data-layout="m"] .ct-g{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}
+html[data-layout="m"] .ct-g.duas{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+html[data-layout="m"] .ct-l .ct-b{width:25px;height:25px;font-size:12px}
+html[data-layout="m"] .ct-l{padding:4px 2px;gap:2px} html[data-layout="m"] .ct-l .ct-q{padding-right:3px}
+
+/* ===== v5.29: ajustes agrupados (Aparência: tela, tema e cores; Cronômetro: com o olho) ===== */
+.pal-pop .tgl{display:grid;width:34px;height:34px;padding:0;justify-content:center;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--accent);flex:none}
+.pal-pop .tgl:hover{border-color:var(--accent);background:var(--bg)}
+.pp-top{display:flex;gap:8px;padding:4px 8px 10px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.pal-pop #palLista{display:grid;gap:2px}
+.pp-minha{display:flex;align-items:center;gap:4px;border-radius:8px}
+.pp-minha.on{background:var(--surface-2)}
+.pal-pop .pp-minha button{background:transparent;flex:1;width:auto}
+.pal-pop .pp-minha .pp-cores{display:flex;gap:5px;padding:4px 8px 4px 0}
+.pal-pop .pp-cores input{display:block}
+.pal-pop .pp-mais{justify-content:center;color:var(--accent)}
+.pp-mais svg{width:18px;height:18px;transition:transform .15s} .pp-mais[aria-expanded="true"] svg{transform:rotate(45deg)}
+.cr-pop .row .btn{width:auto} .cr-pop .row{align-items:center}
+.tip{z-index:60}
+
+/* ===== v5.29: caderno de certo ou errado: o caso uma vez só, os itens numerados e as bolinhas C e E à direita ===== */
+.cd-some{display:none}
+.cd-ctx.cd-rep > :not(.cd-nova){display:none} .cd-ctx.cd-rep:not(:has(.cd-nova)){display:none}
+body.caderno .cd-ctx{text-align:var(--cd-justif)}
+body.caderno .cd-ctx p{margin:0 0 var(--cd-entre-p,1em)}
+body.caderno .q.cd-ce{display:grid;grid-template-columns:var(--cd-ce-n,26px) minmax(0,1fr) auto;gap:0;position:relative;padding:0 0 var(--cd-ce-gap,1px)}
+body.caderno.um .q.cd-ce:not(.pg){display:none}
+body.caderno.v-cad .q.cd-ce:not(.in-cad){display:none}
+body.caderno .q.cd-ce > *{grid-column:1/-1}
+body.caderno .q.cd-ce::after{display:none!important}
+body.caderno .q.cd-ce > .q-head, body.caderno .q.cd-ce > .item, body.caderno .q.cd-ce > .item > .item-b{display:contents}
+body.caderno .q.cd-ce h3{grid-column:1;grid-row:2;align-self:start;padding-top:1px}
+body.caderno .q.cd-ce > .stem{grid-column:2;grid-row:2}
+body.caderno .q.cd-ce > .stem p{margin:0!important}
+body.caderno .q.cd-ce > .cd-ctx{grid-row:1}
+body.caderno .q.cd-ce .alts{grid-column:3;grid-row:2;display:flex;gap:5px;padding-left:9px;align-self:start}
+body.caderno .q.cd-ce .alts li{display:block}
+body.caderno .q.cd-ce .alt{padding:0!important;font-size:0}
+body.caderno .q.cd-ce .alt .L, body.caderno .q.cd-ce .alt.sel .L, body.caderno .q.cd-ce .alt.right .L, body.caderno .q.cd-ce .alt.wrong .L{
+  width:var(--cd-ce-b,17px);height:var(--cd-ce-b,17px);min-width:0;margin:0;padding:0;box-sizing:border-box;display:grid;place-items:center;border:1.2px solid #444;border-radius:50%;
+  background:#fff;color:#444;font:500 calc(var(--cd-ce-b,17px)*.56)/1 Arial,sans-serif}
+body.caderno .q.cd-ce .alt .L::before, body.caderno .q.cd-ce .alt .L::after{content:none}
+body.caderno .q.cd-ce .alt:hover .L{border-color:var(--cd-tinta);color:var(--cd-tinta)}
+body.caderno .q.cd-ce .alt.sel .L{background:var(--cd-tinta);border-color:var(--cd-tinta);color:#fff}
+body.caderno .q.cd-ce .alt.right .L{background:var(--ok);border-color:var(--ok);color:#fff}
+body.caderno .q.cd-ce .alt.wrong .L{background:var(--bad);border-color:var(--bad);color:#fff}
+body.caderno .q.cd-ce .alt > span:first-of-type{background:none!important}
+body.caderno .q.cd-ce .item-b > .row{grid-column:1/3;grid-row:3;margin:4px 0 4px}
+body.caderno .q.cd-ce .qbts{grid-column:2/-1;grid-row:3;justify-self:end;margin:4px 0}
+body.caderno .q.cd-ce .item-b > .ask{display:none}
+body.caderno .q.cd-ce .ans{grid-column:1/-1;grid-row:6;margin:4px 0 8px}
+body.caderno .q.cd-ce > .fontes{grid-row:7}
+body.caderno .q.cd-ce .ideia{grid-column:1/-1;grid-row:8;margin:4px 0 8px}
+/* com o comentário aberto, as duas respostas descem e ocupam a linha */
+body.caderno .q.cd-ce .alts:has(.cm:not([hidden])){grid-column:2/-1;grid-row:4;display:grid;gap:4px;padding:0 0 4px}
+body.caderno .q.cd-ce .alts:has(.cm:not([hidden])) .alt{display:flex;gap:7px}
+body.caderno .q.cd-ce .alt .cm:not([hidden]){margin:0}
+/* folha: os botões só depois de marcar (ou se a questão estiver marcada), para o papel ficar limpo */
+body.cd-folhas .q.cd-ce:not(:has(.alt.sel,.alts.locked,.qflag[aria-pressed="true"])) .qbts{display:none}
+/* com o cartão aberto a folha fica limpa: quem confirma é o "Corrigir" */
+body.cd-folhas.com-cartao .item-b > .row .btn[data-act="confirmar"]{display:none}
+body.cd-folhas.com-cartao .item-b > .row:not(:has(.btn[data-act="refazer"]:not([hidden]))){display:none}
+body.cd-folhas.com-cartao .q.cd-ce:not(:has(.alts.locked,.qflag[aria-pressed="true"])) .qbts{display:none}
+body.cd-medindo .q.cd-ce .qbts{display:none!important}
+body.caderno.cd-estreito{--cd-ce-n:34px;--cd-ce-b:32px}
+body.caderno.cd-estreito .q.cd-ce > .cd-ctx{margin-bottom:12px}
+body.caderno.cd-estreito .q.cd-ce{padding-bottom:10px}
+body.caderno.um .q > .cd-ctx{border-top:0!important;margin-top:0!important;padding-top:0!important}
+
+/* Cebraspe: Times 10 pt, tarja cinza na objetiva, número sem serifa no certo ou errado, fio entre os grupos */
+body.est-cebraspe{
+  --cd-peso:400; --cd-fonte:"Times New Roman","Liberation Serif",Tinos,serif; --cd-tam:13.3px; --cd-entre:1.19; --cd-entre-p:.25em;
+  --cd-num-fonte:"Times New Roman","Liberation Serif",Tinos,serif; --cd-num-tam:14.5px; --cd-num-peso:700;
+  --cd-cab-fonte:Arial,"Liberation Sans",sans-serif; --cd-cab-tam:12px; --cd-cab-peso:700;
+  --cd-l-antes:""; --cd-l-depois:""; --cd-recuo:20px; --cd-justif:justify; --cd-ce-n:26px}
+body.caderno.est-cebraspe .q.cd-ce h3::before{font:700 11.5px/1.3 "Arial Narrow",Arial,sans-serif}
+body.caderno.est-cebraspe.cd-estreito .q.cd-ce h3::before{font-size:15px}
+body.caderno.est-cebraspe .q:not(:first-child) > .cd-ctx:not(.cd-rep){border-top:1px solid #000;margin-top:6px;padding-top:5px}
+body.caderno.est-cebraspe .cd-ctx > p:first-child:not(:last-child):not(:has(> b:only-child)){text-indent:2.4em}
+body.caderno.est-cebraspe .q:not(.cd-ce) .q-head{background:linear-gradient(#fafafa,#e9e9e9);border:solid #000;border-width:1px 1px 0 0;margin:0 0 6px;padding:0 4px 0 0;min-height:19px}
+body.caderno.est-cebraspe .q:not(.cd-ce) .q-head::before{content:"";width:18px;align-self:stretch;flex:none;background:#000 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4 1h4v5h3l-5 5-5-5h3z' fill='%23fff'/%3E%3C/svg%3E") center/11px no-repeat}
+body.caderno.est-cebraspe .q:not(.cd-ce)::after{height:4px;margin:8px 0 4px;background:none}
+body.caderno.est-cebraspe .q:not(.cd-ce) .stem p:last-child{margin-bottom:.7em}
+body.caderno.est-cebraspe .q:not(.cd-ce) .alt .L{width:12px;height:12px;min-width:0;margin-left:-20px;margin-right:8px;padding:0;border-radius:50%;background:#000;color:#fff;font:700 8.5px/12px Arial,sans-serif;text-align:center;vertical-align:1px}
+body.caderno.est-cebraspe .q:not(.cd-ce) .alt.sel .L, body.caderno.est-cebraspe .q:not(.cd-ce) .alt.right.sel .L, body.caderno.est-cebraspe .q:not(.cd-ce) .alt.wrong .L{background:var(--cd-tinta);margin:0 8px 0 -20px;padding:0;box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--cd-tinta)}
+body.caderno.est-cebraspe .folha-cab{text-align:right;margin:0;padding:30px 0 0;color:#595959}
+body.caderno.est-cebraspe .folha-rod{margin:14px 0 0}
+/* IADES em certo ou errado: "1." em negrito, fio grosso entre os casos */
+body.caderno.est-iades .q.cd-ce h3::before{font-size:13.3px;font-variant:normal}
+body.caderno.est-iades.cd-estreito .q.cd-ce h3::before{font-size:16px}
+body.caderno.est-iades .q.cd-ce .q-head::after{display:none}
+body.caderno.est-iades .q.cd-ce:not(:first-child) > .cd-ctx:not(.cd-rep){border-top:2px solid #000;margin-top:14px;padding-top:18px}
+/* AOCP (SES-DF 2023): Arial 10 pt, caso em negrito, número na linha de cima */
+body.est-aocp{
+  --cd-peso:400; --cd-fonte:Arial,"Liberation Sans",sans-serif; --cd-tam:13.3px; --cd-entre:1.15; --cd-entre-p:.9em;
+  --cd-num-fonte:Arial,"Liberation Sans",sans-serif; --cd-num-tam:14px; --cd-num-peso:700;
+  --cd-cab-fonte:Arial,"Liberation Sans",sans-serif; --cd-cab-tam:12px; --cd-cab-peso:400;
+  --cd-l-antes:"("; --cd-l-depois:")"; --cd-recuo:26px; --cd-justif:justify; --cd-ce-gap:10px}
+body.caderno.est-aocp .cd-ctx{font-weight:700}
+body.caderno.est-aocp .q.cd-ce h3{grid-column:1/-1;grid-row:2;padding-bottom:5px}
+body.caderno.est-aocp .q.cd-ce > .stem{grid-column:1/3;grid-row:3}
+body.caderno.est-aocp .q.cd-ce .alts:not(:has(.cm:not([hidden]))){grid-row:3}
+body.caderno.est-aocp .q.cd-ce .alts:has(.cm:not([hidden])){grid-column:1/-1;grid-row:5}
+body.caderno.est-aocp .q.cd-ce .item-b > .row, body.caderno.est-aocp .q.cd-ce .qbts{grid-row:4}
+body.caderno.est-aocp .folha-cab{text-align:right;margin:0;padding:28px 0 0}
+body.caderno.est-aocp .folha-rod{margin:14px 0 0;text-align:right}
+/* Ibest (CRM-DF): Montserrat 9 pt, entrelinha larga, bolinhas que somem depois do número */
+body.est-ibest{
+  --cd-peso:400; --cd-fonte:Montserrat,"Segoe UI",Arial,sans-serif; --cd-tam:12px; --cd-entre:1.85; --cd-entre-p:.8em;
+  --cd-num-fonte:Montserrat,"Segoe UI",Arial,sans-serif; --cd-num-tam:12px; --cd-num-peso:700;
+  --cd-cab-fonte:Montserrat,"Segoe UI",Arial,sans-serif; --cd-cab-tam:9.5px; --cd-cab-peso:700;
+  --cd-l-antes:"("; --cd-l-depois:")"; --cd-recuo:36px; --cd-justif:justify}
+body.caderno.est-ibest .q-head::after{content:"";flex:1;height:6px;order:1;background:radial-gradient(circle,#555 2.6px,transparent 3px) 0 0/12px 6px repeat-x;-webkit-mask:linear-gradient(90deg,#000,transparent);mask:linear-gradient(90deg,#000,transparent)}
+body.caderno.est-ibest .q-head .qbts{order:2}
+body.caderno.est-ibest .q:not(:last-child)::after{height:16px;background:none}
+body.caderno.est-ibest .folha-cab{text-align:right;margin:0;padding:26px 0 0;color:#7f7f7f;border-bottom:4px solid #7f7f7f}
+body.caderno.est-ibest .folha-rod{margin:14px 0 0;text-align:right;border-top:4px solid #7f7f7f}
 .casa{flex:0 0 auto;width:40px;height:40px}
 .casa svg{width:20px;height:20px}
 html[data-layout="m"] .bar .tabs{flex:1 1 0}
@@ -995,19 +1168,23 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
         <button type="button" class="tgl" id="ordBtn"></button>
         <button type="button" class="tgl sub" id="reshuf" hidden></button>
       </div>
-      <button type="button" class="tgl" id="telaBtn"></button>
       <button type="button" class="tgl" id="navBtn"></button>
-      <button type="button" class="tgl" id="temaBtn"></button>
       <div class="pal-wrap">
         <button type="button" class="tgl" id="palBtn" aria-haspopup="true" aria-expanded="false" aria-controls="palPop"></button>
-        <div class="pal-pop" id="palPop" role="menu" aria-label="Paleta de cores" hidden></div>
+        <div class="pal-pop" id="palPop" role="dialog" aria-label="Aparência" hidden>
+          <div class="pp-t" data-t>Aparência</div>
+          <div class="pp-top">
+            <button type="button" class="tgl" id="temaBtn"></button>
+            <button type="button" class="tgl" id="telaBtn"></button>
+            <button type="button" class="tgl" id="padraoBtn" hidden></button>
+          </div>
+          <div id="palLista"></div>
+        </div>
       </div>
       <div class="pal-wrap">
         <button type="button" class="tgl" id="crBtn" aria-haspopup="true" aria-expanded="false" aria-controls="crPop"></button>
-        <div class="pal-pop cr-pop" id="crPop" role="dialog" aria-label="Cronômetro" hidden></div>
+        <div class="pal-pop cr-pop" id="crPop" role="dialog" aria-label="Cronômetro" hidden><button type="button" class="tgl" id="relBtn" aria-pressed="true"></button></div>
       </div>
-      <button type="button" class="tgl" id="relBtn" aria-pressed="true"></button>
-      <button type="button" class="tgl" id="padraoBtn" hidden></button>
       <button type="button" class="tgl" id="tutBtn"></button>
     </div>
   </div>
@@ -1078,16 +1255,21 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
       <ul class="map-leg" id="mapLeg"></ul>
       <button class="map-link q-only" type="button" data-go="resultado" data-t>Ver resultado</button>
       <button class="map-link cad-only" type="button" data-go="resRev" data-t>Ver resultado da revisão</button>
+      <div class="cartao" id="cartao" hidden>
+        <button class="ct-t" id="ctT" type="button" aria-expanded="false" aria-controls="ctG"><span data-t>Cartão-resposta</span><b id="ctN"></b></button>
+        <div class="ct-g" id="ctG" hidden></div>
+        <button class="btn ct-c" id="ctC" type="button" hidden></button>
+      </div>
     </aside>
   </div>
 </div>
 <div class="scrim" id="scrim" hidden></div>
 <div id="tut" hidden><div id="tut-spot" hidden></div><div id="tut-bal" role="dialog" aria-modal="true" aria-label="Tutorial"></div></div>
 
-<script src="idioma.js?v=1bd7aafb1c"></script>
+<script src="idioma.js?v=de115a6042"></script>
 <script src="site.js?v=0bdb00ec53"></script>
 <script src="nuvem-config.js?v=ce016325d5"></script>
 <script src="nuvem.js?v=da41b73591"></script>
-<script src="carregar.js?v=b18b689736"></script>
+<script src="carregar.js?v=d36f73152b"></script>
 </body>
 </html>

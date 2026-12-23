@@ -44,9 +44,11 @@
   const esc = t => String(t).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const num = (n,d=1)=> n.toLocaleString(T.locale(),{minimumFractionDigits:d,maximumFractionDigits:2});
   const strip = h => { const d=document.createElement("div"); d.innerHTML=h; return d.textContent.replace(/\s+/g," ").trim(); };
-  /* modelo do caderno desta prova (modo caderno), pela banca; certo ou errado e listas montadas ficam sem */
-  const CADERNO = PROVA.virtual || !PROVA.questoes.length || PROVA.questoes[0].itens[0].tipo !== "objetiva" || PROVA.questoes[0].itens[0].alternativas.length < 4 ? ""
-    : (([[/USP-SP/, "usp-sp"], [/INEP/, "inep"], [/SES-DF/, "iades"], [/\(FGV\)/, "fgv"]].find(x => x[0].test(PROVA.banca || "")) || [])[1] || "");
+  /* item de certo ou errado (ou verdadeiro ou falso): bolinhas com a inicial, sempre na mesma ordem */
+  const ehCE = it => it.tipo === "objetiva" && it.alternativas.length === 2 && it.alternativas.every(a => /^\s*(certo|errado|verdadeiro|falso)\.?\s*$/i.test(a.texto));
+  /* modelo do caderno desta prova (modo caderno), pela banca (sem modelo próprio: o da FGV); sem banca e listas montadas ficam sem */
+  const CADERNO = PROVA.virtual || !PROVA.banca || !PROVA.questoes.length || PROVA.questoes[0].itens[0].tipo !== "objetiva" ? ""
+    : (([[/USP-SP/, "usp-sp"], [/INEP/, "inep"], [/SES-DF/, String(PROVA.ano) === "2023" ? "aocp" : "iades"], [/Cebraspe/i, "cebraspe"], [/Ibest/i, "ibest"]].find(x => x[0].test(PROVA.banca)) || [])[1] || "fgv");
   const isMobile = () => document.documentElement.getAttribute("data-layout") === "m";
   const body = document.body;
 
@@ -219,7 +221,7 @@
     let b = it.ideia ? `<details class="ideia cad-only"><summary>${T("Conceito cobrado")}</summary><p>${it.ideia}</p></details>` : "";
     b += `<div class="ask">${it.enunciado}</div>`;
     if (it.tipo === "objetiva"){
-      b += `<ul class="alts" role="radiogroup">` + it.alternativas.map(a =>
+      b += `<ul class="alts${ehCE(it) ? " ce" : ""}" role="radiogroup">` + it.alternativas.map(a =>
         `<li><button class="risca" type="button" data-risca="${a.id}" aria-pressed="false" title="${T("Eliminar alternativa {x}", {x: a.id})}" aria-label="${T("Eliminar alternativa {x}", {x: a.id})}">✕</button><label class="alt" data-alt="${a.id}"><input type="radio" name="r-${it.id}" value="${a.id}" id="r-${it.id}-${a.id}"><span>${estatDe(it._q) ? `<span class="pct" title="${T("Prova oficial")}">${pctEst(it._q, a.id)}%</span>` : ""}<span class="L">${a.id}</span>${a.texto}</span><span class="cm" hidden>${a.comentario||""}</span></label></li>`).join("") + `</ul>
         <div class="row"><button class="btn primary" data-act="confirmar" type="button" disabled>${T("Confirmar resposta")}</button><button class="btn ghost" data-act="refazer" type="button" hidden>${T("Refazer")}</button></div>
         <div class="ans" hidden>${ansHead(T("Gabarito"))}<div class="ans-b">${it.resposta||""}${videoHTML(it)}</div></div>`;
@@ -413,7 +415,7 @@
   /* ordem das alternativas de um item segundo uma fonte ({idDoItem: [ids]}); sem fonte válida, a ordem dos dados */
   const altValida = (it, o) => { const base = it.alternativas.map(a=>a.id); return Array.isArray(o) && o.length === base.length && base.every(id=>o.includes(id)); };
   function ordemAlts(it, fonte){
-    const o = fonte && fonte[it.id];
+    const o = !ehCE(it) && fonte && fonte[it.id];
     return altValida(it, o) ? o : it.alternativas.map(a=>a.id);
   }
   /* Revisão: alternativas sempre embaralhadas, com a certa em outra letra (quando possível), para não guardar
@@ -440,9 +442,10 @@
     OBJ.forEach(it=>{
       const ul = document.querySelector(`#${CSS.escape(it.id)} .alts`), ord = ordemAlts(it, fonte), mapa = {};
       ord.forEach((id,i)=>{
-        mapa[id] = LETRAS[i];
+        const L = ehCE(it) ? it.alternativas.find(a=>a.id === id).texto.trim()[0].toUpperCase() : LETRAS[i];
+        mapa[id] = L;
         const li = ul.querySelector(`.alt[data-alt="${id}"]`).closest("li");
-        li.querySelector(".L").textContent = LETRAS[i];
+        li.querySelector(".L").textContent = L;
         ul.appendChild(li);
       });
       LETRA.set(it.id, mapa);
@@ -562,20 +565,26 @@
     ["propria", T("Minha"), null]];   /* v5.22: amostras e cores vêm de qiCores() */
   const palBtn = $("#palBtn"), palPop = $("#palPop");
   palBtn.innerHTML = svg(IC.paleta);
+  let palMais = false;
   function pintaPal(){
     const atual = document.documentElement.getAttribute("data-paleta");
     const o = PALETAS.find(x=>x[0]===atual) || PALETAS[0];
-    palBtn.dataset.tip = T("Paleta: {x}", {x: o[1]});
-    palBtn.setAttribute("aria-label", T("Paleta de cores: {x}. Clique para escolher.", {x: o[1]}));
-    const mc = window.qiCores();
-    palPop.innerHTML = `<div class="pp-t">${T("Paleta de cores")}</div>` + PALETAS.map(([k,n,cs])=>
-      `<button type="button" role="menuitemradio" aria-checked="${k===o[0]}" data-pal="${k}"><span class="sws">${(cs || [mc.p, mc.a]).map(c=>`<span class="sw" style="background:${c}"></span>`).join("")}</span>${n}<span class="ck">✓</span></button>`).join("") +
-      `<div class="pp-cores"><label>${T("Principal")}<input type="color" data-cor="p" value="${mc.p}"></label><label>${T("Apoio")}<input type="color" data-cor="a" value="${mc.a}"></label></div>`;
+    palBtn.dataset.tip = T("Aparência");
+    palBtn.setAttribute("aria-label", T("Aparência"));
+    const mc = window.qiCores(), linha = ([k,n,cs]) =>
+      `<button type="button" role="radio" aria-checked="${k===o[0]}" data-pal="${k}"><span class="sws">${cs.map(c=>`<span class="sw" style="background:${c}"></span>`).join("")}</span>${n}<span class="ck">✓</span></button>`;
+    const prontas = PALETAS.filter(p=>p[2]);
+    /* a escolhida, a Minha e, atrás do "+", as outras prontas */
+    $("#palLista").innerHTML = prontas.filter(p=>p[0]===o[0]).map(linha).join("") +
+      `<div class="pp-minha${o[0]==="propria" ? " on" : ""}"><button type="button" role="radio" aria-checked="${o[0]==="propria"}" data-pal="propria">${T("Minha")}</button><span class="pp-cores">${["p","a","c","d"].map((k,i)=>`<input type="color" data-cor="${k}" value="${mc[k]}" title="${T("Cor {n}", {n: i+1})}" aria-label="${T("Cor {n}", {n: i+1})}">`).join("")}</span></div>` +
+      `<button type="button" class="pp-mais" aria-expanded="${palMais}" title="${T("Mais paletas")}" aria-label="${T("Mais paletas")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>` +
+      (palMais ? prontas.filter(p=>p[0]!==o[0]).map(linha).join("") : "");
   }
   function palAbre(on){
+    if (!on && palMais){ palMais = false; pintaPal(); }
     palPop.hidden = !on; palBtn.setAttribute("aria-expanded", String(on));
     if (!on) return;
-    hideTip();
+    crAbre(false); hideTip();
     palPop.style.left = ""; palPop.style.right = "";
     if (palPop.getBoundingClientRect().left < 8){ palPop.style.right = "auto"; palPop.style.left = "0"; }
     palPop.querySelector('[aria-checked="true"]').focus({preventScroll:true});
@@ -588,14 +597,12 @@
     try { localStorage.setItem("qi:paleta-cores", JSON.stringify(c)); } catch(_){}
     if (window.qiPrefLer("paleta") !== "propria"){ window.qiPrefGravar("paleta", "propria"); pintaPadrao(); }
     window.qiPaleta();
-    const b = palPop.querySelector('[data-pal="propria"]');
-    palPop.querySelectorAll("[data-pal]").forEach(x => x.setAttribute("aria-checked", String(x === b)));
-    if (b) b.querySelectorAll(".sw").forEach((sw, i) => sw.style.background = i ? c.a : c.p);
-    palBtn.dataset.tip = T("Paleta: {x}", {x: T("Minha")});
-    palBtn.setAttribute("aria-label", T("Paleta de cores: {x}. Clique para escolher.", {x: T("Minha")}));
+    palPop.querySelectorAll("[data-pal]").forEach(x => x.setAttribute("aria-checked", String(x.dataset.pal === "propria")));
+    palPop.querySelector(".pp-minha").classList.add("on");
   });
   palPop.addEventListener("change", e=>{ if (e.target.closest("[data-cor]")) pintaPal(); });
   palPop.addEventListener("click", e=>{
+    if (e.target.closest(".pp-mais")){ palMais = !palMais; pintaPal(); palPop.querySelector(".pp-mais").focus({preventScroll:true}); return; }
     const b = e.target.closest("[data-pal]"); if (!b) return;
     window.qiPrefGravar("paleta", b.dataset.pal); pintaPadrao();
     window.qiPaleta(); pintaPal();
@@ -618,6 +625,7 @@
   }
   function aplicaAjustes(){
     if (window.QI_CADERNO) window.QI_CADERNO.pref();
+    ctOn = window.qiPrefLer("cartao") === "1"; montaCt();
     window.qiTema(); window.qiPaleta(); pintaPal();
     relogio = window.qiPrefLer("relogio") !== "0"; crPinta();
     let m = ORD_PADRAO;
@@ -691,8 +699,8 @@
   }
   function crMontaPop(){
     crPop.innerHTML = `<div class="pp-t">${T("Cronômetro")}</div><div class="cr-big"></div>
-      <div class="row"><button class="btn primary" type="button" data-cr="play"></button><button class="btn" type="button" data-cr="zera">${T("Zerar")}</button></div>
-      <p class="hint">${T("Conta o tempo total e o de cada questão (a que está na tela). O resultado mostra os dois. O botão de olho mostra ou esconde o relógio na barra; ele continua contando.")}</p>`;
+      <div class="row"><button class="btn primary" type="button" data-cr="play"></button><button class="btn" type="button" data-cr="zera">${T("Zerar")}</button></div>`;
+    crPop.querySelector(".row").append(relBtn);
   }
   function crAbre(on){
     crPop.hidden = !on; crBtn.setAttribute("aria-expanded", String(on));
@@ -780,6 +788,7 @@
     ativo = id;
     const a = nav.querySelector(`[data-qa="${id}"]`); if (a) a.setAttribute("aria-current","true");
     const s = mapGrid.querySelector(`[data-sq="${id}"]`); if (s) s.classList.add("cur");
+    ctAtual();
     marcaGrupo(qById.get(id) && qById.get(id)._g);
     revealActive(false);
   }
@@ -1131,6 +1140,61 @@
   });
 
   /* ---------- estado de cada item ---------- */
+  /* ---------- cartão-resposta (v5.29): as bolinhas de todas as objetivas, embaixo do mapa ----------
+     Marcar aqui é o mesmo que marcar na questão; "Corrigir" confirma todas as marcadas de uma vez. */
+  const ctG = $("#ctG"), ctC = $("#ctC"), ctBox = $("#cartao");
+  let ctChave = "", ctOn = window.qiPrefLer("cartao") === "1", ctT0 = null;
+  const ctItens = () => LISTA.flatMap(q=>q.itens).filter(i=>i.tipo === "objetiva" && (view !== "cad" || CAD.has(i.id)));
+  function montaCt(){
+    const L = ctItens(); ctBox.hidden = !L.length;
+    const on = ctOn && !!L.length;
+    $("#map").classList.toggle("ct-on", on); body.classList.toggle("com-cartao", on); ctG.hidden = !on; $("#ctT").setAttribute("aria-expanded", String(on));
+    if (on){
+      const ch = L.map(i=>i.id + numDe(i._q) + Object.keys(LETRA.get(i.id) || {}).join("")).join("|");
+      if (ch !== ctChave){
+        ctChave = ch; ctG.classList.toggle("duas", L.every(i=>i.alternativas.length === 2));
+        ctG.style.setProperty("--ctr", Math.ceil(L.length / 2)); ctG.innerHTML = L.map(i=>{ const m = LETRA.get(i.id) || {}, n = numDe(i._q) + (i._q.itens.length > 1 ? i.rotulo.replace(/^.*?([a-z])\W*$/i, "$1") : "");
+          return `<div class="ct-l" data-ct="${i.id}" role="radiogroup" aria-label="${T("Questão {n}", {n})}"><button class="ct-q" type="button" data-go="${i._q.id}">${n}</button>${Object.keys(m).map(a=>`<button class="ct-b" type="button" role="radio" data-ca="${a}">${m[a]}</button>`).join("")}</div>`; }).join("");
+      }
+      L.forEach(pintaCt); ctAtual();
+    }
+    ctConta(L);
+  }
+  function ctConta(L){
+    const marc = L.filter(i=>st(i.id).escolha).length, falta = L.filter(i=>st(i.id).escolha && !st(i.id).confirmado).length;
+    $("#ctN").textContent = `${marc}/${L.length}`;
+    ctC.hidden = !ctOn || !falta; clearTimeout(ctT0); delete ctC.dataset.ok; ctC.classList.remove("primary");
+    ctC.textContent = T("Corrigir") + ` (${falta})`;
+  }
+  function pintaCt(it){
+    if (!ctOn) return;
+    const l = ctG.querySelector(`[data-ct="${CSS.escape(it.id)}"]`); if (!l) return;
+    const s = st(it.id), ok = !!s.confirmado; l.classList.toggle("ok", ok);
+    l.querySelectorAll(".ct-b").forEach(b=>{ const a = b.dataset.ca;
+      b.setAttribute("aria-checked", String(s.escolha === a));
+      b.classList.toggle("certa", ok && a === it.correta); b.classList.toggle("errada", ok && s.escolha === a && a !== it.correta && !anul(it)); });
+  }
+  function ctAtual(){
+    if (!ctOn || typeof ctG === "undefined") return;
+    ctG.querySelectorAll(".cur").forEach(x=>x.classList.remove("cur"));
+    const q = qById.get(ativo); if (!q) return;
+    let l = null; q.itens.forEach(i=>{ const x = ctG.querySelector(`[data-ct="${CSS.escape(i.id)}"]`); if (x){ x.classList.add("cur"); l ||= x; } });
+    if (l && ctG.scrollHeight > ctG.clientHeight && !ctG.matches(":hover")){ const y = l.offsetTop - ctG.offsetTop; if (y < ctG.scrollTop + 24 || y > ctG.scrollTop + ctG.clientHeight - 48) ctG.scrollTop = y - ctG.clientHeight / 2; }
+  }
+  $("#ctT").addEventListener("click", ()=>{ ctOn = !ctOn; window.qiPrefGravar("cartao", ctOn ? "1" : "0"); pintaPadrao(); montaCt(); });
+  ctG.addEventListener("click", e=>{
+    const b = e.target.closest("[data-ca]"); if (!b) return;
+    const it = OBJ.find(i=>i.id === b.closest("[data-ct]").dataset.ct), s = st(it.id); if (s.confirmado) return;
+    if (s.escolha === b.dataset.ca) delete s.escolha; else { s.escolha = b.dataset.ca; if (s.riscadas) delete s.riscadas[s.escolha]; }
+    save(); paint(it); ctConta(ctItens());
+  });
+  ctC.addEventListener("click", ()=>{
+    const L = ctItens().filter(i=>st(i.id).escolha && !st(i.id).confirmado); if (!L.length) return;
+    if (!ctC.dataset.ok){ ctC.dataset.ok = "1"; ctC.classList.add("primary"); ctC.textContent = T("Confirmar"); ctT0 = setTimeout(()=>ctConta(ctItens()), 4000); return; }
+    let ac = 0;
+    L.forEach(i=>{ const s = st(i.id); s.confirmado = true; s.status = anul(i) ? "anulada" : s.escolha === i.correta ? "certa" : "errada"; if (s.status === "certa") ac++; });
+    save(); refresh(); toast(T("{n} de {t} certas", {n: ac, t: L.length}));
+  });
   function paint(it){
     const el = document.getElementById(it.id), s = st(it.id);
     el.dataset.st = s.status || "";
@@ -1172,7 +1236,7 @@
       el.querySelectorAll("[data-key]").forEach(c=> c.checked = !!(s.keys||{})[c.dataset.key]);
       el.querySelectorAll(".cls").forEach(b=> b.classList.toggle("on", s.status===b.dataset.v));
     }
-    pintaGab(el, !gabVis(it));
+    pintaGab(el, !gabVis(it)); pintaCt(it);
     const an = el.querySelector(".ans");
     if (an && (an.hidden || an.classList.contains("oculto") || an.closest("[hidden]"))) ytPara(el);
   }
@@ -1263,6 +1327,7 @@
     });
 
     /* caderno */
+    montaCt();
     if (view==="cad"){
       const L = [...CAD].map(id=>ITENS.find(i=>i.id===id));
       const temas = new Set(L.map(i=>i._q._g)).size;
@@ -1429,7 +1494,7 @@
     if (e.target.type==="radio" && !s.confirmado){
       s.escolha = e.target.value;
       if (s.riscadas) delete s.riscadas[s.escolha];   /* marcar uma alternativa eliminada a traz de volta */
-      save(); paint(ITENS.find(i=>i.id===it.dataset.id));
+      save(); paint(ITENS.find(i=>i.id===it.dataset.id)); ctConta(ctItens());
     }
   });
   mainEl.addEventListener("click", e=>{
@@ -1571,7 +1636,7 @@
       const r = (s.riscadas ||= {});
       if (r[id]) delete r[id]; else { r[id] = true; if (s.escolha === id) delete s.escolha; }
     } else { s.escolha = id; if (s.riscadas) delete s.riscadas[id]; }
-    save(); paint(it);
+    save(); paint(it); ctConta(ctItens());
   });
 
   /* ---------- tutorial ("?"): destaque na tela + balão; passos de exemplo com questões próprias ----------
@@ -1594,12 +1659,13 @@
         ? `<p>${T("Cada ícone é um tema: toque para ir direto a ele (o tema em que você está mostra o nome). {lista} abre o sumário completo e {mapa} o mapa das questões.", {lista: ii("lista"), mapa: ii("mapa")})}</p>`
         : `<p>${T("{lista} abre o sumário das questões e {mapa} o mapa, com a cor de cada questão conforme o resultado.", {lista: ii("lista"), mapa: ii("mapa")})}</p>`},
     {sel:"#map", soD:true, pulaSeOculto:true, t:T("Mapa das questões"), x:`<p>${T("Cada quadrado é uma questão, colorido conforme o resultado. Clique para ir até ela. Embaixo fica o link para o resultado por tema e por dificuldade.")}</p>`},
+    {sel:"#ctT", soD:true, pulaSeOculto:true, t:T("Cartão-resposta"), x:`<p>${T("Marque as respostas como na folha da prova. <b>Corrigir</b> confere todas de uma vez. No celular, fica no mapa das questões.")}</p>`},
     {sel:"body.um main > section.q.pg .qflag, body:not(.um) section.q .qflag", pulaSeOculto:true, t:T("Marcar para revisar"), x:`<p>${T("Acertou, mas chutou ou ficou em dúvida? <b>Marque</b> a questão. As erradas já vão sozinhas para a Revisão; a marcação serve para as certas que você quer rever. As marcadas ganham um canto colorido no mapa.")}</p>`},
     {sel:"#tabC", t:T("Revisão"), x:`<p>${T("Junta o que você quer rever, separado por tema: só as <b>erradas</b>, só as <b>marcadas</b> ou <b>as duas</b>, num seletor no alto da aba. Trocar o seletor no meio da revisão mantém o que você já refez. Lá as alternativas vêm embaralhadas, para você lembrar a resposta e não a letra. O que você refaz não apaga suas respostas da aba Questões, e no fim da aba aparece quanto você recuperou.")}</p>`},
     {t:T("Botões da Revisão"), x:`<p>${T("<b>Incluir parciais</b>: põe na lista também os itens que ficaram parciais.")}</p><p>${T("<b>Atualizar lista</b>: tira as que você já recuperou e as que desmarcou. Sem ele, a lista fica como está, mesmo se você recarregar a página ou abrir em outro aparelho.")}</p><p>${T("<b>Refazer todos</b>: apaga o que você refez na Revisão, para começar a revisão de novo. Pede confirmação; a aba Questões não muda.")}</p><p>${T("<b>Copiar como texto</b>: copia a lista (tema, ideia e enunciado de cada item) para colar nas suas anotações.")}</p>`},
     {sel:"#score", pulaSeOculto:true, t:T("Progresso e acertos"), x:`<p>${T("A barra mostra quantos itens você já avaliou e, ao lado, a pontuação e a porcentagem de acerto. O resultado completo fica no fim da página.")}</p>`},
     {sel:"#prefs", selM:"#prefBtn", t:T("Ajustes"), xM:`<p>${T("{ajustes} abre os ajustes:", {ajustes: ii("ajustes")})}</p>`, x:"",
-      fim:`<p>${CADERNO ? ii("cdFolha") + " " + T("<b>Caderno</b>: a prova com a cara da original.") + "<br>" : ""}${ii("aleatoria")} ${TEM_ORIGINAL ? T("<b>Ordem</b>: por tema, aleatória (como simulado) ou a da prova.") : T("<b>Ordem</b>: por tema, aleatória (como simulado).")}<br>${ii("auto")} ${T("<b>Tela</b>: celular ou computador.")}<br>${ii("uma")} ${T("<b>Navegação</b>: uma questão por vez, com os botões Anterior e Próxima; <b>deslizar</b>, uma por vez passando com o dedo para o lado (no celular, sem os botões); ou todas em rolagem.")}<br>${ii("temaAuto")} ${T("<b>Tema</b>: claro ou escuro.")}<br>${ii("paleta")} ${T("<b>Paleta</b> de cores.")}<br>${ii("crono")} ${T("<b>Cronômetro</b>: o tempo de cada questão vai para o resultado.")}<br>${ii("olho")} ${T("<b>Relógio</b>: mostra ou esconde o tempo na barra.")}</p><p>${T("Ficam na barra, que acompanha a rolagem, e as escolhas ficam salvas neste navegador.")}</p>`},
+      fim:`<p>${CADERNO ? ii("cdFolha") + " " + T("<b>Caderno</b>: a prova com a cara da original.") + "<br>" : ""}${ii("aleatoria")} ${TEM_ORIGINAL ? T("<b>Ordem</b>: por tema, aleatória (como simulado) ou a da prova.") : T("<b>Ordem</b>: por tema, aleatória (como simulado).")}<br>${ii("uma")} ${T("<b>Navegação</b>: uma questão por vez, com os botões Anterior e Próxima; <b>deslizar</b>, uma por vez passando com o dedo para o lado (no celular, sem os botões); ou todas em rolagem.")}<br>${ii("paleta")} ${T("<b>Aparência</b>: tema claro ou escuro, tela e cores.")}<br>${ii("crono")} ${T("<b>Cronômetro</b>: o tempo de cada questão vai para o resultado; o olho mostra ou esconde o relógio.")}</p><p>${T("Ficam na barra, que acompanha a rolagem, e as escolhas ficam salvas neste navegador.")}</p>`},
     {soD:true, t:T("Atalhos de teclado"), x:`<div class="atalhos"><span><span class="kbd">A</span>–<span class="kbd">E</span></span><span>${T("marca a alternativa da questão na tela")}</span><span><span class="kbd">Shift</span> + ${T("letra")}</span><span>${T("risca (elimina) a alternativa")}</span><span><span class="kbd">Enter</span></span><span>${T("confirma a resposta")}</span><span><span class="kbd">M</span></span><span>${T("marca a questão para revisar")}</span><span><span class="kbd">G</span></span><span>${T("mostra ou oculta o gabarito")}</span><span><span class="kbd">←</span> <span class="kbd">→</span></span><span>${T("questão anterior / próxima")}</span><span><span class="kbd">T</span></span><span>${T("inicia ou pausa o cronômetro")}</span></div>`},
     {t:T("Resultado"), x:`<p>${T("No fim da aba Questões. Os botões que apagam pedem confirmação antes:")}</p><p>${T("<b>Nova tentativa</b>: guarda esta tentativa no histórico (com o resultado por tema e por questão) e recomeça a prova do zero. A revisão e as marcações também recomeçam.")}</p><p>${T("<b>Apagar histórico</b>: apaga as tentativas guardadas. A tentativa atual continua.")}</p><p>${T("<b>Apagar todas as respostas</b>: apaga a tentativa atual, a revisão e as marcações, sem guardar no histórico. Não dá para desfazer.")}</p>`},
     {t:T("Pronto"), x:`<p>${T("Seu progresso fica salvo neste navegador.")}</p><p>${T("O {ajuda} reabre este tutorial quando quiser.", {ajuda: ii("ajuda")})}</p>`}
@@ -1746,16 +1812,17 @@
   if (view==="cad") window.scrollTo({top:topOfContent(), behavior:"instant"});
   /* aberta pela busca: vai direto à questão */
   /* ---------- modo caderno (v5.28): a prova com a cara do caderno da banca ----------
-     Só em prova de uma banca com modelo e com alternativas (certo ou errado repete o caso em cada item, e a folha não imitaria nada).
+     Em toda prova com banca. No certo ou errado o caso sai do enunciado e aparece uma vez só, antes do 1º item dele (caso()).
      Botão nos ajustes, desligado de início; a escolha fica nesta prova. Tela larga: folhas A4 com duas colunas, paginadas pelo que
      está no papel; gabarito e comentários abrem na coluna e esticam a folha. Tela estreita: uma coluna, letra maior.
      Cada banca é um bloco de variáveis --cd-* no CSS (.est-<modelo>). */
   if (CADERNO){
-    const NUM = {"usp-sp": n => String(n).padStart(2, "0"), inep: n => "QUESTÃO " + n, iades: n => "Questão " + n, fgv: n => n}[CADERNO];
+    const PCE = ehCE(PROVA.questoes[0].itens[0]);
+    const NUM = {"usp-sp": n => String(n).padStart(2, "0"), inep: n => "QUESTÃO " + n, iades: n => PCE ? n + "." : "Questão " + n, cebraspe: n => PCE ? n : "Questão " + n, ibest: n => "QUESTÃO " + n}[CADERNO] || (n => n);
     let ligado = window.qiPrefLer("caderno") === "1", obs = null, pend = 0;
     const cdBtn = document.createElement("button");
     cdBtn.type = "button"; cdBtn.className = "tgl"; cdBtn.id = "cdBtn"; cdBtn.innerHTML = svg(IC.cdFolha);
-    $("#prefs").insertBefore(cdBtn, $("#telaBtn"));
+    $("#prefs").insertBefore(cdBtn, navBtn);
     const secoes = () => [...mainEl.querySelectorAll("section.q")];
     const pinta = () => { cdBtn.setAttribute("aria-pressed", String(ligado)); cdBtn.dataset.tip = ligado ? T("Caderno: ligado") : T("Caderno: desligado"); cdBtn.setAttribute("aria-label", cdBtn.dataset.tip); };
     /* figura no meio do enunciado, como no caderno: antes do último parágrafo quando o anterior termina em ":" */
@@ -1765,6 +1832,36 @@
         if (dentro){ const f = s.querySelector(":scope > figure"), ps = st.querySelectorAll(":scope > p");
           if (f && ps.length >= 2 && /:\s*$/.test(ps[ps.length - 2].textContent)){ f.dataset.cdMov = "1"; st.insertBefore(f, ps[ps.length - 1]); } }
         else { const g = st.querySelector(":scope > figure[data-cd-mov]"); if (g){ delete g.dataset.cdMov; st.after(g); } }
+      }
+    }
+    /* caso compartilhado (certo ou errado; na objetiva, só o "Caso clínico ..." da Cebraspe): sai do enunciado, que fica só com o item */
+    function caso(dentro){
+      for (const s of secoes()){
+        const st = s.querySelector(":scope > .stem"), cx = s.querySelector(":scope > .cd-ctx"), q = qById.get(s.id), ce = q.itens.length === 1 && ehCE(q.itens[0]);
+        if (dentro){
+          if (cx || st.children.length < 2 || !(ce || /^\s*Caso clínico \d/.test(st.textContent))) continue;
+          const d = document.createElement("div"), ult = st.lastElementChild; d.className = "cd-ctx";
+          [...st.childNodes].forEach(n => { if (n !== ult) d.appendChild(n); });
+          const fs = [...s.querySelectorAll(":scope > figure")], cmd = ce && d.children.length > 1 ? d.lastElementChild : null;
+          fs.forEach(f => d.insertBefore(f, cmd)); s.prepend(d);
+          const b = ult.firstElementChild; if (b && b.tagName === "B" && /^Afirmação:?$/.test(b.textContent.trim())) b.classList.add("cd-some");
+          s.classList.toggle("cd-ce", ce);
+        } else if (cx){
+          [...cx.querySelectorAll(":scope > figure")].reverse().forEach(f => st.after(f));
+          st.prepend(...cx.childNodes); cx.remove(); s.classList.remove("cd-ce");
+          st.querySelectorAll(".cd-some").forEach(b => b.classList.remove("cd-some"));
+        }
+      }
+    }
+    /* o caso repetido some (uma por vez, não: cada questão precisa do seu); figura que só aparece neste item continua */
+    function repetidos(){
+      let ant = null, vistas = new Set();
+      for (const s of secoes()){
+        if (view === "cad" && !s.classList.contains("in-cad")) continue;
+        const cx = s.querySelector(":scope > .cd-ctx"); if (!cx){ ant = null; continue; }
+        const k = [...cx.children].filter(x => x.tagName !== "FIGURE").map(x => x.textContent).join("|"), rep = !UM && k === ant;
+        if (!rep) vistas = new Set(); ant = k; cx.classList.toggle("cd-rep", rep);
+        cx.querySelectorAll(":scope > figure").forEach(f => { const i = f.querySelector("img"), fk = i ? i.src : f.textContent; f.classList.toggle("cd-nova", rep && !vistas.has(fk)); vistas.add(fk); });
       }
     }
     const largo = () => !isMobile() && mainEl.clientWidth >= 640;
@@ -1780,6 +1877,7 @@
       desfazer();
       body.classList.toggle("cd-folhas", folhas); body.classList.toggle("cd-estreito", !folhas);
       if (era !== folhas) aplicaNav();   /* na folha A4 a navegação é sempre a rolagem */
+      repetidos();
       qs.forEach(s => s.querySelector(".q-head h3").dataset.n2 = NUM(s.querySelector("[data-qn]").textContent.trim()));
       if (PROVA.capa && view === "q" && ordem === "original"){
         const cp = document.createElement("div"); cp.className = "cd-capa" + (folhas ? " folha" : "");
@@ -1810,10 +1908,10 @@
     const agenda = () => { cancelAnimationFrame(pend); pend = requestAnimationFrame(() => { if (ligado) paginar(); }); };
     function aplicaCaderno(){
       body.classList.toggle("caderno", ligado); body.classList.toggle("est-" + CADERNO, ligado); pinta();
-      if (ligado){ figuras(true); paginar(); return; }
+      if (ligado){ caso(true); figuras(true); paginar(); return; }
       if (obs) obs.disconnect();
       const era = body.classList.contains("cd-folhas");
-      desfazer(); figuras(false); body.classList.remove("cd-folhas", "cd-estreito"); if (era) aplicaNav();
+      desfazer(); figuras(false); caso(false); body.classList.remove("cd-folhas", "cd-estreito"); if (era) aplicaNav();
     }
     cdBtn.addEventListener("click", () => {
       const q = UM && pg && pg !== "res" ? document.getElementById(pg) : secoes().find(s => s.offsetHeight && s.getBoundingClientRect().bottom > 160);
@@ -1824,11 +1922,11 @@
     let rz, larg = innerWidth, marca = "";
     addEventListener("resize", () => { if (innerWidth === larg) return; larg = innerWidth; clearTimeout(rz); rz = setTimeout(agenda, 200); });
     /* trocou celular × computador ou Questões × Revisão, ou refez a lista da Revisão: repagina */
-    const olha = new MutationObserver(() => { const m = isMobile() + "" + body.classList.contains("v-cad"); if (m !== marca){ marca = m; agenda(); } });
+    const olha = new MutationObserver(() => { const m = isMobile() + "" + body.classList.contains("v-cad") + UM; if (m !== marca){ marca = m; agenda(); } });
     olha.observe(document.documentElement, {attributes: true, attributeFilter: ["data-layout"]}); olha.observe(body, {attributes: true, attributeFilter: ["class"]});
     $("#cadHead").addEventListener("click", () => setTimeout(agenda, 60));
     window.QI_CADERNO = {pref(){ const v = window.qiPrefLer("caderno") === "1"; if (v !== ligado){ ligado = v; aplicaCaderno(); } }};
-    marca = isMobile() + "" + body.classList.contains("v-cad");
+    marca = isMobile() + "" + body.classList.contains("v-cad") + UM;
     aplicaCaderno();
     /* imagens e fontes chegam depois e mudam a altura: repagina uma vez (as capas de vídeo ficam fora: só carregam ao aparecer) */
     if (document.fonts) Promise.all([document.fonts.ready, ...[...mainEl.querySelectorAll("figure img, .alt img, .stem img")].filter(i => i.loading !== "lazy").map(i => i.complete || new Promise(ok => i.onload = i.onerror = ok))]).then(() => setTimeout(agenda, 0));
