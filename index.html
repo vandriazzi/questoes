@@ -532,6 +532,13 @@ body.com-nav .top{flex-wrap:wrap}
   .barra-l .nome{grid-area:nome} .barra-l .num{grid-area:num} .barra-l .trk{grid-area:trk} .barra-l > :last-child{grid-area:tr}
   .painel{padding:14px 12px}
 }
+.treinos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.treinos button{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-align:left;font-size:14.5px;font-weight:600}
+.treinos button:hover{border-color:var(--accent)}
+.treinos svg{width:20px;height:20px;color:var(--accent);flex:none}
+.treinos .n{margin-left:auto;font-weight:400;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+@media (max-width:700px){.treinos{grid-template-columns:1fr 1fr}.treinos button{padding:8px 11px;gap:8px;font-size:14px}}
+.dom{display:inline-flex;align-items:center;gap:3px;margin-left:7px;color:var(--ok);font-size:12.5px;font-variant-numeric:tabular-nums;vertical-align:middle}.dom svg{width:14px;height:14px}
 .treinar{width:32px;height:32px;border:1px solid transparent;border-radius:8px;background:none;color:var(--muted);display:grid;place-items:center}
 .treinar:hover{border-color:var(--accent);color:var(--accent)}
 .treinar svg{width:16px;height:16px}
@@ -766,6 +773,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 
   <main id="principal" hidden>
    <div id="vListas">
+    <section class="secao" id="secTreino" hidden><h2 data-t>Treinos</h2><div class="treinos" id="gTreino"></div></section>
     <section class="secao" id="secCont" hidden><h2 data-t>Mais recentes</h2><div class="grade" id="gCont"></div></section>
     <section class="secao" id="secPastas" hidden><h2 data-t>Pastas</h2><div class="grade pastas" id="gPastas"></div></section>
     <section class="secao" id="secTodas"><h2 id="tTodas">Minha lista</h2><div class="grade" id="gTodas"></div></section>
@@ -937,8 +945,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=b80d956ad9"></script>
-<script src="site.js?v=efc63068fe"></script>
+<script src="idioma.js?v=0b1e44248b"></script>
+<script src="site.js?v=1ac928dcbb"></script>
 <script src="nuvem-config.js?v=ce016325d5"></script>
 <script src="nuvem.js?v=da41b73591"></script>
 <script>
@@ -1417,7 +1425,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       QI.situacao(e.id, e.qs).forEach((x, k) => {
         const q = e.qs[k], et = Array.isArray(q[4]) ? q[4] : [];
         const cams = QI.caminhos(q).map(([a, s, t, u]) => [a, s || "", t || s || "", u || ""]);
-        r.push({ref: [e.id, x.q], st: x.st, banca: q[2] || "", area: q[3] || "", sub: et[0] || "", ass: et[1] || et[0] || "", cams, disc, lista: nomeDe(e)});
+        r.push({ref: [e.id, x.q], st: x.st, banca: q[2] || "", area: q[3] || "", sub: et[0] || "", ass: et[1] || et[0] || "", cams, disc, lista: nomeDe(e), dif: q[5] || "", anul: !!q[7]});
       });
     }
     return r;
@@ -1435,11 +1443,47 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     }
     return [...M.values()].map(o => Object.assign(o, {f: o.c + o.p + o.e, ac: o.c + o.p + o.e ? (o.c + .5 * o.p) / (o.c + o.p + o.e) : null}));
   }
+  /* chave do tema de cada caminho; tema dominado: 80% de acerto com pelo menos 10 itens feitos (ou todos, se o tema tem de 5 a 9) */
+  const temasDe = x => x.cams.map(c => c[2] ? c[0] + "|" + c[1] + "|" + c[2] : "").filter(Boolean);
+  const conta5 = o => o.n >= 5, dominado = o => conta5(o) && o.f >= Math.min(10, o.n) && o.ac >= .8;
+  const pontosFracos = D => soma(D, temasDe).filter(o => o.f >= 3 && o.ac < .75).sort((a, b) => a.ac - b.ac || b.f - a.f);
+
+  /* ---------- Treinos do Início (2026-12-23): 15 questões num toque ----------
+     Pontos fracos, Mais caem e Difíceis trazem só questão não feita (a resposta conta como a 1ª); Marcadas, só as já feitas
+     (a resposta vai para a Revisão da origem). Anulada não entra. "Mais caem" pesa pelas provas de residência do catálogo. */
+  const TREINO_N = 15;
+  const TREINOS = [["fracos", "Pontos fracos", '<path d="M4 7l6 6 4-4 6 7"/><path d="M20 11v5h-5"/>'], ["caem", "Mais caem", '<path d="M5 20v-6M12 20V9M19 20V4"/>'],
+    ["marcadas", "Marcadas", I.bandeira], ["dificeis", "Difíceis", '<path d="m3 19 6-11 4 7 2-3 6 7z"/>']];
+  function caiPor(){
+    const M = new Map();
+    for (const e of publicadas) for (const q of e.qs || []) if (["Residência", "Enamed", "Revalida"].includes(finDe(e.finalidade, q[2] || e.banca || "", e.origem)))
+      for (const c of QI.caminhos(q)) if (c[2]){ const k = c.slice(0, 3).join("|"); M.set(k, (M.get(k) || 0) + 1); }
+    return M;
+  }
+  function candidatas(){
+    const D = dadosDes().filter(x => !x.anul), novas = D.filter(x => !x.st.some(Boolean)), fr = new Map(pontosFracos(D).map(o => [o.k, o.ac])), marcas = {};
+    const marcada = ([p, q]) => !!(marcas[p] ||= ((lsJ("qi:" + p) || {}).__m || {}))[q];
+    return {fracos: novas.filter(x => temasDe(x).some(k => fr.has(k))), caem: novas.filter(x => temasDe(x).length), marcadas: D.filter(x => x.st.some(Boolean) && marcada(x.ref)), dificeis: novas.filter(x => x.dif === "d"), fr};
+  }
+  /* sorteio com peso: quanto maior o peso, maior a chance de entrar */
+  const sortear = (L, peso, porTema = 99) => { const n = {}; return L.map(x => [Math.pow(Math.random(), 1 / Math.max(.01, peso(x))), x]).sort((a, b) => b[0] - a[0]).map(x => x[1])
+    .filter(x => { const k = temasDe(x)[0] || ""; return (n[k] = (n[k] || 0) + 1) <= porTema; }).slice(0, TREINO_N); };
+  function desenharTreinos(mostra){
+    const C = mostra ? candidatas() : null, vis = C ? TREINOS.filter(([k]) => C[k].length) : [];
+    $("#secTreino").hidden = !vis.length;
+    $("#gTreino").innerHTML = vis.map(([k, t, ico]) => `<button type="button" data-treino="${k}">${svgI(ico)}${T(t)}<span class="n">${Math.min(TREINO_N, C[k].length)}</span></button>`).join("");
+  }
+  $("#gTreino").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-treino]"); if (!b) return;
+    const k = b.dataset.treino, C = candidatas(), cai = k === "caem" ? caiPor() : null;
+    const peso = k === "fracos" ? x => 1.1 - Math.min(...temasDe(x).filter(y => C.fr.has(y)).map(y => C.fr.get(y))) : cai ? x => Math.max(...temasDe(x).map(y => cai.get(y) || 0)) : () => 1;
+    abrirLista(T(TREINOS.find(x => x[0] === k)[1]), sortear(C[k], peso, k === "caem" ? 2 : 99).map(x => x.ref), k === "marcadas");
+  });
   const pc = v => v == null ? "–" : Math.round(100 * v) + "%";
   function linhaBarra(o, clica, treina){
     const w = v => (100 * v / o.n).toFixed(2) + "%";
     return `<div class="barra-l${clica ? " clica" : ""}"${clica ? ` data-desir="${esc(o.k)}" role="button" tabindex="0"` : ""} title="${esc(o.k)}: ${esc(T("{c} certas, {p} parciais, {e} erradas, {n} não feitas", {c: o.c, p: o.p, e: o.e, n: o.n - o.f}))}">
-      <span class="nome">${esc(o.k)}</span>
+      <span class="nome">${esc(o.k)}${o.dom ? `<span class="dom" title="${esc(T(o.dom === true ? "Dominado" : "Temas dominados"))}">${svgI(I.aprovar)}${o.dom === true ? "" : o.dom}</span>` : ""}</span>
       <span class="trk"><i class="c" style="width:${w(o.c)}"></i><i class="p" style="width:${w(o.p)}"></i><i class="e" style="width:${w(o.e)}"></i></span>
       <span class="num"><b>${pc(o.ac)}</b> · ${o.f}/${o.n}</span>
       ${treina ? `<button class="treinar" type="button" data-destreinar="${esc(o.k)}" aria-label="${esc(T("Treinar {x}", {x: o.k}))}" title="${T("Treinar")}">${svgI(IC_PLAY)}</button>` : "<span></span>"}
@@ -1466,19 +1510,23 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const nivel = desDim === "area" ? ["area", "sub", "ass", "st"][desCaminho.length] : desDim;
     let linhas = desDim === "area" ? soma(D, x => desChaves(x, desCaminho)) : soma(D, x => x[nivel] || "");
     linhas.sort(desOrdem === "piores" ? (a, b) => (a.ac == null) - (b.ac == null) || a.ac - b.ac || b.f - a.f : (a, b) => b.f - a.f || b.n - a.n || cmp(a.k, b.k));
+    /* temas dominados: total no alto; nas áreas e especialidades, quantos de quantos; no tema, só o sinal */
+    const TM = soma(D.filter(x => !x.anul), temasDe).filter(conta5), dom = TM.filter(dominado), domK = new Set(dom.map(o => o.k));
+    if (desDim === "area" && nivel !== "st") for (const o of linhas){ const pre = [...desCaminho, o.k].join("|");
+      if (nivel === "ass") o.dom = domK.has(pre); else { const d = dom.filter(x => x.k.startsWith(pre + "|")).length; if (d) o.dom = d + "/" + TM.filter(x => x.k.startsWith(pre + "|")).length; } }
     const temSub = desDim === "area" && desCaminho.length === 2 && D.some(x => x.cams.some(c => c[0] === desCaminho[0] && c[1] === desCaminho[1] && c[3]));
     const clica = desDim === "area" && (nivel === "area" || nivel === "sub" || (nivel === "ass" && temSub)), treina = desDim === "area";
     const trilha = desDim === "area" && desCaminho.length ? `<div class="d-trilha"><button type="button" data-desvolta="0">${T("Áreas")}</button>${desCaminho.map((c, i) =>
       ` › ${i === desCaminho.length - 1 ? `<span>${esc(c)}</span>` : `<button type="button" data-desvolta="${i + 1}">${esc(c)}</button>`}`).join("")}</div>` : "";
 
     /* pontos fracos: assuntos com pelo menos 3 itens feitos, pior acerto primeiro */
-    const fracos = soma(D, x => x.cams.map(c => c[2] ? c[0] + "|" + c[1] + "|" + c[2] : "")).filter(o => o.f >= 3 && o.ac < .75)
-      .sort((a, b) => a.ac - b.ac || b.f - a.f).slice(0, 6);
+    const fracos = pontosFracos(D).slice(0, 6);
 
     $("#vDes").innerHTML = `
       <div class="des-tiles">
         <div class="tile"><b>${tot.f}</b><span>${T("de {n} feitas", {n: tot.n})}</span></div>
         <div class="tile"><b>${pc(tot.ac)}</b><span>${T("acerto")}</span></div>
+        <div class="tile"><b>${dom.length}</b><span>${T("de {n} temas dominados", {n: TM.length})}</span></div>
         <div class="tile"><b>${sem7}</b><span>${T("últimos 7 dias")}</span></div>
         <div class="tile"><b>${dias.reduce((a, b) => a + b, 0)}</b><span>${T("últimos 30 dias")}</span></div>
       </div>
@@ -2027,6 +2075,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       if (ab === "explorar") desenharExplorar(termo); else if (ab === "revisao") desenharRevisao(); else desenharPerfil();
       entra(ab); return;
     }
+    desenharTreinos(!termo && !aqui);
     if (termo){ resultados(termo, visiveis); return; }
 
     /* trilha */
@@ -2456,7 +2505,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   const regDe = b => /INEP|Enamed|Revalida|ENARE/i.test(b) ? "Nacional" : MOS_UF[(/^([A-Z]{2})\s+[–-]\s/.exec(b) || [])[1]] || "";
   const finDe = (f, b, origem) => QI.FINALIDADES.includes(f) ? f : /Revalida/i.test(b) ? "Revalida" : /Enamed/i.test(b) ? "Enamed" : b || /Resid/i.test(origem || "") ? "Residência" : "Faculdade";
   const MOS_REG = ["Nacional", "Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"];
-  const MOS_FIN = ["Residência", "Enamed", "Revalida", "Faculdade", "Outra"];
+  const MOS_FIN = ["Residência", "Enamed", "Revalida", "Concurso", "Faculdade", "Outra"];
   const MOS_ABAS = [["ass", "Assunto"], ["banca", "Banca"], ["ano", "Ano"], ["reg", "Região"], ["fin", "Tipo"], ["lista", "Listas"], ["av", "Avançados"], ["qs", "Questões"]];
   const MOS_DIMS = ["ass", "banca", "ano", "reg", "fin", "lista", "sit", "dif"];
   let mos = null, mosRasc = null;

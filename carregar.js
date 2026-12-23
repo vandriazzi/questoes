@@ -112,6 +112,11 @@
       d.showModal(); tx.focus(); tx.setSelectionRange(tx.value.length, tx.value.length);
     }
   };
+  /* adiar (só na Revisão do dia): a questão volta amanhã */
+  if (id === "_dia") window.QI_ADIAR = {
+    tem(q){ const o = daQuestao(q); return !!o && QI.srs.adiada(o.l, o.q); },
+    mudar(q){ const o = daQuestao(q); return !!o && QI.srs.adiar(o.l, o.q); }
+  };
   /* caixa das duas: fecha no Cancelar, no Esc e tocando fora; as letras digitadas não chegam aos atalhos da prova */
   function caixa(titulo, corpo){
     const d = document.createElement("dialog"); d.className = "erro-dlg"; d.setAttribute("aria-label", titulo);
@@ -148,6 +153,6 @@
     barra.prepend(b);
   }
   const s = document.createElement("script");
-  s.src = "motor.js?v=2599dd4d6c";
+  s.src = "motor.js?v=dd0c7256fd";
   document.body.appendChild(s);
 })();

@@ -239,7 +239,7 @@
   }
   function questaoHTML(q, o){
     return `<section class="q" id="${q.id}" data-q="${q.id}" style="--o:${o}">
-      <div class="q-head"><h3>${T("Questão {n}", {n: `<span data-qn>${q.numero}</span>`})}</h3><span class="pts">${T("{n} pontos", {n: num(q.pontos,1)})}</span><span class="chip">${q.tema}</span><span class="qbts"><button class="qflag" type="button" data-flag="${q.id}" aria-pressed="false" title="${T("Marcar para revisar (M)")}">${svgI(BI_FLAG)}<span class="ql">${T("Marcar")}</span></button>${window.QI_NOTA ? `<button class="qflag qerro" type="button" data-nota="${q.id}" aria-pressed="${window.QI_NOTA.tem(q.id)}" title="${T("Anotação")} (N)" aria-label="${T("Anotação")}">${svgI('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>')}</button>` : ""}${window.QI_ERRO && window.QI_ERRO.tem(q.id) ? `<button class="qflag qerro" type="button" data-erro="${q.id}" title="${T("Avisar erro")}" aria-label="${T("Avisar erro")}">${svgI('<path d="M12 4 2.8 19.5h18.4z" fill="none"/><path d="M12 10v4.2M12 16.9v.1"/>')}</button>` : ""}</span></div>
+      <div class="q-head"><h3>${T("Questão {n}", {n: `<span data-qn>${q.numero}</span>`})}</h3><span class="pts">${T("{n} pontos", {n: num(q.pontos,1)})}</span><span class="chip">${q.tema}</span><span class="qbts"><button class="qflag" type="button" data-flag="${q.id}" aria-pressed="false" title="${T("Marcar para revisar (M)")}">${svgI(BI_FLAG)}<span class="ql">${T("Marcar")}</span></button>${window.QI_ADIAR ? `<button class="qflag qerro" type="button" data-adiar="${q.id}" aria-pressed="${window.QI_ADIAR.tem(q.id)}" title="${T("Adiar")}" aria-label="${T("Adiar")}">${svgI('<circle cx="11" cy="13" r="7.5" fill="none"/><path d="M11 9v4l2.5 2" fill="none"/><path d="M17 4.5h4M19 2.5v4" fill="none"/>')}</button>` : ""}${window.QI_NOTA ? `<button class="qflag qerro" type="button" data-nota="${q.id}" aria-pressed="${window.QI_NOTA.tem(q.id)}" title="${T("Anotação")} (N)" aria-label="${T("Anotação")}">${svgI('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>')}</button>` : ""}${window.QI_ERRO && window.QI_ERRO.tem(q.id) ? `<button class="qflag qerro" type="button" data-erro="${q.id}" title="${T("Avisar erro")}" aria-label="${T("Avisar erro")}">${svgI('<path d="M12 4 2.8 19.5h18.4z" fill="none"/><path d="M12 10v4.2M12 16.9v.1"/>')}</button>` : ""}</span></div>
       <div class="stem">${q.enunciado}</div>
       ${q.figura ? `<figure><figcaption>${q.figura.legenda}</figcaption><div class="figbox">${q.figura.svg || `<img src="${q.figura.img}" alt="${esc(q.figura.alt||q.figura.legenda)}">`}</div>${q.figura.nota?`<div class="note">${q.figura.nota}</div>`:""}</figure>` : ""}
       ${q.itens.map(itemHTML).join("")}
@@ -1407,6 +1407,8 @@
     }
   });
   mainEl.addEventListener("click", e=>{
+    const ad = e.target.closest("[data-adiar]");
+    if (ad){ const on = window.QI_ADIAR.mudar(ad.dataset.adiar); ad.setAttribute("aria-pressed", String(on)); toast(on ? T("Volta amanhã") : T("De volta para hoje")); if (on && UM) vaiQuestao(1); return; }
     const nt = e.target.closest("[data-nota]");
     if (nt){ window.QI_NOTA.abrir(nt.dataset.nota); return; }
     const er = e.target.closest("[data-erro]");
