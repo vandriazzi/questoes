@@ -1053,6 +1053,8 @@
   const navPref = () => { if (body.classList.contains("cd-folhas")) return "rolagem"; const v = window.qiPrefLer(navKey()); return navsAqui().some(o=>o[0]===v) ? v : (isMobile() ? "dedo" : "rolagem"); };
   let UM = false, pg = null;
   const pgDe = {q:null, cad:null};
+  /* folha de consulta no fim da prova: aberta na rolagem, recolhida em "uma por vez" */
+  if (PROVA.anexo && PROVA.anexo.html){ const ax = $("#anexo"); ax.hidden = false; ax.firstElementChild.textContent = PROVA.anexo.titulo || T("Anexo"); ax.lastElementChild.innerHTML = PROVA.anexo.html; }
   const navBtn = $("#navBtn"), pager = $("#pager");
   /* páginas da aba atual, na ordem da tela */
   /* rola só na vertical até o elemento (respeitando o scroll-margin-top). scrollIntoView também rolava para o lado
@@ -1160,6 +1162,7 @@
   function aplicaNav(){
     const m = navPref(), antes = UM;
     UM = m === "uma" || m === "dedo"; DEDO = m === "dedo";
+    if (body.classList.contains("um") !== UM || !aplicaNav.ja){ aplicaNav.ja = 1; $("#anexo").open = !UM; }
     body.classList.toggle("um", UM); body.classList.toggle("dedo", DEDO);
     pintaTgl(navBtn, T("Navegação"), navsAqui(), m);
     if (UM){ mostraPg(pgDe[view] || ativo, {rolar: !antes && pronto}); }
@@ -2091,6 +2094,11 @@
           cols[c].appendChild(s);
           if (getComputedStyle(s).display === "none") continue;   /* fora da aba Revisão */
           if (cols[c].offsetHeight > alt && [...cols[c].children].some(x => x !== s && x.offsetHeight)){ if (c === 0) c = 1; else nova(); cols[c].appendChild(s); }
+        }
+        if (PROVA.anexo && PROVA.anexo.html && view === "q"){   /* última folha: tabelas e fórmulas do caderno */
+          const ax = document.createElement("div"); ax.className = "folha cd-anexo";
+          ax.innerHTML = `<div class="folha-cab"></div><h3 class="ax-t"></h3><div class="ax-c">${PROVA.anexo.html}</div><div class="folha-rod">${++pg}</div>`;
+          ax.firstChild.textContent = PROVA.titulo; ax.querySelector(".ax-t").textContent = PROVA.anexo.titulo || T("Anexo"); mainEl.appendChild(ax);
         }
         body.classList.remove("cd-medindo");
         mainEl.style.setProperty("--cd-z", Math.min(1.2, mainEl.clientWidth / 794).toFixed(3)); mainEl.classList.add("cd-zoom");

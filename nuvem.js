@@ -423,7 +423,7 @@
     confio = {uid: usuario.uid, v}; return v;
   }
   /* selos (2026-12-24): publico/selos = {em, s: {uid: "c" verificado (azul, autor de confiança) | "p" premium (amarelo) | "cp"}}.
-     Um documento só, 1 leitura a cada 12 h por aparelho. O administrador é sempre verificado. Só enfeite: não libera nada (isso é das regras) */
+     Um documento só, 1 leitura a cada 12 h por aparelho. O administrador tem sempre o "a" (roxo), que vem de DARCY_ADMINS, nunca do documento. Só enfeite: não libera nada (isso é das regras) */
   const LS_SELOS = "qi-sync:selos", SELO_VALE = 12 * 36e5, docSelos = () => fb.fs.doc(fb.D, "publico", "selos");
   const selosAqui = () => { const c = lerJ(LS_SELOS, null); return (c && c.d) || {}; };
   /* muda uma letra de uma pessoa; junto = o que grava no mesmo lote */
@@ -435,8 +435,8 @@
     gravarJ(LS_SELOS, {lida: Date.now(), d: s});
   }
   const selos = {
-    /* "", "c", "p" ou "cp", do que está no aparelho */
-    de(uid){ const v = String((uid && selosAqui()[uid]) || ""); if (!uid) return ""; if (ADMINS.includes(uid)) return v.includes("c") ? v : "c" + v; return padraoP() && !/[pg]/.test(v) ? v + "p" : v; },
+    /* "", "c", "p" ou "cp" (administrador: "a" ou "ap"), do que está no aparelho */
+    de(uid){ const v = String((uid && selosAqui()[uid]) || "").replace(/a/g, ""); if (!uid) return ""; if (ADMINS.includes(uid)) return "a" + v.replace("c", ""); return padraoP() && !/[pg]/.test(v) ? v + "p" : v; },
     /* true = mudou */
     async ler(){
       await carregar(); if (!fb || !usuario) return false;

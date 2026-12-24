@@ -188,6 +188,6 @@
     barra.prepend(b);
   }
   const s = document.createElement("script");
-  s.src = "motor.js?v=948b7b81ab";
+  s.src = "motor.js?v=6db1d55412";
   document.body.appendChild(s);
 })();
