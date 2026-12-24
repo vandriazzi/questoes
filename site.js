@@ -624,10 +624,21 @@
      Ficam em qi-site:org como "m:<id>" → {nome, refs: [[prova, questão], …]}, e sincronizam com as pastas. */
   const mosaicos = {
     lista(){ const o = org.ler(); return Object.keys(o).filter(k => k.startsWith("m:") && o[k] && Array.isArray(o[k].refs))
-      .map(k => ({id: k.slice(2), nome: String(o[k].nome || "Mosaico"), refs: o[k].refs, f: o[k].f || null, fora: Array.isArray(o[k].fora) ? o[k].fora : [], sim: o[k].sim || null})); },
+      .map(k => ({id: k.slice(2), nome: String(o[k].nome || "Mosaico"), refs: o[k].refs, f: o[k].f || null, fora: Array.isArray(o[k].fora) ? o[k].fora : [], sim: o[k].sim || null, link: o[k].link || null, de: o[k].de || null})); },
     ler: id => mosaicos.lista().find(m => m.id === id) || null,
-    gravar(id, nome, refs, extra){ id ||= "mos-" + novoId(); org.mudar(o => o["m:" + id] = {nome, refs, ...(extra || {})}); return id; },   /* extra: f (filtro usado), fora (questões tiradas à mão) e sim ({t: minutos, b: banca}, no Simulado) */
-    apagar: id => org.mudar(o => { delete o["m:" + id]; delete o["o:" + id]; })
+    gravar(id, nome, refs, extra){ id ||= "mos-" + novoId(); org.mudar(o => { const a = o["m:" + id] || {}; o["m:" + id] = {nome, refs, ...(a.link ? {link: a.link} : {}), ...(a.de ? {de: a.de} : {}), ...(extra || {})}; }); return id; },   /* extra: f (filtro usado), fora (questões tiradas à mão) e sim ({t: minutos, b: banca}, no Simulado) */
+    apagar: id => org.mudar(o => { delete o["m:" + id]; delete o["o:" + id]; }),
+    /* link: {c, n, v, h, pub} do mosaico compartilhado; de: {c, v, autor} do que veio de outra pessoa */
+    ligar: (id, link) => org.mudar(o => { const m = o["m:" + id]; if (!m) return; if (link) m.link = link; else delete m.link; }),
+    /* o que vai para a nuvem: só questões do catálogo do Darcy (as de listas próprias não abririam para os outros) */
+    async registro(id){
+      const m = mosaicos.ler(id); if (!m || m.sim) return null;
+      const chave = await chaveValida(), cat = new Map((chave ? await catalogoCache(chave) : []).map(e => [e.id, [e, new Map((e.qs || []).map(q => [q[0], q]))]]));
+      const refs = m.refs.filter(([p, q]) => cat.has(p) && cat.get(p)[1].has(q));
+      if (!refs.length && !m.link) throw Object.assign(new Error("sem questão do catálogo"), {code: "sem-catalogo"});
+      const questoes = refs.map(([p, q]) => { const [e, Q] = cat.get(p), x = Q.get(q); return {id: q, area: x[3] || "", etiquetas: x[4] || [], caminhos: x[6] || [], banca: x[2] || e.banca || "", ano: x[8] || e.ano || ""}; });
+      return {id, link: m.link, origemLink: m.de, mosaico: {id, nome: m.nome, refs}, prova: {id, titulo: m.nome, disciplina: {nome: "Mosaico"}, questoes}};
+    }
   };
 
   /* ---------- índice da busca de questões: texto de cada questão, guardado no aparelho por versão da prova ---------- */

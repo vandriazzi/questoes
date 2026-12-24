@@ -387,9 +387,14 @@
     const d = await fb.fs.getDoc(docLim()); usar(1, 0); const cs = d.exists() ? d.data().cs || [] : [];
     return cs.includes(c) ? [l => l.set(docLim(), {cs: cs.filter(x => x !== c), c})] : [];
   }
+  /* mosaico compartilhado (2026-12-24): o link leva só {id, nome, refs: [[prova do catálogo, questão]]}; quem abre monta com as provas dele.
+     Nas regras é uma lista como as outras; no cartão, disciplina "Mosaico". O registro vem de QI.mosaicos (site.js), não do IndexedDB */
+  const ehMos = id => /^mos-/.test(id || "");
+  const lerRec = id => ehMos(id) ? window.QI.mosaicos.registro(id) : window.QI.importadas.ler(id);
+  const gravarRec = async rec => { if (rec.mosaico) window.QI.mosaicos.ligar(rec.id, rec.link); else { await window.QI.importadas.gravar(rec); listaMudou(rec.id); } };
   async function enviarLink(rec){
     const uid = usuario.uid, ant = rec.link || {};
-    const txt = codificar(rec.fonte ? {fonte: rec.fonte} : {prova: rec.prova}), h = resumo(txt);
+    const txt = codificar(rec.mosaico ? {mosaico: rec.mosaico} : rec.fonte ? {fonte: rec.fonte} : {prova: rec.prova}), h = resumo(txt);
     if (ant.c && ant.h === h) return rec.link;
     const c = ant.c || novoCodigo(), v = novaVersao(), n = Math.max(1, Math.ceil(txt.length / PEDACO)), ops = await reservarLink(c, !ant.c);
     for (let k = 0; k < n; k++){ const t = txt.slice(k * PEDACO, (k + 1) * PEDACO); ops.push(l => l.set(docC(c, k), {t, v, k, dono: uid})); }
@@ -496,7 +501,8 @@
     /* usos do grátis: 3 no começo; depois, 1 a cada tantos dias contados do último uso, sem acumular (decisão do Vítor, 2026-12-24).
        qi:_degusta = {"prova~<lista>" | "mosaicos~<id>": hora}, sincroniza. Lista já aberta no modo prova continua aberta.
        ja = quantos a pessoa já tem (mosaicos de antes do registro). {livre, tem, restam, dias: até o próximo} */
-    COTA: {prova: {n: 3, dias: 10}, mosaicos: {n: 3, dias: 5}},
+    /* mosexp (2026-12-24): mosaico feito por outra pessoa; 1 por semana. Quem tem o recurso "mosaicos" abre à vontade */
+    COTA: {prova: {n: 3, dias: 10}, mosaicos: {n: 3, dias: 5}, mosexp: {n: 1, dias: 7}},
     cota(k, id, ja){
       const C = premium.COTA[k], o = lerJ("qi:_degusta", {}) || {}, L = Object.keys(o).filter(x => x.startsWith(k + "~"));
       if (id && (k + "~" + id) in o) return {livre: true, tem: true, restam: 0, dias: 0};
@@ -628,21 +634,21 @@
     /* cats: até 3 categorias do Explorar (CATS, em index.html) */
     async publicar(id, cats){
       await carregar(); if (!fb || !usuario) throw new Error("sem conta");
-      const imp = window.QI.importadas, rec = await imp.ler(id); if (!rec) throw new Error("lista não encontrada");
+      const rec = await lerRec(id); if (!rec) throw new Error("lista não encontrada");
       if (rec.origemLink) throw new Error("lista de outra pessoa");
       if (Array.isArray(cats)) rec.cats = cats;
       const l = await enviarLink(rec), autor = await autorAtual();
       const direto = await souConfiavel();
       await emLote([b => b.set(docE(l.c), metaExp(rec, autor, direto), {merge: true})]);
-      rec.link = Object.assign({}, l, {pub: true}); await imp.gravar(rec); listaMudou(id);
+      rec.link = Object.assign({}, l, {pub: true}); await gravarRec(rec);
       return l.c;
     },
     /* tira do Explorar (o link continua) */
     async retirar(id){
       await carregar(); if (!fb || !usuario) throw new Error("sem conta");
-      const imp = window.QI.importadas, rec = await imp.ler(id); if (!rec || !rec.link) return;
+      const rec = await lerRec(id); if (!rec || !rec.link) return;
       await emLote([b => b.delete(docE(rec.link.c))]);
-      const l = Object.assign({}, rec.link); delete l.pub; rec.link = l; await imp.gravar(rec); listaMudou(id);
+      const l = Object.assign({}, rec.link); delete l.pub; rec.link = l; await gravarRec(rec);
     },
     /* {status, …} da lista publicada, ou null (1 leitura) */
     async estado(c){
@@ -903,20 +909,20 @@
     /* liga (ou atualiza) o link da lista id; devolve o código */
     async ligar(id){
       await carregar(); if (!fb || !usuario) throw new Error("sem conta");
-      const imp = window.QI.importadas, rec = await imp.ler(id); if (!rec) throw new Error("lista não encontrada");
+      const rec = await lerRec(id); if (!rec) throw new Error("lista não encontrada");
       const l = await enviarLink(rec);
-      if (l !== rec.link){ rec.link = l; await imp.gravar(rec); listaMudou(id); }
+      if (l !== rec.link){ rec.link = l; await gravarRec(rec); }
       return l.c;
     },
     /* desliga: apaga o link na nuvem (quem abrir vê "Link desativado") */
     async desligar(id){
       await carregar(); if (!fb || !usuario) throw new Error("sem conta");
-      const imp = window.QI.importadas, rec = await imp.ler(id); if (!rec || !rec.link) return;
+      const rec = await lerRec(id); if (!rec || !rec.link) return;
       const {c, n} = rec.link, ops = [l => l.delete(docE(c)), l => l.delete(docC(c))];
       for (let k = 0; k < (n || 0); k++) ops.push(l => l.delete(docC(c, k)));
       ops.push(...await soltarLink(c));
       await emLote(ops);
-      rec.link = null; await imp.gravar(rec); listaMudou(id);
+      rec.link = null; await gravarRec(rec);
     },
     /* só o resumo (1 leitura): para ver se a lista do link mudou desde a cópia */
     async meta(c){

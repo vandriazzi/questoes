@@ -356,6 +356,7 @@ body.com-nav .top{flex-wrap:wrap}
 .exp-volta{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:20px;font-weight:700;color:var(--ink);background:none;border:0;padding:4px 0;margin:8px 0 4px;cursor:pointer}
 .exp-volta .ico{width:20px;height:20px;transform:rotate(90deg)}
 /* perfis de outras pessoas: fileira no Explorar e a página do perfil */
+b.nm{display:flex;align-items:center;max-width:100%;min-width:0}.pessoa-c b.nm{justify-content:center}b.nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}b.nm .selo{flex:none}   /* nome comprido não esconde o selo */
 .trilho > .pessoa-c{flex:0 0 132px;scroll-snap-align:start}
 .pessoa-c{display:grid;justify-items:center;gap:6px;text-align:center;padding:14px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
 .pessoa-c:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
@@ -1190,12 +1191,12 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=43ea9fe724"></script>
-<script src="site.js?v=8769f8ff49"></script>
+<script src="idioma.js?v=ac609d215f"></script>
+<script src="site.js?v=5c9314a777"></script>
 <script src="nuvem-config.js?v=bb7a2fd694"></script>
-<script src="nuvem.js?v=1ca7bac948"></script>
+<script src="nuvem.js?v=680fa8e7be"></script>
 <script src="copia.js?v=ce42752782"></script>
-<script src="anotar.js?v=1a61cd207f"></script>
+<script src="anotar.js?v=dbb9f6ad8d"></script>
 <script>
 (function(){
   "use strict";
@@ -1300,7 +1301,15 @@ body.arrasto .card.pasta.proibida{opacity:.4}
      publicadas: o catálogo do site (vitrine do Explorar); Minha lista: as publicadas que a pessoa adicionou,
      mais as importadas e os mosaicos dela. Início, Revisão, Desempenho e Mosaico usam só a Minha lista. */
   const provasSo = () => { const ids = new Set(doAparelho.map(e => e.id)); return [...doAparelho, ...publicadas.filter(e => !ids.has(e.id))]; };
-  const mosaicosE = () => QI.mosaicos.lista().map(m => ({id: m.id, titulo: m.nome, mosaico: true, sim: m.sim, refs: m.refs, n: m.refs.length}));
+  const mosaicosE = () => QI.mosaicos.lista().map(m => ({id: m.id, titulo: m.nome, mosaico: true, sim: m.sim, refs: m.refs, n: m.refs.length, link: (m.link && m.link.c) || "", pub: !!(m.link && m.link.pub), origemLink: m.de}));
+  /* mosaico no Explorar: as questões dele que são do catálogo, com o tipo mais comum das provas de origem (para sugerir as categorias) */
+  function mosParaExp(e){
+    const M = new Map(publicadas.map(p => [p.id, [p, new Map((p.qs || []).map(q => [q[0], q]))]])), qs = [], c = {};
+    for (const [p, q] of e.refs){ const x = M.get(p); if (!x || !x[1].has(q)) continue; qs.push(x[1].get(q)); const f = finDe(x[0].finalidade, x[0].banca || "", x[0].origem); c[f] = (c[f] || 0) + 1; }
+    return Object.assign({}, e, {qs, finalidade: (Object.entries(c).sort((a, b) => b[1] - a[1])[0] || ["Outra"])[0]});
+  }
+  const foraMos = e => e.mosaico ? e.refs.length - mosParaExp(e).qs.length : 0;
+  const segueMos = e => { const n = foraMos(e); if (n === e.n){ aviso(T("Só questões do Darcy")); return false; } return !n || confirm(T("De listas suas, fica de fora: {x}. Continuar?", {x: qtdQ(n)})); };
   const todas = () => [...provasSo(), ...mosaicosE()];
   const naMinha = e => !!(e.importada || e.mosaico || QI.minhas.tem(e.id));
   const minhasProvas = () => provasSo().filter(naMinha);
@@ -1329,7 +1338,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   const gravarExpSt = m => { try { localStorage.setItem(LS_EXP, JSON.stringify(m)); } catch(e){} };
   let conferindoExp = false;
   async function conferirExplorar(ja){
-    const minhas = (doAparelho || []).filter(e => e.pub && e.link && !e.origemLink), m = expSt();
+    const minhas = [...(doAparelho || []), ...mosaicosE()].filter(e => e.pub && e.link && !e.origemLink), m = expSt();
     if (conferindoExp || !minhas.length || !NUVEM.usuario() || !NUVEM.explorar || !NUVEM.explorar.estado) return;
     if (!ja && Date.now() - (m._em || 0) < 30 * 60e3) return;
     conferindoExp = true;
@@ -1965,13 +1974,18 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     mostrarEstrela(ol ? ol.c : ehDarcy(e) ? "d~" + e.id : ""); mostrarComp(e, (ol && ol.c) || (e.pub && e.link));
     $("#dlgIntro").showModal(); $("#inIr").focus();
   }
-  $("#inIr").onclick = async () => { if (linkRec){ const id = await guardarLink(); $("#dlgIntro").close(); location.href = "prova.html?p=" + encodeURIComponent(id); return; } const e = acha(introId); if (e && !naMinha(e)) QI.minhas.por(e.id); $("#dlgIntro").close(); location.href = "prova.html?p=" + encodeURIComponent(introId); };
+  $("#inIr").onclick = async () => { if (linkRec){ if (!cabeMosDe(linkRec)) return; const id = await guardarLink(); $("#dlgIntro").close(); location.href = "prova.html?p=" + encodeURIComponent(id); return; } const e = acha(introId); if (e && !naMinha(e)) QI.minhas.por(e.id); $("#dlgIntro").close(); location.href = "prova.html?p=" + encodeURIComponent(introId); };
   $("#inAtu").onclick = async () => {
     const id = introId, e = acha(id); if (!e || !e.origemLink) return;
     const c = e.origemLink.c, b = $("#inAtu"); b.disabled = true;
     try {
       const r = await NUVEM.link.abrir(c);
       if (!r){ aviso(T("Link desativado")); b.hidden = true; return; }
+      if (e.mosaico){
+        const m = lerMosDe((r.dados || {}).mosaico); if (!m) throw new Error("lista");
+        QI.mosaicos.gravar(id, m.nome, m.refs, {de: {c, v: r.meta.v, autor: String(r.meta.autor || "").slice(0, 30)}}); desenhar();
+        $("#dlgIntro").close(); aviso(T("Atualizada")); abrirIntro(id); return;
+      }
       const antigo = await QI.importadas.ler(id), d = r.dados || {};
       let rec;
       if (d.fonte){ const fonte = Object.assign({}, d.fonte, {id}); rec = {id, prova: QI.deSimples(fonte), fonte}; }
@@ -1983,7 +1997,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     } catch(err){ aviso(T("Sem conexão")); }
     finally { b.disabled = false; }
   };
-  $("#inAdd").onclick = async () => { if (linkRec){ await guardarLink(); $("#dlgIntro").close(); aviso(T("Na Minha lista")); desenhar(); return; } QI.minhas.por(introId); tirarDaCaixa("d~" + introId); $("#inAdd").hidden = true; aviso(T("Na Minha lista")); desenhar(); };
+  $("#inAdd").onclick = async () => { if (linkRec){ if (!cabeMosDe(linkRec)) return; await guardarLink(); $("#dlgIntro").close(); aviso(T("Na Minha lista")); desenhar(); return; } QI.minhas.por(introId); tirarDaCaixa("d~" + introId); $("#inAdd").hidden = true; aviso(T("Na Minha lista")); desenhar(); };
   $("#dlgIntro").addEventListener("click", ev => { const d = ev.currentTarget; if (ev.target === d || ev.target.closest("[data-fechar]")) d.close(); });
 
   const origemDe = e => String(e.origem || "").split(" · ")[0].replace(/\s+\d+$/, "").trim() || T("Outras");
@@ -2106,6 +2120,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* selos: roxo = administrador, azul = verificado (autor de confiança), amarelo = premium */
   const SELO = {a: "Administrador do Darcy", c: "Verificado", p: "Premium"};
   const seloHTML = uid => [...(uid && NUVEM.selos ? NUVEM.selos.de(uid) : "")].filter(l => SELO[l]).map(seloSVG).join("");
+  window.QI_SELO = seloHTML;   /* anotar.js */
   const seloSVG = l => `<svg class="selo selo-${l}" viewBox="0 0 24 24" role="img" aria-label="${esc(T(SELO[l]))}"><title>${esc(T(SELO[l]))}</title><path d="M20.50 8.48A3.9 3.9 0 0 1 20.50 15.52A3.9 3.9 0 0 1 15.52 20.50A3.9 3.9 0 0 1 8.48 20.50A3.9 3.9 0 0 1 3.50 15.52A3.9 3.9 0 0 1 3.50 8.48A3.9 3.9 0 0 1 8.48 3.50A3.9 3.9 0 0 1 15.52 3.50A3.9 3.9 0 0 1 20.50 8.48Z"/><path class="v" d="M8 12.3l2.8 2.8 5.3-5.6"/></svg>`;
   function uidDoArroba(u){
     if (euAgora().usuario === u) return (NUVEM.usuario() || {}).uid;
@@ -2113,7 +2128,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     for (const [uid, p] of Object.entries((NUVEM.explorar.autores && NUVEM.explorar.autores()) || {})) if (p && p.usuario === u) return uid;
     return uidDica.get(u);
   }
-  const cartaoPessoa = p => `<button class="pessoa-c" type="button" data-pessoa="${esc(p.usuario)}"${p.uid ? ` data-uid="${esc(p.uid)}"` : ""}>${avatar(p)}<b>${esc(p.nome || p.usuario)}${seloHTML(p.uid)}</b><span class="m">@${esc(p.usuario)}</span></button>`;
+  const cartaoPessoa = p => `<button class="pessoa-c" type="button" data-pessoa="${esc(p.usuario)}"${p.uid ? ` data-uid="${esc(p.uid)}"` : ""}>${avatar(p)}<b class="nm"><span>${esc(p.nome || p.usuario)}</span>${seloHTML(p.uid || uidDoArroba(p.usuario))}</b><span class="m">@${esc(p.usuario)}</span></button>`;
   const perfilAberto = () => { const m = /^#u=(.+)$/.exec(location.hash); return m ? decodeURIComponent(m[1]) : null; };
   const porFama = (a, b) => ((b.estrelas || 0) * 2 + (b.adicoes || 0)) - ((a.estrelas || 0) * 2 + (a.adicoes || 0)) || (b.em || 0) - (a.em || 0);
   async function carregarPessoa(u){
@@ -2163,7 +2178,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const {p, res} = v, deD = v.ls && p.uid === (window.DARCY_ADMINS || [])[0] ? publicadas : [], ls = [...(v.ls || []), ...deD.map(e => ({e, estrelas: estD_(e.id)}))], eu = (NUVEM.usuario() || {}).uid === p.uid, seg = sigo(p), num = res.num;
     const nums = [...(v.ls ? [[ls.length, T("listas")], [ls.reduce((s, x) => s + (x.estrelas || 0), 0), T("estrelas")], [ls.reduce((s, x) => s + (x.adicoes || 0), 0), T("adicionaram")]] : []),
       ...(num ? [[+num.f || 0, T("feitas")], [(+num.ac || 0) + "%", T("acerto")]] : [])];
-    $("#expL").innerHTML = `<div class="perfil-topo">${avatar(p)}<div class="perfil-id"><h2>${esc(p.nome || p.usuario)}${seloHTML(p.uid)}</h2><span class="m">@${esc(p.usuario)}</span>${redeHTML(v.rede, p.uid)}</div></div>
+    $("#expL").innerHTML = `<div class="perfil-topo">${avatar(p)}<div class="perfil-id"><h2>${esc(p.nome || p.usuario)}${seloHTML(p.uid || uidDoArroba(p.usuario))}</h2><span class="m">@${esc(p.usuario)}</span>${redeHTML(v.rede, p.uid)}</div></div>
       ${p.bio ? `<p class="perfil-bio">${esc(p.bio)}</p>` : ""}${linksHTML(p.links) + zapHTML(p.whats) ? `<div class="perfil-links">${linksHTML(p.links)}${zapHTML(p.whats)}</div>` : ""}
       ${eu ? "" : `<div class="perfil-acoes"><button class="btn${seg ? " seguindo" : " primary"}" type="button" data-seguir="${esc(p.uid)}" data-us="${esc(p.usuario)}">${seg ? T("Seguindo") : T("Seguir")}</button>${"conf" in v
         ? `<button class="btn${v.conf ? " seguindo" : ""}" type="button" id="tpConf" aria-pressed="${!!v.conf}" title="${esc(T(v.conf ? "Tirar confiança" : "Autor de confiança"))}">${svgI(I.aprovar)}${T(v.conf ? "Confiável" : "Confiar")}</button>` : ""}<button class="ico-bt" type="button" data-maispessoa="${esc(p.uid)}" data-us="${esc(p.usuario)}" title="${esc(T("Opções"))}" aria-label="${esc(T("Opções"))}">${svgI(I.mais)}</button></div>`}
@@ -2178,7 +2193,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   let expCat = "";
   const POR_VEZ = 12;
   /* Categorias (2026-12-24): tipo de prova e grande área. Lista da comunidade: as que o autor escolheu (até 3); sem escolha, tipo e área dela.
-     Na abertura, cada lista do Darcy aparece em uma fileira só; os botões do alto mostram a categoria inteira */
+     Na abertura, a lista da faculdade aparece em Faculdade e também na área dela (Vítor, 2026-12-24); as outras, em uma fileira só; os botões do alto mostram a categoria inteira */
   const CATS_TIPO = ["Residência", "Enamed", "Revalida", "Concurso", "Faculdade"], CATS_AREA = Object.keys(QI.AREAS || {}), CATS_MAX = 3;
   const finCat = e => { const f = finDe(e.finalidade, e.banca || "", e.origem); return f === "Outra" ? "Faculdade" : f; };
   const catsCom = x => { const L = (Array.isArray(x.cats) ? x.cats : []).filter(c => CATS_TIPO.includes(c) || CATS_AREA.includes(c)); if (L.length) return L;
@@ -2187,7 +2202,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function itensExp(L, ok){
     const r = L.map(e => { const conta = {}, n = (e.qs || []).length || 1; for (const q of e.qs || []) if (q && q[3]) conta[q[3]] = (conta[q[3]] || 0) + 1;
       const f = finCat(e), dona = Object.keys(conta).find(a => conta[a] / n >= .6);
-      return {k: e.id, cats: [f, ...CATS_AREA.filter((a, i) => (conta[a] || 0) / n >= (i < 5 ? .1 : .4))], fila: [f === "Faculdade" && dona ? dona : f], pts: estD_(e.id) * 2, ano: +e.ano || 0, nome: nomeDe(e), html: s => cartaoExp(e, s)}; });
+      return {k: e.id, cats: [f, ...CATS_AREA.filter((a, i) => (conta[a] || 0) / n >= (i < 5 ? .1 : .4))], fila: f === "Faculdade" && dona ? [f, dona] : [f], pts: estD_(e.id) * 2, ano: +e.ano || 0, nome: nomeDe(e), html: s => cartaoExp(e, s)}; });
     for (const x of ok){ const c = catsCom(x); r.push({k: "c:" + x.c, com: 1, cats: c, fila: c.length ? c : ["Faculdade"], pts: (x.estrelas || 0) * 2 + (x.adicoes || 0), ano: Math.max(0, ...(x.anos || []).map(Number)), nome: x.titulo || "", html: s => cartaoCom(x, "", s)}); }
     return r.sort((a, b) => b.pts - a.pts || b.ano - a.ano || cmp(a.nome, b.nome));   /* mais estrelas na frente; depois, as mais novas */
   }
@@ -2659,7 +2674,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* ---------- diálogos ---------- */
   function acoes(titulo, itens){
     const d = $("#dlgAcoes");
-    $("#acT").textContent = titulo;
+    const ar = /^@([a-z0-9_.]{2,30})$/i.exec(titulo); $("#acT").innerHTML = esc(titulo) + (ar ? seloHTML(uidDoArroba(ar[1])) : "");
     $("#acL").innerHTML = itens.map((it, i) => `<button type="button" data-i="${i}"${it.perigo ? ' class="perigo"' : it.nota ? ' class="nota"' : ""}${it.atual ? ' aria-current="true"' : ""}${it.desligado ? " disabled" : ""} style="${it.nivel ? "padding-left:" + (12 + 20 * it.nivel) + "px" : ""}">${it.cor !== undefined ? `<span class="bola" style="background:${it.cor || "transparent"}"></span>` : svgI(it.ico || "")}${esc(it.txt)}${it.prem || ""}</button>`).join("");
     $("#acL").classList.toggle("arvore", itens.length > 7);
     $("#acL").onclick = ev => { const b = ev.target.closest("[data-i]"); if (!b || b.disabled) return; d.close(); itens[+b.dataset.i].fazer(); };
@@ -2704,9 +2719,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   const precisaConta = () => { if (NUVEM.usuario()) return false; aviso(T("Entre com Google")); return true; };
   async function compartilhar(id, nome){
     if (precisaConta()) return;
+    const m = acha(id); if (m && m.mosaico && !segueMos(m)) return;
     aviso(T("Gerando link…"));
     try { const c = await NUVEM.link.ligar(id); await carregarImportadas(); desenhar(); await mandarLink(c, nome); }
-    catch(e){ aviso(T(e && e.code === "limite" ? "Limite de 20 links" : "Sem conexão")); }
+    catch(e){ aviso(T(e && e.code === "limite" ? "Limite de 20 links" : e && e.code === "sem-catalogo" ? "Só questões do Darcy" : "Sem conexão")); }
   }
   async function pararLink(id){
     if (precisaConta()) return;
@@ -2722,7 +2738,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     $("#ctOk").disabled = !ctP.sel.length; $("#ctOk").textContent = T(ctP.novo ? "Publicar" : "Salvar");
   }
   function publicarExp(id, trocar){
-    if (precisaConta()) return; const e = acha(id); if (!e) return;
+    if (precisaConta()) return; let e = acha(id); if (!e) return; if (e.mosaico){ if (!trocar && !segueMos(e)) return; e = mosParaExp(e); }
     const x = trocar && ((comunidade || {}).ok || []).find(y => y.c === e.link), i = itensExp([e], [])[0];
     ctP = {id, novo: !trocar, sel: x ? catsCom(x) : i.cats.slice(0, CATS_MAX)}; pintaCats(); $("#dlgCats").showModal();
   }
@@ -2737,7 +2753,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       const m = expSt(); m[c] = direto ? "ok" : "fila"; gravarExpSt(m); if (direto) comunidade = null;
       await carregarImportadas(); desenhar(); aviso(T(direto ? "No Explorar" : "Enviada para aprovação"));
     }
-    catch(e){ aviso(T(e && e.code === "limite" ? "Limite de 20 links" : "Sem conexão")); }
+    catch(e){ aviso(T(e && e.code === "limite" ? "Limite de 20 links" : e && e.code === "sem-catalogo" ? "Só questões do Darcy" : "Sem conexão")); }
   }
   async function despublicar(id){
     if (precisaConta()) return;
@@ -2791,9 +2807,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* @autor tocável: abre a página da pessoa (no cartão é um span, porque o cartão inteiro já é um botão) */
   const autorHTML = (u, tag = "span") => u ? `<${tag} class="aut"${tag === "button" ? ' type="button"' : ""} data-pessoa="${esc(u)}">@${esc(u)}${seloHTML(uidDoArroba(u))}</${tag}>` : "";
   const linhaAutor = u => { if (!u) return ""; const p = porUid.get(uidDoArroba(u)); return `<span class="m por">${p && p.foto ? avatar(p) : ""}${autorHTML(u)}</span>`; };
-  const cartaoCom = (x, extra, semAutor) => `<div class="card-w cap"><button class="cap-b" type="button" data-lk="${esc(x.c)}"${extra ? ` data-adm="${esc(extra)}"` : ""}>${capaHTML(x.titulo || "", x.banca ? nomeBanca(x.banca) : x.disciplina || "", corDe(x.banca || x.area || x.titulo || ""), BI.livro, "")}
+  const ehMosCom = x => x.disciplina === "Mosaico";
+  const cartaoCom = (x, extra, semAutor) => `<div class="card-w cap"><button class="cap-b" type="button" data-lk="${esc(x.c)}"${extra ? ` data-adm="${esc(extra)}"` : ""}>${capaHTML(x.titulo || "", ehMosCom(x) ? T("Mosaico") : x.banca ? nomeBanca(x.banca) : x.disciplina || "", corDe(x.banca || x.area || x.titulo || ""), ehMosCom(x) ? BI.camadas : BI.livro, "")}
       <span class="t">${esc(x.titulo || "")}</span>
-      ${semAutor ? "" : linhaAutor(x.autor)}<span class="m">${[T(catsCom(x)[0] || ""), qtdQ(x.n || 0)].filter(Boolean).map(esc).join(" · ")}${contadores(x)}</span>
+      ${semAutor ? "" : linhaAutor(x.autor)}<span class="m">${[ehMosCom(x) ? T("Mosaico") : T(catsCom(x)[0] || ""), qtdQ(x.n || 0)].filter(Boolean).map(esc).join(" · ")}${contadores(x)}${ehMosCom(x) && !livreMos(x.c) ? tagP("mosaicos") : ""}</span>
       ${x.motivo ? `<span class="etq">${esc(T((MOTIVOS.find(m => m[0] === x.motivo) || [, "Outro"])[1]))}</span>` : ""}</button></div>`;
   const contadores = x => (x.estrelas > 0 ? ` · <span class="cnt" title="${esc(T("Estrelas"))}">${svgI(I.estrela)}${x.estrelas}</span>` : "")
     + (x.adicoes > 0 ? ` · <span class="cnt" title="${esc(T("Adicionaram"))}">${svgI(I.add)}${x.adicoes}</span>` : "") + fizeram(x.c);
@@ -2869,8 +2886,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     let r;
     try { r = await NUVEM.link.abrir(c); } catch(e){ aviso(T("Sem conexão")); return; }
     if (!r){ aviso(T("Link desativado")); return; }
-    const d = r.dados || {}, origId = (d.fonte && d.fonte.id) || (d.prova && d.prova.id);
+    const d = r.dados || {}, origId = (d.mosaico && d.mosaico.id) || (d.fonte && d.fonte.id) || (d.prova && d.prova.id);
     if (r.meu && acha(origId)){ abrirIntro(origId); return; }
+    if (d.mosaico) return introMos(c, r);
     const id = "aut-lk-" + c;
     if (acha(id)){ abrirIntro(id); return; }
     let rec;
@@ -2895,8 +2913,35 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     mostrarEstrela(c); mostrarComp(null, c);
     $("#dlgIntro").showModal(); $("#inIr").focus();
   }
+  /* mosaico de outra pessoa: nome e referências conferidos contra o catálogo; nada além disso entra no aparelho */
+  function lerMosDe(m){
+    const M = new Map(publicadas.map(p => [p.id, new Set((p.qs || []).map(q => q[0]))])), vistas = new Set();
+    const refs = (Array.isArray(m && m.refs) ? m.refs : []).slice(0, 2000).filter(r => Array.isArray(r) && M.has(r[0]) && M.get(r[0]).has(r[1]) && !vistas.has(r[0] + "~" + r[1]) && vistas.add(r[0] + "~" + r[1])).map(r => [r[0], r[1]]);
+    return refs.length ? {nome: String((m && m.nome) || "").trim().slice(0, 80) || T("Mosaico"), refs} : null;
+  }
+  function introMos(c, r){
+    const id = "mos-lk-" + c; if (acha(id)){ abrirIntro(id); return; }
+    const m = lerMosDe(r.dados.mosaico); if (!m){ aviso(T("Lista com problema")); return; }
+    linkRec = {id, mos: m, origemLink: {c, v: r.meta.v, autor: String(r.meta.autor || "").slice(0, 30)}};
+    const L = $("#inL"), k = new Set(m.refs.map(x => x[0])).size; L.innerHTML = svgI(BI.camadas); L.style.cssText = "";
+    $("#inT").textContent = m.nome;
+    $("#inM").innerHTML = [autorHTML(r.meta.autor, "button"), esc(T("Mosaico")), esc(qtdQ(m.refs.length))].filter(Boolean).join(" · ");
+    $("#inD").textContent = k === 1 ? T("Questões reunidas de 1 lista.") : T("Questões reunidas de {n} listas.", {n: k}); $("#inD").hidden = false;
+    $("#inP").innerHTML = ""; $("#inP").hidden = true; $("#inTemas").innerHTML = ""; $("#inTemas").hidden = true;
+    $("#inIr").textContent = T("Começar"); const add = $("#inAdd"); add.hidden = false; add.textContent = T("+ Minha lista"); $("#inAtu").hidden = true;
+    mostrarEstrela(c); mostrarComp(null, c); $("#dlgIntro").showModal(); $("#inIr").focus();
+  }
+  /* cota do grátis: 1 mosaico de outra pessoa por semana; o que já foi aberto continua aberto */
+  const livreMos = c => pode("mosaicos") || NUVEM.premium.cota("mosexp", c).livre;
+  function cabeMosDe(rec){ if (!rec.mos || livreMos(rec.origemLink.c)) return true; esperaMos = NUVEM.premium.cota("mosexp", rec.origemLink.c).dias; $("#dlgIntro").close(); abrirPremium("mosaicos"); esperaMos = 0; return false; }
+  let esperaMos = 0;
   async function guardarLink(){
     const rec = linkRec; linkRec = null; if (!rec) return null;
+    if (rec.mos){
+      QI.mosaicos.gravar(rec.id, rec.mos.nome, rec.mos.refs, {de: rec.origemLink}); if (!pode("mosaicos")) NUVEM.premium.gastar("mosexp", rec.origemLink.c);
+      if (NUVEM.explorar && NUVEM.explorar.adicionei) NUVEM.explorar.adicionei(rec.origemLink.c);
+      tirarDaCaixa(rec.origemLink.c); return rec.id;
+    }
     await QI.importadas.gravar(rec);
     if (rec.origemLink && NUVEM.explorar && NUVEM.explorar.adicionei) NUVEM.explorar.adicionei(rec.origemLink.c);   /* "quantos adicionaram" (só conta em lista do Explorar) */
     NUVEM.listaMudou && NUVEM.listaMudou(rec.id);
@@ -2956,14 +3001,23 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   }
 
   /* ---------- mosaicos ---------- */
+  /* mosaico compartilhado que mudou (nome ou questões): sobe de novo, sem travar a tela */
+  const subirMos = id => { const m = QI.mosaicos.ler(id); if (m && m.link && !m.de && NUVEM.usuario()) NUVEM.link.ligar(id).then(() => desenhar(), () => aviso(T("Sem conexão"))); };
   function opcoesMosaico(e){
     const m = QI.mosaicos.ler(e.id); if (!m) return;
     acoes(m.nome, [
-      {txt: T("Renomear"), ico: I.lapis, fazer: async () => { const n = await pedirTexto(T("Renomear"), m.nome); if (n){ QI.mosaicos.gravar(m.id, n, m.refs, m.sim ? {sim: m.sim} : m.f ? {f: m.f, fora: m.fora} : null); desenhar(); } }},
-      ...(m.sim ? [] : [{txt: T("Editar"), ico: BI.camadas, fazer: () => abrirMosaico(m.id)}]),
+      {txt: T("Renomear"), ico: I.lapis, fazer: async () => { const n = await pedirTexto(T("Renomear"), m.nome); if (n){ QI.mosaicos.gravar(m.id, n, m.refs, m.sim ? {sim: m.sim} : m.f ? {f: m.f, fora: m.fora} : null); desenhar(); subirMos(m.id); } }},
+      ...(m.sim || m.de ? [] : [{txt: T("Editar"), ico: BI.camadas, fazer: () => abrirMosaico(m.id)}]),
       {txt: T("Mover"), ico: I.mover, fazer: () => escolherPasta(T("Mover para"), QI.org.pastaDe(m.id), new Set(), destino => { QI.org.mover(m.id, destino); desenhar(); aviso(T("Movido")); })},
-      {txt: T("Excluir"), ico: I.lixo, perigo: true, fazer: () => {
-        if (!confirm(T("Excluir o mosaico “{x}”?", {x: m.nome}))) return;   /* as respostas ficam nas provas de origem */
+      ...(m.sim || m.de ? [] : [...(e.link ? [{txt: T("Copiar link"), ico: I.link, fazer: () => mandarLink(e.link, m.nome)}, {txt: T("Parar de compartilhar"), ico: I.semLink, fazer: () => pararLink(m.id)}]
+          : [{txt: T("Compartilhar"), ico: I.compartilhar, fazer: () => compartilhar(m.id, m.nome)}]),
+        ...(e.pub ? [{txt: T("Categorias"), ico: I.filtro, fazer: () => publicarExp(m.id, true)}, {txt: T("Tirar do Explorar"), ico: I.despublicar, fazer: () => despublicar(m.id)}]
+          : [{txt: T("Publicar no Explorar"), ico: I.publicar, fazer: () => publicarExp(m.id)}])]),
+      ...(NUVEM.social && (e.link || m.de) ? [{txt: T("Mandar"), ico: I.mandar, fazer: () => abrirMandar(e.link || m.de.c, m.nome)}] : []),
+      ...(m.de ? [{txt: T("Denunciar"), ico: I.bandeira, fazer: () => denunciar(m.de.c, m.nome)}] : []),
+      {txt: T("Excluir"), ico: I.lixo, perigo: true, fazer: async () => {
+        if (!confirm(T("Excluir o mosaico “{x}”?", {x: m.nome}))) return;
+        if (e.link) try { await NUVEM.link.desligar(m.id); } catch(_){}   /* as respostas ficam nas provas de origem */
         QI.mosaicos.apagar(m.id); QI.apagarResultados(m.id); QI.recentes.tirar(m.id); desenhar(); aviso(T("Excluído"));
       }}
     ]);
@@ -3223,7 +3277,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
         {f: mos.F, fora: [...mos.fora].filter(k => mos.U.some(x => x.k === k && passaMos(x, mos.F)) && !tem.has(k))});
       if (novo && NUVEM.premium) NUVEM.premium.gastar("mosaicos", id);
       if (novo && atual() && aba() === "inicio") QI.org.mover(id, atual());
-      d.close(); mos = null; if (novo && aba() !== "inicio") irAba("inicio"); else desenhar(); aviso(novo ? T("Mosaico criado") : T("Mosaico salvo"));
+      d.close(); mos = null; if (novo && aba() !== "inicio") irAba("inicio"); else desenhar(); aviso(novo ? T("Mosaico criado") : T("Mosaico salvo")); if (!novo) subirMos(id);
     }
   });
   $("#dlgMos").addEventListener("change", ev => {
@@ -3393,7 +3447,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 
   /* ---------- lista de pessoas: seguidores, seguindo e bloqueados ---------- */
   let gente = null;   /* {t, m: {uid: @}, acao: "remover" | "deixar" | "desbloquear" | ""} */
-  const linhaPessoa = (uid, us, extra, attr) => { const p = porUid.get(uid) || {usuario: us}; return `<div class="gente-l"><button type="button" ${attr || `data-pessoa="${esc(us)}" data-uid="${esc(uid)}"`}>${avatar(p.foto || p.nome ? p : {nome: us})}<span class="tx"><b>${esc(p.nome || "@" + us)}${seloHTML(uid)}</b>${p.nome ? `<span class="m">@${esc(us)}</span>` : ""}</span></button>${extra || ""}</div>`; };
+  const linhaPessoa = (uid, us, extra, attr) => { const p = porUid.get(uid) || {usuario: us}; return `<div class="gente-l"><button type="button" ${attr || `data-pessoa="${esc(us)}" data-uid="${esc(uid)}"`}>${avatar(p.foto || p.nome ? p : {nome: us})}<span class="tx"><b class="nm"><span>${esc(p.nome || "@" + us)}</span>${seloHTML(uid)}</b>${p.nome ? `<span class="m">@${esc(us)}</span>` : ""}</span></button>${extra || ""}</div>`; };
   const botao = (at, nome, ico) => `<button class="ico-bt" type="button" ${at} title="${esc(T(nome))}" aria-label="${esc(T(nome))}">${svgI(ico)}</button>`;
   function pintaGente(){
     const f = sem($("#genFiltro").value).replace(/^@/, ""), L = Object.entries(gente.m).filter(([uid, us]) => !f || combina(us + " " + ((porUid.get(uid) || {}).nome || ""), f)).sort((a, b) => cmp(a[1], b[1]));
@@ -3559,17 +3613,17 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     ["desemp", "Desempenho completo", "Estudar primeiro, pontos fracos e erradas", '<path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/>'],
     ["geral", "Revisão completa", "Revisão geral e por assunto", BI.camadas],
     ["treinos", "Treinos", "Mais caem, difíceis e pontos fracos", '<path d="m3 19 6-11 4 7 2-3 6 7z"/>'],
-    ["mosaicos", "Mosaicos sem limite", "No grátis, 3 e mais 1 a cada 5 dias", I.mosaico],
+    ["mosaicos", "Mosaicos sem limite", "No grátis, 3 e mais 1 a cada 5 dias; de outras pessoas, 1 por semana", I.mosaico],
     ["completo", "Prompt da prova completa", "Com caderno, capa e tempo oficial", '<path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>']
   ];
   const pode = k => !NUVEM.premium || NUVEM.premium.pode(k);
   const seloP = () => seloSVG("p"), tagP = k => pode(k) ? "" : `<span class="tag-p" title="Premium">${seloP()}</span>`;
   /* true = pode usar; false = abriu a página Premium */
   const exige = k => { if (pode(k)) return true; abrirPremium(k); return false; };
-  const cotaMos = () => NUVEM.premium.cota("mosaicos", "", QI.mosaicos.lista().filter(m => !m.sim).length);
+  const cotaMos = () => NUVEM.premium.cota("mosaicos", "", QI.mosaicos.lista().filter(m => !m.sim && !m.de).length);
   const cheioMos = () => !pode("mosaicos") && !cotaMos().livre;
   const novoMos = f => { if (cheioMos()) abrirPremium("mosaicos"); else f(); };
-  const espera = k => { if (pode(k) || !NUVEM.premium.COTA[k]) return ""; const n = (k === "mosaicos" ? cotaMos() : NUVEM.premium.cota(k, "")).dias; return n ? "<br>" + (n === 1 ? T("Próximo grátis em 1 dia") : T("Próximo grátis em {n} dias", {n})) : ""; };
+  const espera = k => { if (pode(k) || !NUVEM.premium.COTA[k]) return ""; const n = k === "mosaicos" && esperaMos ? esperaMos : (k === "mosaicos" ? cotaMos() : NUVEM.premium.cota(k, "")).dias; return n ? "<br>" + (n === 1 ? T("Próximo grátis em 1 dia") : T("Próximo grátis em {n} dias", {n})) : ""; };
   let premDe = "", premPl = "ano";
   function pintaPremium(){
     const tem = NUVEM.premium.tudo(), pr = window.DARCY_PRECOS || {}, ped = NUVEM.premium.pedido();
@@ -3672,7 +3726,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   let ac = null;   /* {uid, us, d} */
   function pintaAcesso(){
     const seg = (k, v, ops) => `<div class="seg" role="radiogroup">${ops.map(([x, n]) => `<button type="button" role="radio" aria-checked="${x === v}" data-ack="${k}" data-v="${x}">${T(n)}</button>`).join("")}</div>`;
-    $("#acsT").textContent = "@" + ac.us;
+    $("#acsT").innerHTML = "@" + esc(ac.us) + seloHTML(ac.uid || uidDoArroba(ac.us));
     $("#acsL").innerHTML = `<div class="pv-l"><b>${T("Plano")}</b>${seg("p", ac.d.p ? "1" : "0", [["0", "Grátis"], ["1", "Premium"]])}</div>` + PREM.map(([k, n]) =>
       `<div class="pv-l"><span>${T(n)}</span>${seg(k, k in ac.d.x ? (ac.d.x[k] ? "1" : "0") : "", [["", "Do plano"], ["1", "Liberar"], ["0", "Travar"]])}</div>`).join("");
   }
@@ -3687,7 +3741,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     pintaAcesso(); const n = $(`[data-ack="${k}"][data-v="${v}"]`); if (n) n.focus();
   });
   const nomeRec = k => { const p = PREM.find(x => x[0] === k); return p ? T(p[1]) : "Premium"; };
-  const cartaoPed = x => `<div class="card-w exp"><button class="card" type="button" data-ped="${esc(x.uid)}"><span class="logo" style="--dc:#8a6414" aria-hidden="true">${seloP()}</span><span class="t">@${esc(x.u)}</span><span class="m">${esc(nomeRec(x.de))} · ${new Date(x.em).toLocaleDateString(T.locale(), {day: "numeric", month: "short"})}</span></button></div>`;
+  const cartaoPed = x => `<div class="card-w exp"><button class="card" type="button" data-ped="${esc(x.uid)}"><span class="logo" style="--dc:#8a6414" aria-hidden="true">${seloP()}</span><span class="t">@${esc(x.u)}${seloHTML(x.uid)}</span><span class="m">${esc(nomeRec(x.de))} · ${new Date(x.em).toLocaleDateString(T.locale(), {day: "numeric", month: "short"})}</span></button></div>`;
   function abrirPedido(uid){
     const x = ((comunidade || {}).peds || []).find(y => y.uid === uid); if (!x) return;
     const sai = async (f, m) => { try { await f(); comunidade.peds = comunidade.peds.filter(y => y !== x); desenhar(); aviso(T(m)); } catch(e){ falhou(e); } };
