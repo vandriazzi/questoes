@@ -17,6 +17,8 @@ window.DARCY_CONTATO = "plataformadarcy@gmail.com";
 /* Premium: o que aparece no lugar do preço enquanto não há pagamento. Ao ligar: {ano: "99", mes: "14,90"} */
 window.DARCY_PRECOS = {ano: "teste", mes: "teste"};
 /* Teste fechado: true = quem não tem plano marcado pelo administrador entra com Premium. false = entra no grátis. */
-window.DARCY_TESTE_PREMIUM = true;
+window.DARCY_TESTE_PREMIUM = false;
+/* Teste fechado: true = botão de anotações sempre visível para quem entrou com a conta (anotar.js). Desligar ao abrir para todos. */
+window.DARCY_TESTE = true;
 /* App Check: chave de site do reCAPTCHA Enterprise (não é segredo). Vazio = desligado. Passo a passo: planos/app-check.md */
 window.DARCY_APPCHECK = "";

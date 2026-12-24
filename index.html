@@ -432,6 +432,9 @@ body.com-nav .top{flex-wrap:wrap}
 .capa.arte svg{position:absolute;right:-14px;bottom:-14px;width:96px;height:96px;opacity:.16;stroke-width:1.4}
 .cap .t{font-size:14px;font-weight:650;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cap .m{font-size:12.5px;color:var(--muted);line-height:1.35}
+.cap .por{display:flex;align-items:center;gap:5px;min-width:0}
+.cap .por .avatar{width:18px;height:18px;font-size:8px}
+.cap .por .avatar img{width:100%;height:100%;object-fit:cover}
 .cap .cnt svg{width:12px;height:12px;vertical-align:-1px}
 .card-w.cap .add{top:8px;right:8px;bottom:auto;width:36px;height:36px;padding:0;border-radius:50%;justify-content:center}
 .cap .etq.idi{position:absolute;top:10px;left:8px;margin:0}
@@ -1029,6 +1032,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <p data-t>Cole o prompt numa IA junto com suas questões e importe o arquivo que ela gerar.</p>
   <div class="imp-bts">
     <button class="btn" type="button" id="impPrompt" data-t>Copiar prompt</button>
+    <button class="btn" type="button" id="impProva"></button>
     <button class="btn primary" type="button" id="impArq" data-t>Escolher arquivo</button>
     <button class="btn" type="button" data-fechar data-t>Cancelar</button>
   </div>
@@ -1172,11 +1176,12 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=39738553f8"></script>
-<script src="site.js?v=53036ed2ba"></script>
-<script src="nuvem-config.js?v=91fa4d9cb1"></script>
-<script src="nuvem.js?v=91c237b51a"></script>
+<script src="idioma.js?v=73d8d63ba3"></script>
+<script src="site.js?v=6d0fe92616"></script>
+<script src="nuvem-config.js?v=bb7a2fd694"></script>
+<script src="nuvem.js?v=031d199e56"></script>
 <script src="copia.js?v=ce42752782"></script>
+<script src="anotar.js?v=1a61cd207f"></script>
 <script>
 (function(){
   "use strict";
@@ -1359,11 +1364,14 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const [a, ...b] = String(titulo).split(" · ");
     return `<span class="capa arte" style="--cc:${cor}"><small>${esc(sub)}</small><b>${esc(a)}</b>${b.length ? `<i>${esc(b.join(" · "))}</i>` : ""}${svgI(ico)}</span>`;
   }
-  function cartaoExp(e){
+  /* as listas do Darcy aparecem como feitas pelo administrador (2026-12-24); nome, @ e foto vêm da vitrine */
+  const autorD = () => { const a = (window.DARCY_ADMINS || [])[0], p = a && NUVEM.usuario() && (porUid.get(a) || ((NUVEM.explorar.autores && NUVEM.explorar.autores()) || {})[a]); return p && p.usuario ? Object.assign({}, p, {uid: a}) : null; };
+  const ehDarcy = e => publicadas.some(x => x.id === e.id), estD_ = id => NUVEM.estrelasD ? NUVEM.estrelasD.n(id) : 0;
+  function cartaoExp(e, semAutor){
     const tem = naMinha(e), nome = nomeDe(e), D = e.disciplina || {}, bc = e.banca ? nomeBanca(e.banca) : D.nome || "", dica = tem ? T("Tirar {x} da Minha lista", {x: nome}) : T("Adicionar {x} à Minha lista", {x: nome});
     return `<div class="card-w cap">
       <button class="cap-b" type="button" data-abrir="${esc(e.id)}">${capaHTML(nome, bc, e.banca ? corDe(e.banca) : /^#[0-9a-f]{6}$/i.test(D.cor || "") ? D.cor : corDe(bc), BI[D.icone] || BI.livro, capasM && capasM[e.id])}
-        <span class="t">${esc(nome)}</span><span class="m">${esc(T(finCat(e)))} · ${qtdQ(e.n)}${fizeram(e.id)}</span>${idiomaDe(e) !== T.idioma() ? `<span class="etq idi" lang="${idiomaDe(e)}">${idiomaDe(e).toUpperCase()}</span>` : ""}</button>
+        <span class="t">${esc(nome)}</span>${semAutor ? "" : linhaAutor((autorD() || {}).usuario)}<span class="m">${esc(T(finCat(e)))} · ${qtdQ(e.n)}${contadores({c: e.id, estrelas: estD_(e.id)})}</span>${idiomaDe(e) !== T.idioma() ? `<span class="etq idi" lang="${idiomaDe(e)}">${idiomaDe(e).toUpperCase()}</span>` : ""}</button>
       <button class="add${tem ? " tem" : ""}" type="button" data-add="${esc(e.id)}" aria-pressed="${tem}" title="${T(tem ? "Na lista" : "Minha lista")}" aria-label="${esc(dica)}">${svgI(tem ? I.tem : I.add)}</button>
     </div>`;
   }
@@ -1925,7 +1933,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const L = $("#inL"); L.innerHTML = svgI(BI[D.icone] || BI.livro); L.style.cssText = cor ? "--dc:" + cor : "";
     $("#inT").textContent = nomeDe(e);
     const blocos = e.mosaico ? [] : e.blocos || [];
-    $("#inM").innerHTML = [autorHTML(e.origemLink && e.origemLink.autor, "button"), ...[e.mosaico ? T(e.sim ? "Simulado" : "Mosaico") : e.origem, e.importada && e.disciplina && e.disciplina.nome !== "Autoral" ? e.disciplina.nome : "", e.banca, e.semestre, e.ano, qtdQ(e.n), blocos.length > 1 ? T.n(blocos.length, "tema", "temas") : ""].filter(Boolean).map(esc)].filter(Boolean).join(" · ");
+    $("#inM").innerHTML = [autorHTML(e.origemLink ? e.origemLink.autor : ehDarcy(e) ? (autorD() || {}).usuario : "", "button"), ...[e.mosaico ? T(e.sim ? "Simulado" : "Mosaico") : e.origem, e.importada && e.disciplina && e.disciplina.nome !== "Autoral" ? e.disciplina.nome : "", e.banca, e.semestre, e.ano, qtdQ(e.n), blocos.length > 1 ? T.n(blocos.length, "tema", "temas") : ""].filter(Boolean).map(esc)].filter(Boolean).join(" · ");
     let d = e.descricao || "";
     if (e.mosaico){ const k = new Set(e.refs.map(r => r[0])).size; d = k === 1 ? T("Questões reunidas de 1 lista.") : T("Questões reunidas de {n} listas.", {n: k}); }
     $("#inD").textContent = d; $("#inD").hidden = !d;
@@ -1941,7 +1949,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const atu = $("#inAtu"); atu.hidden = true;
     const ol = e.origemLink;
     if (ol && ol.c && NUVEM.usuario() && NUVEM.link) NUVEM.link.meta(ol.c).then(m => { if (introId === id && m && m.v !== ol.v) atu.hidden = false; }).catch(() => {});
-    mostrarEstrela(ol && ol.c); mostrarComp(e, (ol && ol.c) || (e.pub && e.link));
+    mostrarEstrela(ol ? ol.c : ehDarcy(e) ? "d~" + e.id : ""); mostrarComp(e, (ol && ol.c) || (e.pub && e.link));
     $("#dlgIntro").showModal(); $("#inIr").focus();
   }
   $("#inIr").onclick = async () => { if (linkRec){ const id = await guardarLink(); $("#dlgIntro").close(); location.href = "prova.html?p=" + encodeURIComponent(id); return; } const e = acha(introId); if (e && !naMinha(e)) QI.minhas.por(e.id); $("#dlgIntro").close(); location.href = "prova.html?p=" + encodeURIComponent(introId); };
@@ -2112,7 +2120,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     if (perfilAberto() === u && aba() === "explorar") desenhar();
   }
   /* autores das listas da comunidade, na ordem das listas (as mais estreladas primeiro) */
-  const autoresCom = () => [...new Set(((comunidade || {}).ok || []).map(x => x.dono))].map(d => porUid.get(d)).filter(p => p && p.usuario);
+  const autoresCom = () => [...new Set([...(publicadas.length && autorD() ? [autorD().uid] : []), ...((comunidade || {}).ok || []).map(x => x.dono)])].map(d => porUid.get(d)).filter(p => p && p.usuario);
   let lendoAut = false;
   async function carregarAutores(){
     if (lendoAut || !comunidade || !NUVEM.usuario()) return;
@@ -2124,7 +2132,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     if (aba() === "explorar" && !perfilAberto()) desenhar();
   }
   function desenharTerceiro(u){
-    $("#expIdi").innerHTML = $("#expCats").innerHTML = ""; pintaFiltroExp(false);
+    $("#expIdi").innerHTML = $("#expCats").innerHTML = ""; pintaFiltroExp(false); lerCapas();
     const volta = $("#expVolta"); volta.hidden = false; volta.dataset.expcat = ""; volta.innerHTML = svgI(I.seta) + esc(T("Explorar"));
     if (!pessoas.has(u)) carregarPessoa(u);
     const v = pessoas.get(u);
@@ -2139,7 +2147,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       try { await NUVEM.explorar.confiar(v.p.uid, !v.conf); v.conf = !v.conf; aviso(T(v.conf ? "Autor de confiança" : "Confiança retirada")); desenhar(); }
       catch(e){ aviso(T("Sem conexão")); b.disabled = false; }
     }; });
-    const {p, res} = v, ls = v.ls || [], eu = (NUVEM.usuario() || {}).uid === p.uid, seg = sigo(p), num = res.num;
+    const {p, res} = v, deD = v.ls && p.uid === (window.DARCY_ADMINS || [])[0] ? publicadas : [], ls = [...(v.ls || []), ...deD.map(e => ({e, estrelas: estD_(e.id)}))], eu = (NUVEM.usuario() || {}).uid === p.uid, seg = sigo(p), num = res.num;
     const nums = [...(v.ls ? [[ls.length, T("listas")], [ls.reduce((s, x) => s + (x.estrelas || 0), 0), T("estrelas")], [ls.reduce((s, x) => s + (x.adicoes || 0), 0), T("adicionaram")]] : []),
       ...(num ? [[+num.f || 0, T("feitas")], [(+num.ac || 0) + "%", T("acerto")]] : [])];
     $("#expL").innerHTML = `<div class="perfil-topo">${avatar(p)}<div class="perfil-id"><h2>${esc(p.nome || p.usuario)}${seloHTML(p.uid)}</h2><span class="m">@${esc(p.usuario)}</span>${redeHTML(v.rede, p.uid)}</div></div>
@@ -2148,7 +2156,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
         ? `<button class="btn${v.conf ? " seguindo" : ""}" type="button" id="tpConf" aria-pressed="${!!v.conf}" title="${esc(T(v.conf ? "Tirar confiança" : "Autor de confiança"))}">${svgI(I.aprovar)}${T(v.conf ? "Confiável" : "Confiar")}</button>` : ""}<button class="ico-bt" type="button" data-maispessoa="${esc(p.uid)}" data-us="${esc(p.usuario)}" title="${esc(T("Opções"))}" aria-label="${esc(T("Opções"))}">${svgI(I.mais)}</button></div>`}
       <div class="perfil-nums">${nums.map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join("")}</div>
       ${resumoHTML(res)}
-      ${!v.ls ? "" : ls.length ? `<div class="grade exp-grade">${ls.map(x => cartaoCom(x, "", true)).join("")}</div>` : `<div class="vazio"><p>${T("Nenhuma lista")}</p></div>`}`;
+      ${!v.ls ? "" : ls.length ? `<div class="grade exp-grade">${itensExp(deD, v.ls).map(i => i.html(true)).join("")}</div>` : `<div class="vazio"><p>${T("Nenhuma lista")}</p></div>`}`;
   }
 
   /* categorias (fileiras): por origem, por grande área (a lista entra se ao menos 10% das questões são da área) e por disciplina.
@@ -2166,8 +2174,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function itensExp(L, ok){
     const r = L.map(e => { const conta = {}, n = (e.qs || []).length || 1; for (const q of e.qs || []) if (q && q[3]) conta[q[3]] = (conta[q[3]] || 0) + 1;
       const f = finCat(e), dona = Object.keys(conta).find(a => conta[a] / n >= .6);
-      return {k: e.id, cats: [f, ...CATS_AREA.filter((a, i) => (conta[a] || 0) / n >= (i < 5 ? .1 : .4))], fila: [f === "Faculdade" && dona ? dona : f], pts: 0, ano: +e.ano || 0, nome: nomeDe(e), html: () => cartaoExp(e)}; });
-    for (const x of ok){ const c = catsCom(x); r.push({k: "c:" + x.c, com: 1, cats: c, fila: c.length ? c : ["Faculdade"], pts: (x.estrelas || 0) * 2 + (x.adicoes || 0), ano: Math.max(0, ...(x.anos || []).map(Number)), nome: x.titulo || "", html: () => cartaoCom(x)}); }
+      return {k: e.id, cats: [f, ...CATS_AREA.filter((a, i) => (conta[a] || 0) / n >= (i < 5 ? .1 : .4))], fila: [f === "Faculdade" && dona ? dona : f], pts: estD_(e.id) * 2, ano: +e.ano || 0, nome: nomeDe(e), html: s => cartaoExp(e, s)}; });
+    for (const x of ok){ const c = catsCom(x); r.push({k: "c:" + x.c, com: 1, cats: c, fila: c.length ? c : ["Faculdade"], pts: (x.estrelas || 0) * 2 + (x.adicoes || 0), ano: Math.max(0, ...(x.anos || []).map(Number)), nome: x.titulo || "", html: s => cartaoCom(x, "", s)}); }
     return r.sort((a, b) => b.pts - a.pts || b.ano - a.ano || cmp(a.nome, b.nome));   /* mais estrelas na frente; depois, as mais novas */
   }
   function filasExp(T_){
@@ -2203,7 +2211,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       const com = ((comunidade || {}).ok || []).filter(x => (!passa || passa.has("c:" + x.c)) && (arr ? combina(x.autor, termo.slice(1)) : bate([x.titulo, x.autor, x.area, x.disciplina, x.banca].join(" "))));
       if (termo && (arr || !(vis.length + pes.length + com.length))){ const p = acharArroba(termo.replace(/^@/, "")); if (p && !pes.some(x => x.uid === p.uid)) pes.unshift(p); }
       if (pes.length) html += `<section class="secao"><h2>${T("Perfis")}</h2><div class="grade-pessoas">${pes.map(cartaoPessoa).join("")}</div></section>`;
-      if (vis.length) html += `<section class="secao"><h2>${T("Listas")}</h2><div class="grade exp-grade">${vis.map(cartaoExp).join("")}</div></section>`;
+      if (vis.length) html += `<section class="secao"><h2>${T("Listas")}</h2><div class="grade exp-grade">${vis.map(e => cartaoExp(e)).join("")}</div></section>`;
       if (com.length) html += `<section class="secao"><h2>${T("Da comunidade")}</h2><div class="grade exp-grade">${com.map(x => cartaoCom(x)).join("")}</div></section>`;
     } else if (expCat){   /* uma categoria inteira, em grade */
       volta.hidden = true;
@@ -2769,9 +2777,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   }
   /* @autor tocável: abre a página da pessoa (no cartão é um span, porque o cartão inteiro já é um botão) */
   const autorHTML = (u, tag = "span") => u ? `<${tag} class="aut"${tag === "button" ? ' type="button"' : ""} data-pessoa="${esc(u)}">@${esc(u)}${seloHTML(uidDoArroba(u))}</${tag}>` : "";
+  const linhaAutor = u => { if (!u) return ""; const p = porUid.get(uidDoArroba(u)); return `<span class="m por">${p && p.foto ? avatar(p) : ""}${autorHTML(u)}</span>`; };
   const cartaoCom = (x, extra, semAutor) => `<div class="card-w cap"><button class="cap-b" type="button" data-lk="${esc(x.c)}"${extra ? ` data-adm="${esc(extra)}"` : ""}>${capaHTML(x.titulo || "", x.banca ? nomeBanca(x.banca) : x.disciplina || "", corDe(x.banca || x.area || x.titulo || ""), BI.livro, "")}
       <span class="t">${esc(x.titulo || "")}</span>
-      <span class="m">${[semAutor ? "" : autorHTML(x.autor), ...[T(catsCom(x)[0] || ""), qtdQ(x.n || 0)].map(esc)].filter(Boolean).join(" · ")}${contadores(x)}</span>
+      ${semAutor ? "" : linhaAutor(x.autor)}<span class="m">${[T(catsCom(x)[0] || ""), qtdQ(x.n || 0)].filter(Boolean).map(esc).join(" · ")}${contadores(x)}</span>
       ${x.motivo ? `<span class="etq">${esc(T((MOTIVOS.find(m => m[0] === x.motivo) || [, "Outro"])[1]))}</span>` : ""}</button></div>`;
   const contadores = x => (x.estrelas > 0 ? ` · <span class="cnt" title="${esc(T("Estrelas"))}">${svgI(I.estrela)}${x.estrelas}</span>` : "")
     + (x.adicoes > 0 ? ` · <span class="cnt" title="${esc(T("Adicionaram"))}">${svgI(I.add)}${x.adicoes}</span>` : "") + fizeram(x.c);
@@ -2810,7 +2819,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     b.disabled = true;
     try {
       const n = await NUVEM.explorar.estrelar(c, dar, $("#inT").textContent); pintarEstrela(dar, Math.max(0, n));
-      const x = comunidade && (comunidade.ok || []).find(y => y.c === c); if (x){ x.estrelas = Math.max(0, n); if (aba() === "explorar") desenhar(); }
+      const x = comunidade && (comunidade.ok || []).find(y => y.c === c); if (x) x.estrelas = Math.max(0, n); if ((x || c.startsWith("d~")) && aba() === "explorar") desenhar();
     } catch(e){ aviso(T("Sem conexão")); }
     finally { b.disabled = false; }
   };
@@ -3481,6 +3490,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   async function iniciarSocial(){
     const S = NUVEM.social; if (!S || !NUVEM.usuario()) return;
     pintaCaixa(); verCaixa();
+    if (NUVEM.estrelasD) NUVEM.estrelasD.ler().then(m => { if (m) desenhar(); }, () => {});
     if (NUVEM.selos) NUVEM.selos.ler().then(m => { if (m) desenhar(); }, () => {});
     try {
       await S.migrar();
@@ -3536,7 +3546,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     ["desemp", "Desempenho completo", "Estudar primeiro, pontos fracos e erradas", '<path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/>'],
     ["geral", "Revisão completa", "Revisão geral e por assunto", BI.camadas],
     ["treinos", "Treinos", "Mais caem, difíceis e pontos fracos", '<path d="m3 19 6-11 4 7 2-3 6 7z"/>'],
-    ["mosaicos", "Mosaicos sem limite", "No grátis, 3 e mais 1 a cada 5 dias", I.mosaico]
+    ["mosaicos", "Mosaicos sem limite", "No grátis, 3 e mais 1 a cada 5 dias", I.mosaico],
+    ["completo", "Upload da prova completa", "Com caderno, capa e tempo oficial", '<path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>']
   ];
   const pode = k => !NUVEM.premium || NUVEM.premium.pode(k);
   const seloP = () => seloSVG("p"), tagP = k => pode(k) ? "" : `<span class="tag-p" title="Premium">${seloP()}</span>`;
@@ -3729,7 +3740,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       dificuldade: q.dificuldade || "", area: q.area || "", subarea: "", assunto: [q.subarea, q.assunto, q.subtema].map(x => String(x || "").trim()).filter(Boolean).join(" › "),
       outro1: (Array.isArray(q.outros) ? q.outros : [])[0] || "", outro2: (Array.isArray(q.outros) ? q.outros : [])[1] || "", passos: linhas(q.passos), fontes: linhas(q.fontes), video: linhas(q.video),
       siglas: q.siglas && typeof q.siglas === "object" && !Array.isArray(q.siglas) ? Object.entries(q.siglas).map(([k, v]) => k + ": " + v).join("\n") : linhas(q.siglas),
-      anulada: q.anulada === "excluida" ? "excluida" : q.anulada ? "anulada" : ""};
+      anulada: q.anulada === "excluida" ? "excluida" : q.anulada ? "anulada" : "", ...(q.numero ? {numero: q.numero} : {})};
   }
   function abrirEditor(reg){
     edReg = reg;
@@ -3857,13 +3868,14 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   });
   $("#dlgEd").addEventListener("click", ev => { if (ev.target.closest("[data-fechar]")) ev.currentTarget.close(); });
   $("#edOk").onclick = async () => {
-    const extra = q => ({...(q.imagens.length ? {imagens: q.imagens.slice()} : {}), ...(q.dificuldade ? {dificuldade: q.dificuldade} : {}), ...(q.anulada ? {anulada: q.anulada} : {}),
+    const extra = q => ({...(q.numero ? {numero: q.numero} : {}), ...(q.imagens.length ? {imagens: q.imagens.slice()} : {}), ...(q.dificuldade ? {dificuldade: q.dificuldade} : {}), ...(q.anulada ? {anulada: q.anulada} : {}),
       ...(q.area ? {area: q.area} : {}), ...((q.subarea || "").trim() ? {subarea: q.subarea.trim()} : {}), ...(q.assunto.trim() ? {assunto: q.assunto.trim()} : {}),
       ...([q.outro1, q.outro2].some(x => (x || "").trim()) ? {outros: [q.outro1, q.outro2].map(x => (x || "").trim()).filter(Boolean)} : {}),
       ...(q.passos.trim() ? {passos: q.passos.split("\n").map(s => s.trim()).filter(Boolean)} : {}), ...(q.video.trim() ? {video: q.video.trim()} : {}),
       ...(q.siglas.trim() ? {siglas: q.siglas.trim()} : {}), ...(q.fontes.trim() ? {fontes: q.fontes.split("\n").map(s => s.trim()).filter(Boolean)} : {})});
     const S = {darcy: 1, id: ED.id || (edReg && edReg.id), titulo: ED.titulo, descricao: ED.descricao, ...(ED.banca && ED.banca.trim() ? {banca: ED.banca.trim()} : {}),
       ...(/^\d{4}$/.test(ED.ano || "") ? {ano: +ED.ano} : {}), ...(ED.finalidade ? {finalidade: ED.finalidade} : {}), feitaComIA: !!ED.feitaComIA, ...(ED.provaAntiga ? {provaAntiga: true} : {}),
+      ...Object.fromEntries(["modoProva", "modelo", "tempo", "capa"].filter(k => edReg && edReg.fonte && edReg.fonte[k]).map(k => [k, edReg.fonte[k]])),
       ...((ED.disc || "").trim() ? {disciplina: ED.disc.trim()} : {}), ...((ED.semestre || "").trim() ? {semestre: ED.semestre.trim()} : {}),
       questoes: ED.questoes.map(q => {
         if (q.disc) return {id: q.id, tema: q.tema, enunciado: q.enunciado, resposta: q.resposta, ...extra(q)};
@@ -3898,18 +3910,21 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   }
 
   /* ---------- importar ---------- */
-  const escolher = () => { T.pagina($("#dlgImp")); $("#dlgImp").showModal(); };
+  const escolher = () => { T.pagina($("#dlgImp")); $("#impProva").innerHTML = T("Prompt da prova completa") + seloP(); $("#impProva").title = T("Com caderno, capa e tempo oficial"); $("#dlgImp").showModal(); };
   $("#impArq").onclick = () => { $("#dlgImp").close(); $("#arq").click(); };
-  $("#impPrompt").onclick = async () => {
-    try { await navigator.clipboard.writeText(QI.PROMPT_IA); aviso(T("Prompt copiado")); }
-    catch(e){ const t = document.createElement("textarea"); t.value = QI.PROMPT_IA; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); aviso(T("Prompt copiado")); } catch(_){} t.parentNode.removeChild(t); }
+  $("#impPrompt").onclick = () => copiarPrompt(QI.PROMPT_IA);
+  $("#impProva").onclick = () => { if (!pode("completo")) $("#dlgImp").close(); if (exige("completo")) copiarPrompt(QI.PROMPT_PROVA); };
+  const copiarPrompt = async texto => {
+    try { await navigator.clipboard.writeText(texto); aviso(T("Prompt copiado")); }
+    catch(e){ const t = document.createElement("textarea"); t.value = texto; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); aviso(T("Prompt copiado")); } catch(_){} t.parentNode.removeChild(t); }
   };
   $("#dlgImp").addEventListener("click", ev => { if (ev.target === ev.currentTarget || ev.target.closest("[data-fechar]")) ev.currentTarget.close(); });
   $("#arq").addEventListener("change", async ev => {
-    const nomes = [], erros = [], aqui = aba() === "inicio" ? atual() : null;
+    let semCad = false; const nomes = [], erros = [], aqui = aba() === "inicio" ? atual() : null;
     for (const f of ev.target.files){
       try {
         let P = JSON.parse((await f.text()).replace(/^﻿/, "").replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "")), fonte = null;
+        if (P && P.modoProva && !pode("completo")) for (const k of ["capa", "tempo", "modelo"]) if (k in P){ delete P[k]; semCad = true; }   /* no grátis entra só a lista */
         if (QI.ehSimples(P)){ try { fonte = P; P = QI.deSimples(P); fonte.id = P.id; } catch(e){ erros.push(`${f.name}: ${T(e.message)}`); continue; } }
         const prob = QI.validar(P);
         if (prob){ erros.push(`${f.name}: ${prob}`); continue; }
@@ -3924,7 +3939,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     ev.target.value = "";
     await carregarImportadas(); if (chave || doAparelho.length) desenhar();
     if (erros.length) alert(T("Não importadas:") + "\n\n" + erros.join("\n"));
-    if (nomes.length){ aviso(nomes.length === 1 ? T("Importada") : T("{n} importadas", {n: nomes.length})); if (aba() !== "inicio") irAba("inicio"); }
+    if (nomes.length){ aviso(nomes.length === 1 ? T("Importada") : T("{n} importadas", {n: nomes.length})); if (semCad) aviso(T("Capa e tempo são do Premium")); if (aba() !== "inicio") irAba("inicio"); }
   });
 
   /* ---------- ajustes padrão (valem para todas as provas; cada prova pode mudar os seus) ---------- */
@@ -3962,7 +3977,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     $$("#atAbas button").forEach(b => b.setAttribute("aria-checked", String(b.dataset.at === ativAba)));
     const L = NUVEM.atividade().filter(x => ativAba === "a" ? x.tipo === "a" || x.tipo === "d" : x.tipo === ativAba);
     $("#atLista").innerHTML = L.map(x => {
-      const dia = new Date(x.em).toLocaleDateString(T.locale(), {day: "numeric", month: "short"}), c = x.tipo === "m" ? x.p[0].replace(".", "~") : x.p[0];
+      const dia = new Date(x.em).toLocaleDateString(T.locale(), {day: "numeric", month: "short"}), c = x.tipo === "m" || x.tipo === "e" ? x.p[0].replace(".", "~") : x.p[0];
       const doDarcy = x.tipo === "m" && c.startsWith("d~") ? publicadas.find(y => y.id === c.slice(2)) : null, t = x.t || (doDarcy && doDarcy.titulo) || T("Lista compartilhada");
       const m = x.tipo === "m" ? (x.u ? "@" + x.u : "") : x.tipo === "a" ? [x.n ? T("Questão") + " " + x.n : "", T(ERROS_AV[x.m] || "Outro")].filter(Boolean).join(" · ") : x.tipo === "d" ? T("Denúncia") + " · " + T((MOTIVOS.find(y => y[0] === x.m) || [, "Outro"])[1]) : "";
       return `<div class="gente-l"><button type="button" data-atir="${x.tipo}" data-c="${esc(c)}" data-q="${esc(x.p[1] || "")}"><span class="tx"><b>${esc(t)}</b><span class="m">${esc([m, dia].filter(Boolean).join(" · "))}</span></span></button>${x.tipo === "e" ? botao(`data-atest="${esc(c)}"`, "Tirar estrela", I.estrela) : ""}</div>`; }).join("") || `<div class="gente-v">${T("Nada ainda")}</div>`;

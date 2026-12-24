@@ -47,8 +47,8 @@
   /* item de certo ou errado (ou verdadeiro ou falso): bolinhas com a inicial, sempre na mesma ordem */
   const ehCE = it => it.tipo === "objetiva" && it.alternativas.length === 2 && it.alternativas.every(a => /^\s*(certo|errado|verdadeiro|falso)\.?\s*$/i.test(a.texto));
   /* modelo do caderno desta prova (modo caderno), pela banca (sem modelo próprio: o da FGV); sem banca e listas montadas ficam sem */
-  const CADERNO = PROVA.virtual || !PROVA.banca || !PROVA.questoes.length || PROVA.questoes[0].itens[0].tipo !== "objetiva" ? ""
-    : (([[/USP-SP/, "usp-sp"], [/INEP/, "inep"], [/SES-DF/, String(PROVA.ano) === "2023" ? "aocp" : "iades"], [/Cebraspe/i, "cebraspe"], [/Ibest/i, "ibest"]].find(x => x[0].test(PROVA.banca)) || [])[1] || "fgv");
+  const CADERNO = PROVA.virtual || !(PROVA.banca || PROVA.modelo) || !PROVA.questoes.length || PROVA.questoes[0].itens[0].tipo !== "objetiva" ? ""
+    : ["usp-sp", "inep", "iades", "aocp", "cebraspe", "ibest", "fgv"].includes(PROVA.modelo) ? PROVA.modelo : (([[/USP-SP/, "usp-sp"], [/INEP/, "inep"], [/SES-DF/, String(PROVA.ano) === "2023" ? "aocp" : "iades"], [/Cebraspe/i, "cebraspe"], [/Ibest/i, "ibest"]].find(x => x[0].test(PROVA.banca)) || [])[1] || "fgv");
   const isMobile = () => document.documentElement.getAttribute("data-layout") === "m";
   const body = document.body;
 

@@ -445,11 +445,38 @@
       gravarJ(LS_SELOS, {lida: Date.now(), d: s}); return !igual(s, (c && c.d) || {});
     },
   };
+  /* estrelas das listas do Darcy (2026-12-24): publico/estrelas = {n: {lista: total}, u} (1 leitura a cada 12 h por aparelho) e
+     estrelasd/{uid} = {l: {lista: true}, u}. No app, o código é "d~<lista>"; a sua estrela já está em qi:_ativ, que sincroniza */
+  const LS_ESTD = "qi-sync:estrelasd", docEstD = () => fb.fs.doc(fb.D, "publico", "estrelas"), docMinhasD = () => fb.fs.doc(fb.D, "estrelasd", usuario.uid);
+  const totaisD = () => ((lerJ(LS_ESTD, null) || {}).d) || {}, ehD = c => /^d~[a-z0-9-]{3,80}$/.test(c || "");
+  async function mudarEstD(id, dar){
+    for (let tentativa = 0; ; tentativa++){
+      const [m, t] = await Promise.all([fb.fs.getDoc(docMinhasD()), fb.fs.getDoc(docEstD())]); usar(2, 0);
+      const tot = Object.assign({}, t.exists() ? t.data().n : {}), ja = m.exists() && id in (m.data().l || {});
+      if (ja !== !!dar){
+        const n = (tot[id] || 0) + (dar ? 1 : -1);
+        try { await emLote([b => b.set(docMinhasD(), {l: {[id]: dar ? true : fb.fs.deleteField()}, u: id}, {merge: true}), b => b.set(docEstD(), {n: {[id]: n}, u: id}, {merge: true})]); }
+        catch(e){ if (tentativa >= 2) throw e; continue; }   /* outra pessoa mexeu ao mesmo tempo */
+        tot[id] = n;
+      }
+      gravarJ(LS_ESTD, {lida: Date.now(), d: tot}); return tot[id] || 0;
+    }
+  }
+  const estrelasD = {
+    n: id => Math.max(0, totaisD()[id] || 0),
+    /* true = mudou */
+    async ler(){
+      await carregar(); if (!fb || !usuario) return false;
+      const c = lerJ(LS_ESTD, null); if (c && Date.now() - (c.lida || 0) < SELO_VALE) return false;
+      const d = await fb.fs.getDoc(docEstD()); usar(1, 0); const n = (d.exists() && d.data().n) || {};
+      gravarJ(LS_ESTD, {lida: Date.now(), d: n}); return !igual(n, (c && c.d) || {});
+    }
+  };
   /* ---------- premium (2026-12-24) ----------
      planos/{uid} = {p, x: {recurso: true | false}, em}: p abre todos os recursos; x muda um por um (vale mais que p). Só o administrador grava
      (o pagamento, quando houver, grava por fora, no servidor). Sem documento = grátis. O administrador tem tudo; em "Ver como" ele vê o grátis.
      A conta fica guardada no aparelho para valer sem internet. Os recursos rodam no aparelho: isto separa a experiência, não é cofre. */
-  const LS_PLANO = "qi-sync:plano", LS_PEDIDO = "qi-sync:pedido", LS_VER = "qi-site:verComo", RECURSOS = ["simulado", "prova", "desemp", "geral", "treinos", "mosaicos"];
+  const LS_PLANO = "qi-sync:plano", LS_PEDIDO = "qi-sync:pedido", LS_VER = "qi-site:verComo", RECURSOS = ["simulado", "prova", "desemp", "geral", "treinos", "mosaicos", "completo"];
   const padraoP = () => window.DARCY_TESTE_PREMIUM === true;   /* sem documento: Premium no teste fechado, grátis depois */
   const normPlano = d => { const x = {}, y = (d && d.x) || {}; for (const k of RECURSOS) if (typeof y[k] === "boolean") x[k] = y[k]; return {p: d ? !!d.p : padraoP(), x}; };
   const planoC = () => { const c = lerJ(LS_PLANO, null); return c && (!usuario || c.uid === usuario.uid) ? c : null; };   /* sem usuario: o login ainda não carregou (ou sem internet) */
@@ -554,7 +581,7 @@
     const r = await fb.fs.getDocs(q); usar(Math.max(1, r.size || 0), 0);
     const itens = emLista(r, "c").map(x => CAMPOS_VIT.reduce((o, k) => (x[k] !== undefined && (o[k] = x[k]), o), {}));
     const antes = (lerJ(LS_VIT, null) || {}).d || {}, autores = {};
-    for (const uid of [...new Set(itens.map(x => x.dono))].slice(0, 60)){
+    for (const uid of [...new Set([...ADMINS, ...itens.map(x => x.dono)])].slice(0, 60)){   /* o administrador é o autor das listas do Darcy */
       let p = null; try { p = await perfil.deUid(uid); } catch(_){}
       if (!p || !p.usuario) continue;
       const velho = (antes.autores || {})[uid];
@@ -666,7 +693,9 @@
     /* estrela, como no GitHub (2026-12-17): explorar/{c}/estrelas/{uid} e o contador "estrelas" da lista mudam na mesma gravação;
        as regras conferem que o contador sobe ou desce exatamente 1 junto com o documento da pessoa. {tem, n, meu} ou null (2 leituras) */
     async estrela(c){
-      await carregar(); if (!fb || !usuario || !CODIGO.test(c || "")) return null;
+      await carregar(); if (!fb || !usuario) return null;
+      if (ehD(c)){ const tem = ("e~" + c.replace("~", ".")) in (lerJ(LS_ATIV, {}) || {}); return {tem, n: Math.max(estrelasD.n(c.slice(2)), tem ? 1 : 0), meu: explorar.admin()}; }
+      if (!CODIGO.test(c || "")) return null;
       /* economia: lista que está na vitrine guardada: o total vem dela e a sua estrela fica guardada no aparelho (0 ou 1 leitura) */
       const v = vitrineGuardada(), it = v && Array.isArray(v.itens) && v.itens.find(x => x.c === c);
       if (it){
@@ -686,7 +715,9 @@
     },
     /* dá (dar = true) ou tira a estrela; devolve o novo total. Se outra pessoa mexeu ao mesmo tempo, relê e tenta de novo */
     async estrelar(c, dar, titulo){
-      await carregar(); if (!fb || !usuario || !CODIGO.test(c || "")) throw new Error("sem conta");
+      await carregar(); if (!fb || !usuario) throw new Error("sem conta");
+      if (ehD(c)){ const n = await mudarEstD(c.slice(2), dar); const k = "e~" + c.replace("~", "."); anotarAtiv(k, dar ? {t: titulo || ((lerJ(LS_ATIV, {}) || {})[k] || {}).t} : null); return n; }
+      if (!CODIGO.test(c || "")) throw new Error("sem conta");
       const n = await contar(c, "estrelas", dar ? 1 : -1);
       const g = lerJ(LS_EST, {}); g[usuario.uid + ":" + c] = {tem: !!dar, n, em: Date.now()}; gravarJ(LS_EST, g); if (dar) lembrar(c);
       anotarAtiv("e~" + c, dar ? {t: titulo || tituloVit(c)} : null);
@@ -703,7 +734,7 @@
     }
   };
   /* Minha atividade (2026-12-24): o que a pessoa fez, só para ela ver. qi:_ativ = {chave: {t: título, em, …}}, sincroniza como as respostas.
-     Chaves: e~<código> estrela; m~<código>~<uid> lista mandada (u: @); a~<lista>~<questão> aviso de erro (n, m: tipo); d~<código> denúncia (m: motivo).
+     Chaves: e~<código> estrela (e~d.<lista> nas do Darcy); m~<código>~<uid> lista mandada (u: @); a~<lista>~<questão> aviso de erro (n, m: tipo); d~<código> denúncia (m: motivo).
      Até 300 itens: as estrelas ficam, sai o mais antigo do resto */
   const LS_ATIV = "qi:_ativ", ATIV_MAX = 300;
   function anotarAtiv(k, x){
@@ -741,6 +772,21 @@
   /* avisos de erro numa questão (2026-12-23): avisos/{lista~questão_uid} = {l, q, n, t, tipo, txt, uid, em}. Um por conta por questão;
      só o administrador lê e apaga (ao resolver). 1 gravação por aviso */
   const TIPOS_AV = ["gabarito", "texto", "imagem", "comentario"];
+  /* anotações dos testadores (2026-12-24, botão de anotar.js): anotacoes/{uid_hora} = {uid, u: @, txt, onde, ap: aparelho, em}. 1 gravação cada; só o administrador lê e resolve (apaga) */
+  const anotacoes = {
+    async mandar({txt, onde, ap}){
+      await carregar(); if (!fb || !usuario) throw new Error("sem conta");
+      const t = String(txt || "").trim().slice(0, 2000), em = Date.now(); if (!t) throw new Error("vazia");
+      const u = await autorAtual();
+      await emLote([b => b.set(fb.fs.doc(fb.D, "anotacoes", usuario.uid + "_" + em), {uid: usuario.uid, u, txt: t, onde: String(onde || "").slice(0, 160), ap: String(ap || "").slice(0, 40), em})]);
+    },
+    async listar(){
+      await carregar(); if (!explorar.admin()) return [];
+      const r = await fb.fs.getDocs(fb.fs.query(fb.fs.collection(fb.D, "anotacoes"), fb.fs.limit(300))); usar(Math.max(1, r.size || 0), 0);
+      return emLista(r, "id").sort((a, b) => b.em - a.em);
+    },
+    async resolver(id){ await carregar(); if (!explorar.admin()) return; await emLote([b => b.delete(fb.fs.doc(fb.D, "anotacoes", id))]); }
+  };
   const avisos = {
     async mandar({l, q, n, t, tipo, txt}){
       await carregar(); if (!fb || !usuario) throw new Error("sem conta");
@@ -1106,6 +1152,7 @@
         const ref = fs.doc(D, "explorar", c, campo, uid); if (!(await um(ref)).exists()) continue;
         try { await contar(c, campo, -1); } catch(_){ await emLote([b => b.delete(ref)]); }   /* fora do Explorar: sem contador */
       }
+      { const d = await um(docMinhasD()); if (d.exists()){ for (const id of Object.keys(d.data().l || {})) await mudarEstD(id, false); await emLote([b => b.delete(docMinhasD())]); } }
       /* links e Explorar */
       const lim = await um(docLim()), cs = lim.exists() ? lim.data().cs || [] : [];
       for (const c of new Set([...cs, ...await linksDaqui()])){
@@ -1120,7 +1167,7 @@
       const varrer = async (q, ref, por) => { for (;;){
         const r = await fs.getDocs(q), ids = []; usar(Math.max(1, r.size || 0), 0); r.forEach(d => ids.push(d.id));
         if (!ids.length) return; await emLote(ids.map(x => b => b.delete(ref(x))), 20); if (ids.length < por) return; } };
-      for (const col of ["contagens", "avisos", "denuncias"])
+      for (const col of ["contagens", "avisos", "denuncias", "anotacoes"])
         await varrer(fs.query(fs.collection(D, col), fs.where("uid", "==", uid), fs.limit(100)), x => fs.doc(D, col, x), 100);
       await emLote([b => b.delete(fs.doc(D, "planos", uid)), b => b.delete(fs.doc(D, "pedidos", uid))]);
       if ((await um(fs.doc(D, "confiaveis", uid))).exists()) await emLote([b => b.delete(fs.doc(D, "confiaveis", uid))]);
@@ -1190,7 +1237,7 @@
   const doCache = (k, vale) => { const c = lerJ(k, null); return c && usuario && c.uid === usuario.uid && Date.now() - (c.lida || 0) < (vale || Infinity) ? c.d : null; };
   const noCache = (k, d, lida) => gravarJ(k, {uid: usuario.uid, lida: lida || Date.now(), d});
   const mudaCache = (k, f) => { const c = lerJ(k, null); if (c && usuario && c.uid === usuario.uid){ f(c.d); gravarJ(k, c); } };
-  function esquecerSocial(){ pararCaixa(); for (const k of [LS_SELOS, LS_PLANO, LS_PEDIDO, LS_VER, LS_REDE, LS_SOC, LS_CAIXA, LS_ENV, LS_RES, LS_SEGUE]) try { remOrig.call(ls, k); } catch(_){} }
+  function esquecerSocial(){ pararCaixa(); for (const k of [LS_SELOS, LS_ESTD, LS_PLANO, LS_PEDIDO, LS_VER, LS_REDE, LS_SOC, LS_CAIXA, LS_ENV, LS_RES, LS_SEGUE]) try { remOrig.call(ls, k); } catch(_){} }
   /* Recebidas ao vivo (2026-12-24, pedido do Vítor): o Firebase avisa quando a caixa muda, em vez de o app perguntar. 1 leitura ao abrir o app
      e 1 por lista que chega. O pacote completo do Firestore (o resto do app usa o "lite", que não ouve) só é baixado aqui. */
   let ouve = null;   /* {uid, vivo, parar} */
@@ -1392,7 +1439,7 @@
     configurada: !!CFG,
     carregar, entrar, sair, sincronizar, trocarChave, perfil, listaMudou, link, avisos, explorar, estat, social,
     usuario: () => usuario, apagarConta,
-    atividade, selos, premium,
+    atividade, selos, estrelasD, premium, anotacoes,
     barrado: () => motivo,   /* "convidado", "apagada" ou null */
     chaveDaConta: () => getOrig.call(ls, LS_CHV) !== null,
     uso: () => { const u = lerJ(LS_USO, null); return u && u.d === new Date().toLocaleDateString("sv") ? u : {l: 0, g: 0}; },
