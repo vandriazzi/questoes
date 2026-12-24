@@ -167,7 +167,7 @@
         const ac = await import(SDK + "firebase-app-check.js");
         ac.initializeAppCheck(a, {provider: new ac.ReCaptchaEnterpriseProvider(window.DARCY_APPCHECK), isTokenAutoRefreshEnabled: true});
       } catch(e){ console.warn("App Check:", e); }
-      fb = {auth, fs, A: auth.getAuth(a), D: fs.getFirestore(a)};
+      fb = {auth, fs, app: a, A: auth.getAuth(a), D: fs.getFirestore(a)};
       fb.A.languageCode = "pt";
       await new Promise(ok => auth.onAuthStateChanged(fb.A, u => receber(u).then(ok, ok)));
       return fb;
@@ -422,6 +422,30 @@
     try { const d = await fb.fs.getDoc(fb.fs.doc(fb.D, "confiaveis", usuario.uid)); usar(1, 0); v = d.exists(); } catch(_){}
     confio = {uid: usuario.uid, v}; return v;
   }
+  /* selos (2026-12-24): publico/selos = {em, s: {uid: "c" verificado (azul, autor de confiança) | "p" premium (amarelo) | "cp"}}.
+     Um documento só, 1 leitura a cada 12 h por aparelho. O administrador é sempre verificado. Só enfeite: não libera nada (isso é das regras) */
+  const LS_SELOS = "qi-sync:selos", SELO_VALE = 12 * 36e5, docSelos = () => fb.fs.doc(fb.D, "publico", "selos");
+  const selosAqui = () => { const c = lerJ(LS_SELOS, null); return (c && c.d) || {}; };
+  /* muda uma letra de uma pessoa; junto = o que grava no mesmo lote */
+  async function mudarSelo(uid, letra, sim, junto){
+    const d = await fb.fs.getDoc(docSelos()); usar(1, 0);
+    const s = Object.assign({}, d.exists() ? d.data().s : {}), v = String(s[uid] || "").replace(letra, "") + (sim ? letra : "");
+    if (v) s[uid] = [...v].sort().join(""); else delete s[uid];
+    await emLote([...(junto || []), b => b.set(docSelos(), {em: Date.now(), s})]);
+    gravarJ(LS_SELOS, {lida: Date.now(), d: s});
+  }
+  const selos = {
+    /* "", "c", "p" ou "cp", do que está no aparelho */
+    de(uid){ const v = String((uid && selosAqui()[uid]) || ""); return uid && ADMINS.includes(uid) && !v.includes("c") ? "c" + v : v; },
+    /* true = mudou */
+    async ler(){
+      await carregar(); if (!fb || !usuario) return false;
+      const c = lerJ(LS_SELOS, null); if (c && Date.now() - (c.lida || 0) < SELO_VALE) return false;
+      const d = await fb.fs.getDoc(docSelos()); usar(1, 0); const s = (d.exists() && d.data().s) || {};
+      gravarJ(LS_SELOS, {lida: Date.now(), d: s}); return !igual(s, (c && c.d) || {});
+    },
+    async premium(uid, sim){ await carregar(); if (!explorar.admin() || !uid) throw new Error("sem permissão"); await mudarSelo(uid, "p", sim); }
+  };
   function metaExp(rec, autor, direto){
     const P = rec.prova || {}, qs = P.questoes || [], conta = {}, s = (x, m) => String(x || "").slice(0, m);
     for (const q of qs){ const a = q && (q.area || q.bloco); if (a) conta[a] = (conta[a] || 0) + 1; }
@@ -512,7 +536,7 @@
     async confiar(uid, sim){
       await carregar(); if (!fb || !usuario || !uid) throw new Error("sem conta");
       const ref = fb.fs.doc(fb.D, "confiaveis", uid);
-      await emLote([b => sim ? b.set(ref, {em: Date.now()}) : b.delete(ref)]);
+      await mudarSelo(uid, "c", sim, [b => sim ? b.set(ref, {em: Date.now()}) : b.delete(ref)]);
       vitrineSuja();
     },
     /* manda a lista id para a fila (liga o link, se ainda não tiver) */
@@ -566,11 +590,12 @@
       await emLote([b => b.update(docE(c), {status})]);
       vitrineSuja();
     },
-    async denunciar(c, motivo){
+    async denunciar(c, motivo, titulo){
       await carregar(); if (!fb || !usuario || !CODIGO.test(c || "") || !MOTIVOS.includes(motivo)) throw new Error("denúncia inválida");
       /* uma por conta por lista (id = código_uid); denunciar de novo a mesma é negado pelas regras e conta como já enviada */
       try { await emLote([b => b.set(fb.fs.doc(fb.D, "denuncias", c + "_" + usuario.uid), {c, uid: usuario.uid, motivo, em: Date.now()})]); }
-      catch(e){ if (!/permission/i.test(e.code || e.message || "")) throw e; }
+      catch(e){ if (!/permission/i.test(e.code || e.message || "")) throw e; return; }
+      anotarAtiv("d~" + c, {t: titulo || tituloVit(c), m: motivo});
     },
     async denuncias(){
       await carregar(); if (!explorar.admin()) return [];
@@ -590,19 +615,21 @@
         if (meu) return {tem: false, n: it.estrelas || 0, meu};
         const e = await fb.fs.getDoc(fb.fs.doc(fb.D, "explorar", c, "estrelas", usuario.uid)); usar(1, 0);
         const r = {tem: e.exists(), n: Math.max(it.estrelas || 0, e.exists() ? 1 : 0), meu};
-        g[mk] = {tem: r.tem, n: r.n, em: Date.now()}; gravarJ(LS_EST, g);
+        g[mk] = {tem: r.tem, n: r.n, em: Date.now()}; gravarJ(LS_EST, g); acertarEstrela(c, r.tem, it.titulo);
         return r;
       }
       let m; try { m = await fb.fs.getDoc(docE(c)); } catch(_){ return null; } usar(1, 0);
       if (!m.exists() || m.data().status !== "ok") return null;
       const e = await fb.fs.getDoc(fb.fs.doc(fb.D, "explorar", c, "estrelas", usuario.uid)); usar(1, 0);
+      acertarEstrela(c, e.exists(), m.data().titulo);
       return {tem: e.exists(), n: m.data().estrelas || 0, meu: m.data().dono === usuario.uid};
     },
     /* dá (dar = true) ou tira a estrela; devolve o novo total. Se outra pessoa mexeu ao mesmo tempo, relê e tenta de novo */
-    async estrelar(c, dar){
+    async estrelar(c, dar, titulo){
       await carregar(); if (!fb || !usuario || !CODIGO.test(c || "")) throw new Error("sem conta");
       const n = await contar(c, "estrelas", dar ? 1 : -1);
       const g = lerJ(LS_EST, {}); g[usuario.uid + ":" + c] = {tem: !!dar, n, em: Date.now()}; gravarJ(LS_EST, g); if (dar) lembrar(c);
+      anotarAtiv("e~" + c, dar ? {t: titulo || tituloVit(c)} : null);
       return n;
     },
     /* "quantos adicionaram": cada conta conta uma vez (explorar/{c}/adicoes/{uid}); só para listas aprovadas. Sem erro se já contou */
@@ -615,6 +642,29 @@
       } catch(_){}
     }
   };
+  /* Minha atividade (2026-12-24): o que a pessoa fez, só para ela ver. qi:_ativ = {chave: {t: título, em, …}}, sincroniza como as respostas.
+     Chaves: e~<código> estrela; m~<código>~<uid> lista mandada (u: @); a~<lista>~<questão> aviso de erro (n, m: tipo); d~<código> denúncia (m: motivo).
+     Até 300 itens: as estrelas ficam, sai o mais antigo do resto */
+  const LS_ATIV = "qi:_ativ", ATIV_MAX = 300;
+  function anotarAtiv(k, x){
+    try {
+      const o = lerJ(LS_ATIV, {}) || {}; if (x) o[k] = Object.assign({}, x, {t: String(x.t || "").slice(0, 120), em: x.em || Date.now()}); else if (k in o) delete o[k]; else return;
+      const ks = Object.keys(o), velhas = ks.filter(y => !y.startsWith("e~")).sort((a, b) => (o[a].em || 0) - (o[b].em || 0));
+      for (let n = ks.length - ATIV_MAX; n > 0 && velhas.length; n--) delete o[velhas.shift()];
+      ls.setItem(LS_ATIV, JSON.stringify(o));
+    } catch(_){}
+  }
+  const tituloVit = c => { const v = vitrineGuardada(), x = v && Array.isArray(v.itens) && v.itens.find(y => y.c === c); return x ? x.titulo : ""; };
+  /* a estrela pode ser de antes deste registro ou ter mudado em outro aparelho: acerta quando a lista é aberta */
+  function acertarEstrela(c, tem, t){ const o = lerJ(LS_ATIV, {}) || {}, k = "e~" + c; if (tem !== (k in o)) anotarAtiv(k, tem ? {t: t || tituloVit(c)} : null); }
+  /* as estrelas que este aparelho já conhecia entram uma vez */
+  function atividade(){
+    if (usuario) try { const K = "qi-sync:ativ0"; if (getOrig.call(ls, K) !== usuario.uid){ const p = usuario.uid + ":";
+      for (const [k, x] of Object.entries(lerJ(LS_EST, {}))) if (k.startsWith(p) && x && x.tem) acertarEstrela(k.slice(p.length), true);
+      setOrig.call(ls, K, usuario.uid); } } catch(_){}
+    return Object.entries(lerJ(LS_ATIV, {}) || {}).filter(([, x]) => x && typeof x === "object").map(([k, x]) => { const p = k.split("~"); return Object.assign({}, x, {k, tipo: p[0], p: p.slice(1)}); })
+      .sort((a, b) => (b.em || 0) - (a.em || 0));
+  }
   /* listas com estrela ou adição da pessoa, em qualquer aparelho: sem isto, apagar a conta não teria como achá-las (sincroniza como as outras) */
   const LS_MARCAS = "qi:_estrelas";
   function lembrar(c){ const o = lerJ(LS_MARCAS, {}); if (!o[c]){ o[c] = 1; ls.setItem(LS_MARCAS, JSON.stringify(o)); } }
@@ -636,7 +686,8 @@
       await carregar(); if (!fb || !usuario) throw new Error("sem conta");
       if (!TIPOS_AV.includes(tipo)) throw new Error("aviso inválido");
       const ref = fb.fs.doc(fb.D, "avisos", l + "~" + q + "_" + usuario.uid);
-      try { await emLote([b => b.set(ref, {l, q, n: Math.max(0, Math.round(+n) || 0), t: String(t || "").slice(0, 120), tipo, txt: String(txt || "").trim().slice(0, 200), uid: usuario.uid, em: Date.now()})]); return "ok"; }
+      try { await emLote([b => b.set(ref, {l, q, n: Math.max(0, Math.round(+n) || 0), t: String(t || "").slice(0, 120), tipo, txt: String(txt || "").trim().slice(0, 200), uid: usuario.uid, em: Date.now()})]);
+        anotarAtiv("a~" + l + "~" + q, {t, n: Math.max(0, Math.round(+n) || 0), m: tipo}); return "ok"; }
       catch(e){   /* as regras não deixam trocar um aviso já mandado: confere se é isso mesmo */
         if (!/permission/i.test(e.code || e.message || "")) throw e;
         const d = await fb.fs.getDoc(ref); usar(1, 0); if (d.exists()) return "ja"; throw e;
@@ -1012,6 +1063,7 @@
       for (const col of ["contagens", "avisos", "denuncias"])
         await varrer(fs.query(fs.collection(D, col), fs.where("uid", "==", uid), fs.limit(100)), x => fs.doc(D, col, x), 100);
       if ((await um(fs.doc(D, "confiaveis", uid))).exists()) await emLote([b => b.delete(fs.doc(D, "confiaveis", uid))]);
+      { const se = await um(docSelos()); if (se.exists() && uid in (se.data().s || {})) await emLote([b => b.set(docSelos(), {s: {[uid]: fs.deleteField()}}, {merge: true})]); }
       /* perfil e @ */
       const p = await perfil.ler();
       if (p){
@@ -1077,7 +1129,17 @@
   const doCache = (k, vale) => { const c = lerJ(k, null); return c && usuario && c.uid === usuario.uid && Date.now() - (c.lida || 0) < (vale || Infinity) ? c.d : null; };
   const noCache = (k, d, lida) => gravarJ(k, {uid: usuario.uid, lida: lida || Date.now(), d});
   const mudaCache = (k, f) => { const c = lerJ(k, null); if (c && usuario && c.uid === usuario.uid){ f(c.d); gravarJ(k, c); } };
-  function esquecerSocial(){ for (const k of [LS_REDE, LS_SOC, LS_CAIXA, LS_ENV, LS_RES, LS_SEGUE]) try { remOrig.call(ls, k); } catch(_){} }
+  function esquecerSocial(){ pararCaixa(); for (const k of [LS_SELOS, LS_REDE, LS_SOC, LS_CAIXA, LS_ENV, LS_RES, LS_SEGUE]) try { remOrig.call(ls, k); } catch(_){} }
+  /* Recebidas ao vivo (2026-12-24, pedido do Vítor): o Firebase avisa quando a caixa muda, em vez de o app perguntar. 1 leitura ao abrir o app
+     e 1 por lista que chega. O pacote completo do Firestore (o resto do app usa o "lite", que não ouve) só é baixado aqui. */
+  let ouve = null;   /* {uid, vivo, parar} */
+  function pararCaixa(){ const o = ouve; ouve = null; if (o && o.parar) try { o.parar(); } catch(_){} }
+  function lerCaixa(s){
+    const d = {};
+    for (const [q, l] of Object.entries(mapa(s && s.l))) for (const [c, i] of Object.entries(mapa(l)))
+      if (i && (CODIGO.test(c) || /^d~[a-z0-9-]{3,80}$/.test(c))) (d[q] ||= {})[c] = {t: String(i.t || "").slice(0, 120), a: String(i.a || ""), em: emMs(i.em)};
+    return d;
+  }
   const comConta = async () => { await carregar(); if (!fb || !usuario || apagando) throw erro("sem conta"); };
   /* documento da própria conta: se as regras negarem (site novo com regras velhas), não pede de novo por 10 min */
   let negouEm = 0;
@@ -1197,7 +1259,7 @@
     /* ---------- mandar e receber listas ----------
        c = código do link, ou "d~<id>" de uma lista do Darcy. 1 ou 2 leituras e 2 gravações. Erros: limite (20 em 24 h), link (desligado),
        sem usuario, negado (bloqueado, só de quem segue, caixa cheia ou 5 sem abrir) */
-    async mandar(c, uid){
+    async mandar(c, uid, us){
       await comConta(); const eu = usuario.uid, daqui = /^d~[a-z0-9-]{3,80}$/.test(c); if (!uid || uid === eu || !(daqui || CODIGO.test(c))) throw erro("invalido");
       const a = await meuArroba(), m = daqui ? null : await link.meta(c); if (!daqui && !m) throw erro("link");
       const hora = fb.fs.serverTimestamp();
@@ -1209,19 +1271,31 @@
         try {
           await emLote([b => b.set(docS("envios", eu), env, {merge: true}),
             b => b.set(docS("caixa", uid), {l: {[eu]: {[c]: {t: daqui ? "" : m.titulo, a, em: hora}}}}, {merge: true})]);
-          noCache(LS_ENV, {ini: novo ? Date.now() : E.ini, n}); return n;
+          noCache(LS_ENV, {ini: novo ? Date.now() : E.ini, n}); anotarAtiv("m~" + c.replace("~", ".") + "~" + uid, {t: daqui ? "" : m.titulo, u: us || ""}); return n;
         } catch(e){ if (!negada(e)) throw e; if (k) throw erro("negado"); }   /* pode ser o contador guardado, velho: relê uma vez */
       }
     },
     /* listas recebidas, as mais novas primeiro: [{de, a, c, t, em}] */
     async caixa(vale = MEIA_HORA){
       await comConta(); let d = doCache(LS_CAIXA, vale);
-      if (!d){ const s = await lerMeuS("caixa"); d = {};
-        for (const [q, l] of Object.entries(mapa(s && s.l))) for (const [c, i] of Object.entries(mapa(l)))
-          if (i && (CODIGO.test(c) || /^d~[a-z0-9-]{3,80}$/.test(c))) (d[q] ||= {})[c] = {t: String(i.t || "").slice(0, 120), a: String(i.a || ""), em: emMs(i.em)};
-        noCache(LS_CAIXA, d); }
+      if (!d) noCache(LS_CAIXA, lerCaixa(await lerMeuS("caixa")));
       return social.caixaGuardada();
     },
+    /* chama f([itens novos]) quando a caixa muda; na primeira vez, f([]). Sem conexão: o próprio Firebase religa quando ela volta */
+    async ouvirCaixa(f){
+      await comConta(); const eu = usuario.uid; if (ouve && ouve.uid === eu) return;
+      pararCaixa(); const o = ouve = {uid: eu, vivo: false, parar: null};
+      try {
+        const v = await import(SDK + "firebase-firestore.js"); if (ouve !== o) return;
+        o.parar = v.onSnapshot(v.doc(v.getFirestore(fb.app), "caixa", eu), s => {
+          if (ouve !== o || !usuario || usuario.uid !== eu || (s.metadata && s.metadata.fromCache)) return;   /* fromCache: sem conexão, não é a caixa de verdade */
+          usar(1, 0); const antes = new Set(social.caixaGuardada().map(x => x.de + x.c + x.em)), jaVivo = o.vivo;
+          noCache(LS_CAIXA, lerCaixa(s.exists() ? s.data() : null)); o.vivo = true;
+          f(jaVivo ? social.caixaGuardada().filter(x => !antes.has(x.de + x.c + x.em)) : []);
+        }, () => { if (ouve === o) ouve = null; });
+      } catch(e){ if (ouve === o) ouve = null; throw e; }
+    },
+    pararCaixa, caixaViva: () => !!(ouve && ouve.vivo),
     caixaGuardada(){ const d = doCache(LS_CAIXA) || {}, r = []; for (const q in d) for (const c in d[q]) r.push(Object.assign({de: q, c}, d[q][c])); return r.sort((a, b) => b.em - a.em); },
     async apagarItem(de, c){
       await comConta(); const d = doCache(LS_CAIXA) || {}, so = Object.keys(d[de] || {}).every(x => x === c), del = fb.fs.deleteField();
@@ -1253,6 +1327,7 @@
     configurada: !!CFG,
     carregar, entrar, sair, sincronizar, trocarChave, perfil, listaMudou, link, avisos, explorar, estat, social,
     usuario: () => usuario, apagarConta,
+    atividade, selos,
     barrado: () => motivo,   /* "convidado", "apagada" ou null */
     chaveDaConta: () => getOrig.call(ls, LS_CHV) !== null,
     uso: () => { const u = lerJ(LS_USO, null); return u && u.d === new Date().toLocaleDateString("sv") ? u : {l: 0, g: 0}; },
