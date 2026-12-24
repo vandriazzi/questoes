@@ -13,6 +13,6 @@ window.GABARITO_FIREBASE = {
 /* Administradores (aprovam listas no Explorar e veem denúncias). Não é segredo: as regras do Firestore conferem no servidor. */
 window.DARCY_ADMINS = ["WviI82io1GfTPKTlBTkwJUMSaYB3"];
 /* E-mail de contato do Darcy, mostrado em privacidade.html. >>> PREENCHER AQUI (único lugar; vazio = "a definir") */
-window.DARCY_CONTATO = "";
+window.DARCY_CONTATO = "plataformadarcy@gmail.com";
 /* App Check: chave de site do reCAPTCHA Enterprise (não é segredo). Vazio = desligado. Passo a passo: planos/app-check.md */
 window.DARCY_APPCHECK = "";
