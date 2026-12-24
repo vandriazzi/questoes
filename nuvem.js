@@ -553,7 +553,8 @@
     for (const k of maisVistos(cA)){ if (assuntos.length >= 20 || letras + k.length > 1200) break; assuntos.push(k); letras += k.length; }
     return {dono: usuario.uid, titulo: s(P.titulo, 120), autor: s(autor, 30), n: qs.length, area: s(area[0], 40),
       disciplina: s((P.disciplina || {}).nome, 40), banca: s(P.banca, 40), idioma: ["pt", "en", "es"].includes(P.idioma) ? P.idioma : "pt",
-      fin: (QI.FINALIDADES || []).includes(P.finalidade) ? P.finalidade : "", assuntos, bancas: maisVistos(cB).slice(0, 8), anos: maisVistos(cAno).slice(0, 10),
+      fin: P.finalidade === "Enem" ? "Outra" : (QI.FINALIDADES || []).includes(P.finalidade) ? P.finalidade : "",   /* "Enem" ainda não está nas regras: a categoria (cats) diz que é Enem */
+      assuntos, bancas: maisVistos(cB).slice(0, 8), anos: maisVistos(cAno).slice(0, 10),
       ...(Array.isArray(rec.cats) ? {cats: rec.cats.map(x => s(x, 30)).slice(0, 3)} : {}),   /* sem escolha neste aparelho: a gravação junta e mantém a que está na nuvem */
       em: Date.now(), status: direto ? "ok" : "fila"};
   }
@@ -648,7 +649,7 @@
       await carregar(); if (!fb || !usuario) throw new Error("sem conta");
       const rec = await lerRec(id); if (!rec || !rec.link) return;
       await emLote([b => b.delete(docE(rec.link.c))]);
-      const l = Object.assign({}, rec.link); delete l.pub; rec.link = l; await gravarRec(rec);
+      const l = Object.assign({}, rec.link); delete l.pub; rec.link = l; await gravarRec(rec); if (explorar.admin()) vitrineSuja();   /* o cartão some logo; de outra pessoa, some quando o administrador refizer a vitrine */
     },
     /* {status, …} da lista publicada, ou null (1 leitura) */
     async estado(c){

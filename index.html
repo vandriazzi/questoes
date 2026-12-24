@@ -1192,9 +1192,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
 <script src="idioma.js?v=ac609d215f"></script>
-<script src="site.js?v=5c9314a777"></script>
+<script src="site.js?v=9cf45303e5"></script>
 <script src="nuvem-config.js?v=bb7a2fd694"></script>
-<script src="nuvem.js?v=680fa8e7be"></script>
+<script src="nuvem.js?v=c5d2c97bf1"></script>
 <script src="copia.js?v=ce42752782"></script>
 <script src="anotar.js?v=dbb9f6ad8d"></script>
 <script>
@@ -2194,7 +2194,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   const POR_VEZ = 12;
   /* Categorias (2026-12-24): tipo de prova e grande área. Lista da comunidade: as que o autor escolheu (até 3); sem escolha, tipo e área dela.
      Na abertura, a lista da faculdade aparece em Faculdade e também na área dela (Vítor, 2026-12-24); as outras, em uma fileira só; os botões do alto mostram a categoria inteira */
-  const CATS_TIPO = ["Residência", "Enamed", "Revalida", "Concurso", "Faculdade"], CATS_AREA = Object.keys(QI.AREAS || {}), CATS_MAX = 3;
+  const CATS_TIPO = ["Residência", "Enamed", "Revalida", "Concurso", "Enem", "Faculdade"], CATS_AREA = Object.keys(QI.AREAS || {}), CATS_MAX = 3;
   const finCat = e => { const f = finDe(e.finalidade, e.banca || "", e.origem); return f === "Outra" ? "Faculdade" : f; };
   const catsCom = x => { const L = (Array.isArray(x.cats) ? x.cats : []).filter(c => CATS_TIPO.includes(c) || CATS_AREA.includes(c)); if (L.length) return L;
     const f = finDe(x.fin, x.banca || "", ""); return [f === "Outra" ? "" : f, CATS_AREA.includes(x.area) ? x.area : ""].filter(Boolean); };
@@ -3031,9 +3031,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     DF: "Centro-Oeste", GO: "Centro-Oeste", MS: "Centro-Oeste", MT: "Centro-Oeste",
     ES: "Sudeste", MG: "Sudeste", RJ: "Sudeste", SP: "Sudeste", PR: "Sul", RS: "Sul", SC: "Sul"};
   const regDe = b => /INEP|Enamed|Revalida|ENARE|^Nacional\b/i.test(b) ? "Nacional" : MOS_UF[(/^([A-Z]{2})\s+[–-]\s/.exec(b) || [])[1]] || "";
-  const finDe = (f, b, origem) => QI.FINALIDADES.includes(f) ? f : /Revalida/i.test(b) ? "Revalida" : /Enamed/i.test(b) ? "Enamed" : b || /Resid/i.test(origem || "") ? "Residência" : "Faculdade";
+  const finDe = (f, b, origem) => QI.FINALIDADES.includes(f) ? f : /Revalida/i.test(b) ? "Revalida" : /Enamed/i.test(b) ? "Enamed" : /Enem\b/i.test(b) ? "Enem" : b || /Resid/i.test(origem || "") ? "Residência" : "Faculdade";
   const MOS_REG = ["Nacional", "Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"];
-  const MOS_FIN = ["Residência", "Enamed", "Revalida", "Concurso", "Faculdade", "Outra"];
+  const MOS_FIN = ["Residência", "Enamed", "Revalida", "Concurso", "Enem", "Faculdade", "Outra"];
   const MOS_ABAS = [["ass", "Assunto"], ["banca", "Banca"], ["ano", "Ano"], ["reg", "Região"], ["fin", "Tipo"], ["lista", "Listas"], ["av", "Avançados"], ["qs", "Questões"]];
   const MOS_DIMS = ["ass", "banca", "ano", "reg", "fin", "lista", "sit", "dif"];
   let mos = null, mosRasc = null;
