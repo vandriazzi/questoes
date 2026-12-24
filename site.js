@@ -65,6 +65,7 @@
     return descomprimir(await abrir(await r.arrayBuffer(), chave));
   }
   async function catalogo(chave){ return JSON.parse(await lerBin("catalogo.bin", chave)); }
+  async function capas(chave){ return JSON.parse(await lerBin("capas.bin", chave)); }
 
   /* ---------- provas importadas (IndexedDB) ---------- */
   let dbP = null;
@@ -647,7 +648,7 @@
   if ("serviceWorker" in navigator && location.protocol !== "file:")
     navigator.serviceWorker.register("sw.js").catch(() => {});
 
-  window.QI = {chaveValida, entrar, esquecerSenha, catalogo, lerBin, importadas, validar, limpar, ehSimples, deSimples, PROMPT_IA, AREAS, ASSUNTOS, FINALIDADES, BANCAS, acharBanca, acharCaminho, textoCaminho, indiceAssuntos, itensDe,
+  window.QI = {chaveValida, entrar, esquecerSenha, catalogo, capas, lerBin, importadas, validar, limpar, ehSimples, deSimples, PROMPT_IA, AREAS, ASSUNTOS, FINALIDADES, BANCAS, acharBanca, acharCaminho, textoCaminho, indiceAssuntos, itensDe,
     progresso, apagarResultados, ocultas, minhas, recentes, chaveTexto, usarChave, org,
     catalogoCache, provaInteira, qsDe, blocosDe, situacao, geral, montarVirtual, mosaicos, indiceBusca, semAcento, srs, notas, grifos, assuntos, caminhos};
 })();

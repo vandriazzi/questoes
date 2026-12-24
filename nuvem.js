@@ -521,6 +521,7 @@
     return {dono: usuario.uid, titulo: s(P.titulo, 120), autor: s(autor, 30), n: qs.length, area: s(area[0], 40),
       disciplina: s((P.disciplina || {}).nome, 40), banca: s(P.banca, 40), idioma: ["pt", "en", "es"].includes(P.idioma) ? P.idioma : "pt",
       fin: (QI.FINALIDADES || []).includes(P.finalidade) ? P.finalidade : "", assuntos, bancas: maisVistos(cB).slice(0, 8), anos: maisVistos(cAno).slice(0, 10),
+      ...(Array.isArray(rec.cats) ? {cats: rec.cats.map(x => s(x, 30)).slice(0, 3)} : {}),   /* sem escolha neste aparelho: a gravação junta e mantém a que está na nuvem */
       em: Date.now(), status: direto ? "ok" : "fila"};
   }
   const emLista = (docs, chave) => { const r = []; docs.forEach(d => r.push(Object.assign(d.data(), {[chave]: d.id}))); return r; };
@@ -528,7 +529,7 @@
      Montada só pelo administrador (ao aprovar, recusar ou confiar, e ao abrir o Explorar com ela velha); os outros leem 1 documento,
      guardado no aparelho por 1 h (qi-sync:vitrine). Sem vitrine (ainda não montada ou sem permissão), cai na consulta antiga. */
   const LS_VIT = "qi-sync:vitrine", LS_VITSUJA = "qi-sync:vitSuja", VIT_VALE = 36e5, VIT_VELHA = 6 * 36e5;
-  const CAMPOS_VIT = ["c", "dono", "titulo", "autor", "n", "area", "disciplina", "banca", "idioma", "em", "estrelas", "adicoes", "fin", "assuntos", "bancas", "anos"];
+  const CAMPOS_VIT = ["c", "dono", "titulo", "autor", "n", "area", "disciplina", "banca", "idioma", "em", "estrelas", "adicoes", "fin", "assuntos", "bancas", "anos", "cats"];
   function vitrineGuardada(){ const c = lerJ(LS_VIT, null); return c && c.d && Date.now() - (c.lida || 0) < VIT_VALE ? c.d : null; }
   async function lerVitrine(){
     const c = vitrineGuardada(); if (c) return c;
@@ -597,10 +598,12 @@
       vitrineSuja();
     },
     /* manda a lista id para a fila (liga o link, se ainda não tiver) */
-    async publicar(id){
+    /* cats: até 3 categorias do Explorar (CATS, em index.html) */
+    async publicar(id, cats){
       await carregar(); if (!fb || !usuario) throw new Error("sem conta");
       const imp = window.QI.importadas, rec = await imp.ler(id); if (!rec) throw new Error("lista não encontrada");
       if (rec.origemLink) throw new Error("lista de outra pessoa");
+      if (Array.isArray(cats)) rec.cats = cats;
       const l = await enviarLink(rec), autor = await autorAtual();
       const direto = await souConfiavel();
       await emLote([b => b.set(docE(l.c), metaExp(rec, autor, direto), {merge: true})]);

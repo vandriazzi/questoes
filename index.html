@@ -419,6 +419,38 @@ body.com-nav .top{flex-wrap:wrap}
 .gente-l .ico-bt{border-color:transparent}
 #atLista [data-atest]{color:var(--accent)}
 #atLista [data-atest] svg{fill:currentColor}
+/* cartão com capa */
+.cap{position:relative;min-width:0;margin-bottom:0}
+.cap-b{display:grid;align-content:start;gap:3px;width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:0;cursor:pointer;position:relative}
+.capa{display:block;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#fff;margin-bottom:6px;transition:transform .18s,border-color .18s}
+.cap-b:hover .capa,.cap-b:focus-visible .capa{transform:translateY(-3px);border-color:var(--accent)}
+.capa img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.capa.arte{display:flex;flex-direction:column;gap:4px;padding:14px 13px;background:var(--cc);color:#fff;position:relative;border-color:transparent}
+.capa.arte small{font-size:12px;opacity:.85;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.capa.arte b{font-size:21px;line-height:1.12;font-weight:750;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.capa.arte i{font-style:normal;font-size:13.5px;line-height:1.25;opacity:.9;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.capa.arte svg{position:absolute;right:-14px;bottom:-14px;width:96px;height:96px;opacity:.16;stroke-width:1.4}
+.cap .t{font-size:14px;font-weight:650;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cap .m{font-size:12.5px;color:var(--muted);line-height:1.35}
+.cap .cnt svg{width:12px;height:12px;vertical-align:-1px}
+.card-w.cap .add{top:8px;right:8px;bottom:auto;width:36px;height:36px;padding:0;border-radius:50%;justify-content:center}
+.cap .etq.idi{position:absolute;top:10px;left:8px;margin:0}
+.trilho > .cap,.trilho > .ver-mais{flex:0 0 148px;scroll-snap-align:start}
+.exp-grade:has(> .cap){grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:20px 14px}
+@media (max-width:560px){.trilho > .cap,.trilho > .ver-mais{flex-basis:136px}.exp-grade:has(> .cap){grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}}
+.ver-mais{align-self:start;aspect-ratio:3/4;display:grid;place-content:center;justify-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-weight:650;cursor:pointer}
+.ver-mais:hover{border-color:var(--accent);color:var(--accent)}
+.ver-mais small{color:var(--muted);font-weight:500}
+.exp-cats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:12px}
+.exp-cats::-webkit-scrollbar{display:none}
+.exp-cats:empty{display:none}
+.exp-cats .chip{flex:none}
+.prem-faixa.neutra{border-color:var(--line);background:var(--surface)}
+.prem-faixa.neutra svg{color:var(--accent);width:24px;height:24px;flex:none}
+.foco-b{display:inline-flex;align-items:center;gap:6px;min-width:0;border:1px solid var(--line);border-radius:99px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;padding:5px 11px;cursor:pointer}
+.foco-b:hover{border-color:var(--accent)}
+.foco-b svg{width:14px;height:14px;flex:none}
+.foco-b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* premium (2026-12-24) */
 .tag-p{display:inline-flex;margin-left:.35em}
 .treinos .tag-p + .n{display:none}
@@ -436,7 +468,7 @@ body.com-nav .top{flex-wrap:wrap}
 .trava > :not(.painel-h):not(.trava-b){filter:blur(5px);opacity:.55;user-select:none}
 .trava-b{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid #f2b01e;background:var(--bg);color:var(--ink);font:inherit;font-weight:650;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.25)}
 .trava-b:hover{background:color-mix(in srgb,#f2b01e 14%,var(--bg))}
-#dlgPrem,#dlgSim{width:min(440px,calc(100vw - 24px))}
+#dlgPrem,#dlgSim,#dlgFoco,#dlgCats{width:min(440px,calc(100vw - 24px))}
 #dlgAcesso{width:min(560px,calc(100vw - 24px))}
 #dlgAcesso .pv-l{padding:7px 0}
 @media (max-width:520px){#dlgAcesso .pv-l{display:grid;gap:6px}}
@@ -902,6 +934,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <main id="principal" hidden>
    <div id="vListas">
     <div class="seq" id="seq" hidden></div>
+    <div class="prem-faixa neutra" id="focoFaixa" hidden></div>
     <div class="prem-faixa" id="premFaixa" hidden></div>
     <section class="secao" id="secTreino" hidden><h2 data-t>Treinos</h2><div class="treinos" id="gTreino"></div></section>
     <section class="secao" id="secCont" hidden><h2 data-t>Mais recentes</h2><div class="grade" id="gCont"></div></section>
@@ -911,6 +944,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     <div class="vazio" id="vazio" hidden><p id="vazioTxt"></p><div class="linha" id="vazioBts"></div></div>
    </div>
    <div id="vExp" hidden>
+    <div class="chips exp-cats" id="expCats" role="group" aria-label="Categoria"></div>
     <div class="chips exp-chips" id="expIdi" role="group" aria-label="Idioma"></div>
     <div class="mos-ativos exp-ativos" id="expAtivos"></div>
     <button class="exp-volta" type="button" id="expVolta" data-expcat="" hidden></button>
@@ -1077,6 +1111,16 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <div class="aj" id="simL"></div>
   <div class="dlg-acoes"><span class="sim-n" id="simN"></span><button class="btn" type="button" data-fechar data-t>Cancelar</button><button class="btn primary" type="button" id="simOk" data-t>Começar</button></div>
 </dialog>
+<dialog id="dlgFoco" aria-labelledby="fcT">
+  <h2 id="fcT" data-t>Qual prova você vai fazer?</h2>
+  <div class="aj" id="fcL"></div>
+  <div class="dlg-acoes"><button class="btn primary" type="button" data-fechar data-t>Pronto</button></div>
+</dialog>
+<dialog id="dlgCats" aria-labelledby="ctT">
+  <h2 id="ctT" data-t>Onde aparece no Explorar</h2>
+  <div class="aj" id="ctL"></div>
+  <div class="dlg-acoes"><span class="sim-n" id="ctN"></span><button class="btn" type="button" data-fechar data-t>Cancelar</button><button class="btn primary" type="button" id="ctOk"></button></div>
+</dialog>
 <dialog id="dlgAcesso" aria-labelledby="acsT">
   <h2 id="acsT"></h2>
   <div id="acsL"></div>
@@ -1128,10 +1172,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=e48abb6f03"></script>
-<script src="site.js?v=7591403390"></script>
+<script src="idioma.js?v=39738553f8"></script>
+<script src="site.js?v=53036ed2ba"></script>
 <script src="nuvem-config.js?v=91fa4d9cb1"></script>
-<script src="nuvem.js?v=32aa622166"></script>
+<script src="nuvem.js?v=91c237b51a"></script>
 <script src="copia.js?v=ce42752782"></script>
 <script>
 (function(){
@@ -1305,11 +1349,22 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     </div>`;
   }
   /* no Explorar: + Minha lista (ou ✓ se já está) */
+  /* ---------- cartão do Explorar com capa (2026-12-24): capa oficial da prova, ou uma desenhada com a cor da banca ---------- */
+  let capasM = null, capasP = null;
+  function lerCapas(){ if (capasM || capasP || !chave) return; capasP = QI.capas(chave).then(m => { capasM = m; if (aba() === "explorar") desenhar(); }, () => { capasP = null; }); }
+  const CORES_CAPA = ["#14325c", "#26705b", "#653f24", "#7a5a12", "#7a2f3a", "#2b5f8a", "#4a5a2a", "#573a5e"];
+  const corDe = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return CORES_CAPA[h % CORES_CAPA.length]; };
+  function capaHTML(titulo, sub, cor, ico, img){
+    if (img) return `<span class="capa"><img src="${esc(img)}" alt="" loading="lazy"></span>`;
+    const [a, ...b] = String(titulo).split(" · ");
+    return `<span class="capa arte" style="--cc:${cor}"><small>${esc(sub)}</small><b>${esc(a)}</b>${b.length ? `<i>${esc(b.join(" · "))}</i>` : ""}${svgI(ico)}</span>`;
+  }
   function cartaoExp(e){
-    const tem = naMinha(e), nome = nomeDe(e);
-    return `<div class="card-w exp${tem ? " na-lista" : ""}">
-      <button class="card" type="button" data-abrir="${esc(e.id)}">${corpoCartao(e, "", fizeram(e.id))}${idiomaDe(e) !== T.idioma() ? `<span class="etq idi" lang="${idiomaDe(e)}">${idiomaDe(e).toUpperCase()}</span>` : ""}</button>
-      <button class="add${tem ? " tem" : ""}" type="button" data-add="${esc(e.id)}" aria-pressed="${tem}" aria-label="${esc(tem ? T("Tirar {x} da Minha lista", {x: nome}) : T("Adicionar {x} à Minha lista", {x: nome}))}" >${svgI(tem ? I.tem : I.add)}<span>${tem ? T("Na lista") : T("Minha lista")}</span></button>
+    const tem = naMinha(e), nome = nomeDe(e), D = e.disciplina || {}, bc = e.banca ? nomeBanca(e.banca) : D.nome || "", dica = tem ? T("Tirar {x} da Minha lista", {x: nome}) : T("Adicionar {x} à Minha lista", {x: nome});
+    return `<div class="card-w cap">
+      <button class="cap-b" type="button" data-abrir="${esc(e.id)}">${capaHTML(nome, bc, e.banca ? corDe(e.banca) : /^#[0-9a-f]{6}$/i.test(D.cor || "") ? D.cor : corDe(bc), BI[D.icone] || BI.livro, capasM && capasM[e.id])}
+        <span class="t">${esc(nome)}</span><span class="m">${esc(T(finCat(e)))} · ${qtdQ(e.n)}${fizeram(e.id)}</span>${idiomaDe(e) !== T.idioma() ? `<span class="etq idi" lang="${idiomaDe(e)}">${idiomaDe(e).toUpperCase()}</span>` : ""}</button>
+      <button class="add${tem ? " tem" : ""}" type="button" data-add="${esc(e.id)}" aria-pressed="${tem}" title="${T(tem ? "Na lista" : "Minha lista")}" aria-label="${esc(dica)}">${svgI(tem ? I.tem : I.add)}</button>
     </div>`;
   }
   function cartaoPasta(p, lista){
@@ -1644,9 +1699,25 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     ["marcadas", "Marcadas", I.bandeira], ["dificeis", "Difíceis", '<path d="m3 19 6-11 4 7 2-3 6 7z"/>']];
   /* só prova inteira (a lista tem banca): coletânea de um assunto só, como a de Psicologia Médica, distorceria a conta */
   const ehResid = (e, q) => !!e.banca && ["Residência", "Enamed", "Revalida"].includes(finDe(e.finalidade, q[2] || e.banca || "", e.origem));
+  /* ---------- foco (2026-12-24): as provas que a pessoa vai fazer. qi:_foco = {banca: 1}, sincroniza; vazio = todas as de residência ---------- */
+  const LS_FOCO = "qi:_foco"; let focoC = ["", new Set()];
+  function foco(){ let s = ""; try { s = localStorage.getItem(LS_FOCO) || ""; } catch(e){} if (s !== focoC[0]) focoC = [s, new Set(Object.keys(lsJ(LS_FOCO) || {}))]; return focoC[1]; }
+  const conta = (e, q) => { const F = foco(); return F.size && publicadas.some(x => F.has(x.banca)) ? F.has(e.banca) : ehResid(e, q); };
+  const nomeFoco = () => { const L = [...foco()].map(nomeBanca).sort(cmp); return L.length > 2 ? L.slice(0, 2).join(", ") + " +" + (L.length - 2) : L.join(", "); };
+  function pintaFoco(){
+    const g = {}; for (const e of publicadas) if (e.banca) (g[finCat(e) === "Concurso" ? "Concurso" : "Residência"] ||= new Set()).add(e.banca);
+    $("#fcL").innerHTML = ["Residência", "Concurso"].filter(k => g[k]).map(k => `<div class="aj-l"><span>${T(k)}</span><div class="chips">${[...g[k]].sort((a, b) => cmp(nomeBanca(a), nomeBanca(b))).map(b => `<button class="chip" type="button" data-fc="${esc(b)}" aria-pressed="${foco().has(b)}">${esc(nomeBanca(b))}</button>`).join("")}</div></div>`).join("");
+  }
+  function abrirFoco(){ pintaFoco(); $("#dlgFoco").showModal(); }
+  $("#dlgFoco").addEventListener("click", ev => {
+    const d = ev.currentTarget; if (ev.target === d || ev.target.closest("[data-fechar]")){ d.close(); return; }
+    const b = ev.target.closest("[data-fc]"); if (!b) return; const o = lsJ(LS_FOCO) || {}, k = b.dataset.fc; if (o[k]) delete o[k]; else o[k] = 1;
+    try { localStorage.setItem(LS_FOCO, JSON.stringify(o)); } catch(e){} caiArea = ""; caiEsp = null; caiTudo = false; pintaFoco(); $(`[data-fc="${CSS.escape(k)}"]`).focus();
+  });
+  $("#dlgFoco").addEventListener("close", () => { if (!$("#principal").hidden) desenhar(); if ($("#dlgAjustes").open) pintaAjustes(); });
   function caiPor(){
     const M = new Map();
-    for (const e of publicadas) for (const q of e.qs || []) if (ehResid(e, q))
+    for (const e of publicadas) for (const q of e.qs || []) if (conta(e, q))
       for (const c of QI.caminhos(q)) if (c[2]){ const k = c.slice(0, 3).join("|"); M.set(k, (M.get(k) || 0) + 1); }
     return M;
   }
@@ -1712,7 +1783,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const M = new Map(), nivel = caiEsp ? 3 : 2, vale = c => c[1] && (caiEsp ? c[0] === caiEsp[0] && c[1] === caiEsp[1] : !caiArea || c[0] === caiArea);
     const chaves = cams => new Set(cams.map(([a, s, t]) => [a, s || "", t || s || ""]).filter(vale).map(c => c.slice(0, nivel).join("|")));
     const pega = k => M.get(k) || M.set(k, {k, nome: k.split("|").pop(), n: 0, f: 0, c: 0, refs: []}).get(k);
-    for (const e of publicadas) for (const q of e.qs || []) if (ehResid(e, q)) for (const k of chaves(QI.caminhos(q))) pega(k).n++;
+    for (const e of publicadas) for (const q of e.qs || []) if (conta(e, q)) for (const k of chaves(QI.caminhos(q))) pega(k).n++;
     for (const x of desCache || dadosDes()) for (const k of chaves(x.cams)){ const o = pega(k); o.refs.push(x.ref);
       if (!x.anul) for (const s of x.st) if (s){ o.f++; o.c += s === "certa" ? 1 : s === "parcial" ? .5 : 0; } }
     const L = [...M.values()].filter(o => o.n);
@@ -1723,10 +1794,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   }
   function desenharCai(){
     const cx = $("#cai"); if (!cx) return;
-    const areas = [...new Set(publicadas.flatMap(e => (e.qs || []).filter(q => ehResid(e, q)).flatMap(q => QI.caminhos(q).map(c => c[0]))))].filter(Boolean).sort(cmp);
+    const areas = [...new Set(publicadas.flatMap(e => (e.qs || []).filter(q => conta(e, q)).flatMap(q => QI.caminhos(q).map(c => c[0]))))].filter(Boolean).sort(cmp);
     const L = caiL = somaCai(), mx = Math.max(1, ...L.map(o => o.n)), mais = T(caiTudo ? "Menos" : "Mais");
     cx.hidden = !areas.length;
-    cx.innerHTML = `<div class="painel-h"><h2>${T("O que mais cai")}</h2>${caiEsp ? "" : `<select class="cai-area" aria-label="${T("Área")}"><option value="">${T("Todas")}</option>${areas.map(a => `<option value="${esc(a)}"${a === caiArea ? " selected" : ""}>${esc(a)}</option>`).join("")}</select>`}</div>
+    cx.innerHTML = `<div class="painel-h"><h2>${T("Estudar primeiro")}</h2><button class="foco-b" type="button" data-foco title="${T("Foco")}">${svgI(I.lapis)}<span>${esc(nomeFoco() || T("Escolher provas"))}</span></button>${caiEsp ? "" : `<select class="cai-area" aria-label="${T("Área")}"><option value="">${T("Todas")}</option>${areas.map(a => `<option value="${esc(a)}"${a === caiArea ? " selected" : ""}>${esc(a)}</option>`).join("")}</select>`}</div>
       ${caiEsp ? `<div class="d-trilha"><button type="button" data-caivolta>${T(caiArea || "Todas")}</button> › <span>${esc(caiEsp[1])}</span></div>` : ""}
       ${!L.length ? `<p class="des-vazio">${T("Sem dados")}</p>` : `<table class="cai-t"><thead><tr><th class="c1" scope="col">${T(caiEsp ? "tema" : "especialidade")}</th><th scope="col">${T("nas provas")}</th><th class="c3 cf" scope="col">${T("feitas")}</th><th class="c3" scope="col">${T("acerto")}</th><td class="c4"></td></tr></thead><tbody>${(caiTudo ? L : L.slice(0, CAI_N)).map(o => {
         const falta = 100 * o.pr / o.n;
@@ -2053,7 +2124,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     if (aba() === "explorar" && !perfilAberto()) desenhar();
   }
   function desenharTerceiro(u){
-    $("#expIdi").innerHTML = ""; pintaFiltroExp(false);
+    $("#expIdi").innerHTML = $("#expCats").innerHTML = ""; pintaFiltroExp(false);
     const volta = $("#expVolta"); volta.hidden = false; volta.dataset.expcat = ""; volta.innerHTML = svgI(I.seta) + esc(T("Explorar"));
     if (!pessoas.has(u)) carregarPessoa(u);
     const v = pessoas.get(u);
@@ -2085,17 +2156,26 @@ body.arrasto .card.pasta.proibida{opacity:.4}
      aqui ela já desenha aos poucos (POR_VEZ cartões, mais quando a rolagem chega perto do fim). */
   let expCat = "";
   const POR_VEZ = 12;
-  function categorias(L){
-    const cats = new Map(), por = (k, nome, e) => { if (!cats.has(k)) cats.set(k, {k, nome, es: []}); const c = cats.get(k); if (!c.es.includes(e)) c.es.push(e); };
-    for (const e of L){
-      por("o:" + origemDe(e), origemDe(e), e);
-      const qs = e.qs || [], n = qs.length || 1, conta = {};
-      for (const q of qs) if (q && q[3]) conta[q[3]] = (conta[q[3]] || 0) + 1;
-      for (const [a, c] of Object.entries(conta)) if (c / n >= .1) por("a:" + a, a, e);
-      const d = (e.disciplina || {}).nome; if (d && d !== origemDe(e) && !conta[d]) por("d:" + d, d, e);
-    }
-    const ordem = {o: 0, a: 1, d: 2};
-    return [...cats.values()].filter(c => c.es.length >= 2).sort((a, b) => ordem[a.k[0]] - ordem[b.k[0]] || b.es.length - a.es.length || cmp(a.nome, b.nome));
+  /* Categorias (2026-12-24): tipo de prova e grande área. Lista da comunidade: as que o autor escolheu (até 3); sem escolha, tipo e área dela.
+     Na abertura, cada lista do Darcy aparece em uma fileira só; os botões do alto mostram a categoria inteira */
+  const CATS_TIPO = ["Residência", "Enamed", "Revalida", "Concurso", "Faculdade"], CATS_AREA = Object.keys(QI.AREAS || {}), CATS_MAX = 3;
+  const finCat = e => { const f = finDe(e.finalidade, e.banca || "", e.origem); return f === "Outra" ? "Faculdade" : f; };
+  const catsCom = x => { const L = (Array.isArray(x.cats) ? x.cats : []).filter(c => CATS_TIPO.includes(c) || CATS_AREA.includes(c)); if (L.length) return L;
+    const f = finDe(x.fin, x.banca || "", ""); return [f === "Outra" ? "" : f, CATS_AREA.includes(x.area) ? x.area : ""].filter(Boolean); };
+  /* {k, cats: todas, fila: em quais fileiras, pts, ano, html} */
+  function itensExp(L, ok){
+    const r = L.map(e => { const conta = {}, n = (e.qs || []).length || 1; for (const q of e.qs || []) if (q && q[3]) conta[q[3]] = (conta[q[3]] || 0) + 1;
+      const f = finCat(e), dona = Object.keys(conta).find(a => conta[a] / n >= .6);
+      return {k: e.id, cats: [f, ...CATS_AREA.filter((a, i) => (conta[a] || 0) / n >= (i < 5 ? .1 : .4))], fila: [f === "Faculdade" && dona ? dona : f], pts: 0, ano: +e.ano || 0, nome: nomeDe(e), html: () => cartaoExp(e)}; });
+    for (const x of ok){ const c = catsCom(x); r.push({k: "c:" + x.c, com: 1, cats: c, fila: c.length ? c : ["Faculdade"], pts: (x.estrelas || 0) * 2 + (x.adicoes || 0), ano: Math.max(0, ...(x.anos || []).map(Number)), nome: x.titulo || "", html: () => cartaoCom(x)}); }
+    return r.sort((a, b) => b.pts - a.pts || b.ano - a.ano || cmp(a.nome, b.nome));   /* mais estrelas na frente; depois, as mais novas */
+  }
+  function filasExp(T_){
+    const M = new Map(), por = (c, i) => { const l = M.get(c) || M.set(c, []).get(c); if (!l.includes(i)) l.push(i); };
+    for (const i of T_) for (const c of i.fila) por(c, i);
+    /* área com uma lista só: não vira fileira; a lista vai para Faculdade, se não estiver em outra */
+    for (const [c, l] of [...M]) if (CATS_AREA.includes(c) && l.length < 2){ M.delete(c); if (l[0].fila.every(y => !M.has(y))) por("Faculdade", l[0]); }
+    return [...CATS_TIPO.filter(c => c !== "Faculdade"), ...CATS_AREA, "Faculdade"].filter(c => M.has(c)).map(c => [c, M.get(c).sort((a, b) => T_.indexOf(a) - T_.indexOf(b))]);
   }
   function desenharExplorar(termo){
     const pa = perfilAberto(); if (pa) return desenharTerceiro(pa);
@@ -2107,10 +2187,13 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     $("#expIdi").innerHTML = idis.length > 1 || (idis.length && idis[0][0] !== T.idioma()) ? [["", T("Todos os idiomas")], ...idis].map(([c, n]) =>
       `<button class="chip" type="button" data-expi="${c}" aria-pressed="${c === expIdi}">${esc(n)}</button>`).join("") : "";
     const L = todas.filter(e => !expIdi || idiomaDe(e) === expIdi);
-    const cats = categorias(L), volta = $("#expVolta");
-    if (expCat && !cats.some(c => c.k === expCat)) expCat = "";
+    lerCapas();
+    const TD = itensExp(L, (comunidade || {}).ok || []), temCat = [...CATS_TIPO, ...CATS_AREA].filter(c => TD.some(i => i.cats.includes(c))), volta = $("#expVolta");
+    if (expCat && !temCat.includes(expCat)) expCat = "";
     let html = "";
     const filtra = pintaFiltroExp(true);
+    $("#expCats").innerHTML = termo || filtra || temCat.length < 2 ? "" : ["", ...temCat].map(c => `<button class="chip" type="button" data-expcat="${esc(c)}" aria-pressed="${c === expCat}">${T(c || "Tudo")}</button>`).join("");
+    { const a = $("#expCats [aria-pressed=\"true\"]"), cx = $("#expCats"); if (a) cx.scrollLeft = a.offsetLeft - cx.offsetLeft - 60; }
     if (termo || filtra){   /* busca e filtro: resultado em grade */
       volta.hidden = true;
       const passa = filtra ? resultadoExp(L) : null, arr = termo.startsWith("@"), bate = t => !termo || (!arr && combina(t, termo));
@@ -2123,43 +2206,30 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       if (vis.length) html += `<section class="secao"><h2>${T("Listas")}</h2><div class="grade exp-grade">${vis.map(cartaoExp).join("")}</div></section>`;
       if (com.length) html += `<section class="secao"><h2>${T("Da comunidade")}</h2><div class="grade exp-grade">${com.map(x => cartaoCom(x)).join("")}</div></section>`;
     } else if (expCat){   /* uma categoria inteira, em grade */
-      const c = cats.find(x => x.k === expCat);
-      volta.hidden = false; volta.innerHTML = svgI(I.seta) + esc(c.nome);
-      html = `<div class="grade exp-grade">${c.es.map(cartaoExp).join("")}</div>`;
+      volta.hidden = true;
+      html = `<div class="grade exp-grade">${TD.filter(i => i.cats.includes(expCat)).map(i => i.html()).join("")}</div>`;
     } else {
       volta.hidden = true;
-      const filas = cats.length ? cats : L.length ? [{k: "", nome: T("Todas"), es: L}] : [];
-      html = filas.map(c => `<section class="fila" data-fila="${esc(c.k)}">
-        <button class="fila-t" type="button" data-expcat="${esc(c.k)}" ${c.k ? "" : "disabled"}>${esc(c.nome)}${c.k ? svgI(I.seta) : ""}</button>
-        <div class="fila-c"><div class="trilho">${c.es.slice(0, POR_VEZ).map(cartaoExp).join("")}${c.es.length > POR_VEZ ? '<span class="fim"></span>' : ""}</div>
-        <button class="fila-seta ant" type="button" data-rola="-1" aria-label="${esc(T("Anterior"))}" hidden>${svgI(I.seta)}</button>
-        <button class="fila-seta prox" type="button" data-rola="1" aria-label="${esc(T("Próxima"))}">${svgI(I.seta)}</button></div></section>`).join("");
+      const seta = (k, d, i) => `<button class="fila-seta ${k}" type="button" data-rola="${d}" aria-label="${esc(T(i))}"${k === "ant" ? " hidden" : ""}>${svgI(I.seta)}</button>`, setas = seta("ant", -1, "Anterior") + seta("prox", 1, "Próxima");
+      html = filasExp(TD).map(([c, l]) => `<section class="fila">
+        <button class="fila-t" type="button" data-expcat="${esc(c)}">${esc(T(c))}${svgI(I.seta)}</button>
+        <div class="fila-c"><div class="trilho">${l.slice(0, POR_VEZ).map(i => i.html()).join("")}${l.length > POR_VEZ ? `<button class="ver-mais" type="button" data-expcat="${esc(c)}">${T("Ver todas")}<small>${TD.filter(i => i.cats.includes(c)).length}</small></button>` : ""}</div>${setas}</div></section>`).join("");
       const eu = (NUVEM.usuario() || {}).uid, pes = autoresCom().filter(p => p.uid !== eu);
       const filaP = pes.length ? `<section class="fila"><h2 class="fila-t" style="cursor:default">${T("Perfis")}</h2><div class="fila-c"><div class="trilho">${pes.map(cartaoPessoa).join("")}</div></div></section>` : "";
-      const C = comunidade || {}, filaCom = (nome, xs, tipo) => xs && xs.length ? `<section class="fila"><h2 class="fila-t" style="cursor:default">${esc(nome)}${tipo ? ` <span class="m">${xs.length}</span>` : ""}</h2><div class="fila-c"><div class="trilho">${xs.map(x => cartaoCom(x, tipo)).join("")}</div></div></section>` : "";
+      const C = comunidade || {}, filaCom = (nome, xs, tipo) => xs && xs.length ? `<section class="fila"><h2 class="fila-t" style="cursor:default">${esc(nome)}${tipo ? ` <span class="m">${xs.length}</span>` : ""}</h2><div class="fila-c"><div class="trilho">${xs.map(x => cartaoCom(x, tipo)).join("")}</div>${setas}</div></section>` : "";
       const corte = html.indexOf('<section class="fila"', 1);
       html = corte > 0 ? html.slice(0, corte) + filaP + html.slice(corte) : html + filaP;
       html = (C.peds && C.peds.length ? `<section class="fila"><h2 class="fila-t" style="cursor:default">${T("Pedidos de Premium")} <span class="m">${C.peds.length}</span></h2><div class="fila-c"><div class="trilho">${C.peds.map(cartaoPed).join("")}</div></div></section>` : "")
         + filaCom(T("Na fila"), C.fila, "fila") + filaCom(T("Denúncias"), (C.den || []).map(d => Object.assign({}, (C.ok || []).find(x => x.c === d.c) || {titulo: d.c}, d)), "den")
         + (C.avs && C.avs.length ? `<section class="fila"><h2 class="fila-t" style="cursor:default">${T("Avisos de erro")} <span class="m">${C.avs.length}</span></h2><div class="fila-c"><div class="trilho">${C.avs.map(cartaoAviso).join("")}</div></div></section>` : "")
-        + filasSociais(C.ok || []).map(([n, xs]) => filaCom(T(n), xs)).join("") + filaCom(T("Da comunidade"), C.ok) + html;
+        + filasSociais(C.ok || []).map(([n, xs]) => filaCom(T(n), xs)).join("") + html;
     }
     $("#expL").innerHTML = html || `<div class="vazio"><p>${L.length ? T("Nada encontrado") : T("Nenhuma lista publicada")}</p></div>`;
-    /* setas (só com mouse) e carregar mais cartões perto do fim */
-    const porK = new Map(cats.map(c => [c.k, c]));
+    /* setas (só com mouse) */
     $$("#expL .fila").forEach(f => {
-      const tr = f.querySelector(".trilho"), c = porK.get(f.dataset.fila) || {es: L};
-      const setas = () => { if (!f.querySelector(".ant")) return; f.querySelector(".ant").hidden = tr.scrollLeft < 8; f.querySelector(".prox").hidden = tr.scrollLeft + tr.clientWidth > tr.scrollWidth - 8; };
-      tr.addEventListener("scroll", setas, {passive: true}); requestAnimationFrame(setas);
-      const fim = tr.querySelector(".fim"); if (!fim || !window.IntersectionObserver) return;
-      const ob = new IntersectionObserver(ents => {
-        if (!ents.some(x => x.isIntersecting)) return;
-        const ja = tr.querySelectorAll(".card-w").length, mais = c.es.slice(ja, ja + POR_VEZ);
-        fim.insertAdjacentHTML("beforebegin", mais.map(cartaoExp).join(""));
-        if (ja + mais.length >= c.es.length){ ob.disconnect(); fim.parentNode.removeChild(fim); }
-        setas();
-      }, {root: tr, rootMargin: "0px 600px 0px 0px"});
-      ob.observe(fim);
+      const tr = f.querySelector(".trilho"), a = f.querySelector(".ant"); if (!a) return;
+      const pinta = () => { a.hidden = tr.scrollLeft < 8; f.querySelector(".prox").hidden = tr.scrollLeft + tr.clientWidth > tr.scrollWidth - 8; };
+      tr.addEventListener("scroll", pinta, {passive: true}); requestAnimationFrame(pinta);
     });
   }
 
@@ -2400,7 +2470,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       if (ab === "explorar") desenharExplorar(termo); else if (ab === "revisao") desenharRevisao(); else desenharPerfil();
       entra(ab); return;
     }
-    desenharSeq(!termo && !aqui); pintaFaixa(!termo && !aqui); desenharTreinos(!termo && !aqui);
+    desenharSeq(!termo && !aqui); pintaPerguntaFoco(!termo && !aqui); pintaFaixa(!termo && !aqui && $("#focoFaixa").hidden); desenharTreinos(!termo && !aqui);
     if (termo){ resultados(termo, visiveis); return; }
 
     /* trilha */
@@ -2623,10 +2693,26 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     catch(e){ aviso(T("Sem conexão")); }
   }
   /* ---------- Explorar da comunidade (2026-12-17): publicar manda para a fila; só o administrador aprova ---------- */
-  async function publicarExp(id){
-    if (precisaConta()) return;
+  /* categorias da lista no Explorar: já vêm sugeridas pelo tipo e pelas áreas das questões */
+  let ctP = null;   /* {id, sel, novo} */
+  function pintaCats(){
+    const g = (n, L) => `<div class="aj-l"><span>${T(n)}</span><div class="chips">${L.map(c => `<button class="chip" type="button" data-ct="${esc(c)}" aria-pressed="${ctP.sel.includes(c)}">${T(c)}</button>`).join("")}</div></div>`;
+    $("#ctL").innerHTML = g("Tipo", CATS_TIPO) + g("Área", CATS_AREA); $("#ctN").textContent = ctP.sel.length + "/" + CATS_MAX;
+    $("#ctOk").disabled = !ctP.sel.length; $("#ctOk").textContent = T(ctP.novo ? "Publicar" : "Salvar");
+  }
+  function publicarExp(id, trocar){
+    if (precisaConta()) return; const e = acha(id); if (!e) return;
+    const x = trocar && ((comunidade || {}).ok || []).find(y => y.c === e.link), i = itensExp([e], [])[0];
+    ctP = {id, novo: !trocar, sel: x ? catsCom(x) : i.cats.slice(0, CATS_MAX)}; pintaCats(); $("#dlgCats").showModal();
+  }
+  $("#dlgCats").addEventListener("click", ev => {
+    const d = ev.currentTarget; if (ev.target === d || ev.target.closest("[data-fechar]")){ d.close(); return; }
+    const b = ev.target.closest("[data-ct]"); if (b){ const c = b.dataset.ct; if (ctP.sel.includes(c)) ctP.sel = ctP.sel.filter(y => y !== c); else if (ctP.sel.length >= CATS_MAX){ aviso(T("Até 3")); return; } else ctP.sel.push(c); pintaCats(); $(`[data-ct="${CSS.escape(c)}"]`).focus(); return; }
+    if (ev.target.closest("#ctOk")){ d.close(); mandarExp(ctP.id, ctP.sel); }
+  });
+  async function mandarExp(id, cats){
     try {
-      const c = await NUVEM.explorar.publicar(id), direto = NUVEM.explorar.confiavel ? await NUVEM.explorar.confiavel() : false;   /* autor de confiança: entra direto */
+      const c = await NUVEM.explorar.publicar(id, cats), direto = NUVEM.explorar.confiavel ? await NUVEM.explorar.confiavel() : false;   /* autor de confiança: entra direto */
       const m = expSt(); m[c] = direto ? "ok" : "fila"; gravarExpSt(m); if (direto) comunidade = null;
       await carregarImportadas(); desenhar(); aviso(T(direto ? "No Explorar" : "Enviada para aprovação"));
     }
@@ -2683,10 +2769,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   }
   /* @autor tocável: abre a página da pessoa (no cartão é um span, porque o cartão inteiro já é um botão) */
   const autorHTML = (u, tag = "span") => u ? `<${tag} class="aut"${tag === "button" ? ' type="button"' : ""} data-pessoa="${esc(u)}">@${esc(u)}${seloHTML(uidDoArroba(u))}</${tag}>` : "";
-  const cartaoCom = (x, extra, semAutor) => `<div class="card-w exp"><button class="card" type="button" data-lk="${esc(x.c)}"${extra ? ` data-adm="${esc(extra)}"` : ""}>
-      <span class="logo" aria-hidden="true">${svgI(BI.livro)}</span>
+  const cartaoCom = (x, extra, semAutor) => `<div class="card-w cap"><button class="cap-b" type="button" data-lk="${esc(x.c)}"${extra ? ` data-adm="${esc(extra)}"` : ""}>${capaHTML(x.titulo || "", x.banca ? nomeBanca(x.banca) : x.disciplina || "", corDe(x.banca || x.area || x.titulo || ""), BI.livro, "")}
       <span class="t">${esc(x.titulo || "")}</span>
-      <span class="m">${[semAutor ? "" : autorHTML(x.autor), ...[x.area || x.disciplina, x.banca, qtdQ(x.n || 0)].map(esc)].filter(Boolean).join(" · ")}${contadores(x)}</span>
+      <span class="m">${[semAutor ? "" : autorHTML(x.autor), ...[T(catsCom(x)[0] || ""), qtdQ(x.n || 0)].map(esc)].filter(Boolean).join(" · ")}${contadores(x)}</span>
       ${x.motivo ? `<span class="etq">${esc(T((MOTIVOS.find(m => m[0] === x.motivo) || [, "Outro"])[1]))}</span>` : ""}</button></div>`;
   const contadores = x => (x.estrelas > 0 ? ` · <span class="cnt" title="${esc(T("Estrelas"))}">${svgI(I.estrela)}${x.estrelas}</span>` : "")
     + (x.adicoes > 0 ? ` · <span class="cnt" title="${esc(T("Adicionaram"))}">${svgI(I.add)}${x.adicoes}</span>` : "") + fizeram(x.c);
@@ -2820,6 +2905,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
         {txt: T("Copiar link"), ico: I.link, fazer: () => mandarLink(e.link, nome)},
         {txt: T("Parar de compartilhar"), ico: I.semLink, fazer: () => pararLink(e.id)}
       ] : [{txt: T("Compartilhar"), ico: I.compartilhar, fazer: () => compartilhar(e.id, nome)}]) : []),
+      ...(e.importada && !e.origemLink && e.pub ? [{txt: T("Categorias"), ico: I.filtro, fazer: () => publicarExp(e.id, true)}] : []),
       ...(e.importada && !e.origemLink ? [e.pub ? {txt: T("Tirar do Explorar"), ico: I.despublicar, fazer: () => despublicar(e.id)}
         : {txt: T("Publicar no Explorar"), ico: I.publicar, fazer: () => publicarExp(e.id)}] : []),
       ...(NUVEM.social && (e.link || e.origemLink) ? [{txt: T("Mandar"), ico: I.mandar, fazer: () => abrirMandar(e.link || e.origemLink.c, nome)}] : []),
@@ -3447,7 +3533,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   const PREM = [
     ["simulado", "Simulado", "Prova nova, com o peso e o tempo da banca", '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/><circle cx="12" cy="16.5" r="1.2"/>'],
     ["prova", "Modo prova sem limite", "Caderno da banca e tempo oficial", '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>'],
-    ["desemp", "Desempenho completo", "O que mais cai, pontos fracos e erradas", '<path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/>'],
+    ["desemp", "Desempenho completo", "Estudar primeiro, pontos fracos e erradas", '<path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/>'],
     ["geral", "Revisão completa", "Revisão geral e por assunto", BI.camadas],
     ["treinos", "Treinos", "Mais caem, difíceis e pontos fracos", '<path d="m3 19 6-11 4 7 2-3 6 7z"/>'],
     ["mosaicos", "Mosaicos sem limite", "No grátis, 3 e mais 1 a cada 5 dias", I.mosaico]
@@ -3491,6 +3577,12 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     el.hidden = !mostra || !NUVEM.premium || !NUVEM.usuario() || NUVEM.premium.tudo() || Date.now() - t < 7 * 864e5; if (el.hidden) return;
     el.innerHTML = `<button type="button" data-prem="">${seloP()}<span><b>Darcy Premium</b><small>${T("Simulado, modo prova e desempenho completo")}</small></span></button><button class="ico-bt" type="button" data-premfecha title="${T("Fechar")}" aria-label="${T("Fechar")}">${svgI(I.recusar)}</button>`;
   }
+  /* pergunta única no Início, enquanto a pessoa não escolhe o foco */
+  function pintaPerguntaFoco(mostra){
+    const el = $("#focoFaixa"); let v = null; try { v = localStorage.getItem("qi-site:focoVisto"); } catch(e){}
+    el.hidden = !mostra || !!v || foco().size > 0 || !publicadas.length; if (el.hidden) return;
+    el.innerHTML = `<button type="button" data-foco>${svgI('<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r=".8"/>')}<span><b>${T("Qual prova você vai fazer?")}</b></span></button><button class="ico-bt" type="button" data-focofecha title="${T("Fechar")}" aria-label="${T("Fechar")}">${svgI(I.recusar)}</button>`;
+  }
   /* painel visto pela metade, com o convite por cima */
   function travar(el, k){
     if (!el || pode(k)) return; el.classList.add("trava"); [...el.children].forEach(x => { x.inert = true; });
@@ -3499,6 +3591,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function clicouPremium(t){
     const p = t.closest("[data-prem]"); if (p){ fecharMenu(); abrirPremium(p.dataset.prem); return true; }
     if (t.closest("[data-premfecha]")){ try { localStorage.setItem(LS_FAIXA, String(Date.now())); } catch(e){} pintaFaixa(false); return true; }
+    if (t.closest("[data-foco]")){ abrirFoco(); return true; }
+    if (t.closest("[data-focofecha]")){ try { localStorage.setItem("qi-site:focoVisto", "1"); } catch(e){} pintaPerguntaFoco(false); return true; }
     if (t.closest("[data-sim]")){ abrirSim(); return true; }
     const pd = t.closest("[data-ped]"); if (pd){ abrirPedido(pd.dataset.ped); return true; }
     return false;
@@ -3536,7 +3630,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function abrirSim(){
     if (!exige("simulado")) return;
     const B = bancasSim(); if (!B.size){ aviso(T("Nada aqui")); return; }
-    if (!B.has(sim.b)) sim.b = [...B.keys()].find(b => /Enamed/.test(b)) || [...B.keys()][0];
+    if (!B.has(sim.b)) sim.b = [...foco()].find(b => B.has(b)) || [...B.keys()].find(b => /Enamed/.test(b)) || [...B.keys()][0];
     if (![20, 50].includes(sim.n)) sim.n = B.get(sim.b).qs.length;
     pintaSim(); $("#dlgSim").showModal();
   }
@@ -3856,6 +3950,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       return `<div class="aj-l"><span>${T(rot)}</span><div class="seg" role="radiogroup" aria-label="${esc(T(rot))}">${ops.map(([o, n, cs]) =>
         `<button type="button" role="radio" aria-checked="${o === v}" data-aj="${k}" data-v="${o}">${(cs = cs || (o === "propria" ? coresMinha() : null)) ? `<span class="sws">${cs.map(c => `<span class="sw" style="background:${c}"></span>`).join("")}</span>` : ""}${T(n)}</button>`).join("")}${k === "paleta" && !ajMais ? `<button type="button" data-aj-mais title="${esc(T("Mais paletas"))}" aria-label="${esc(T("Mais paletas"))}">+</button>` : ""}</div></div>`; }).join("")
       + (NUVEM.usuario() && NUVEM.premium && NUVEM.explorar.admin() ? `<div class="aj-l"><span>${T("Ver como")}</span><div class="seg" role="radiogroup" aria-label="${T("Ver como")}">${[["", "Premium"], ["g", "Grátis"]].map(([v, n]) => `<button type="button" role="radio" aria-checked="${NUVEM.premium.verComo() === v}" data-vercomo="${v}">${T(n)}</button>`).join("")}</div></div>` : "")
+      + (publicadas.length ? `<div class="aj-l"><span>${T("Foco")}</span><div class="aj-conta"><button class="btn" type="button" data-foco>${esc(nomeFoco() || T("Escolher provas"))}</button></div></div>` : "")
       + (NUVEM.usuario() && NUVEM.atividade ? `<div class="aj-l"><span>${T("Minha atividade")}</span><div class="aj-conta"><button class="btn" type="button" data-ativ>${T("Abrir")}</button></div></div>` : "")
       + `<div class="aj-l"><span>${T("Cópia de segurança")}</span><div class="aj-conta"><button class="btn" type="button" data-copia-baixar>${T("Baixar")}</button><button class="btn" type="button" data-copia-voltar>${T("Restaurar")}</button></div></div>`
       + `<div class="aj-l"><span>${T("Conta")}</span><div class="aj-conta"><a class="btn" href="privacidade.html">${T("Privacidade")}</a>${NUVEM.usuario() ? `<button class="btn apagar" type="button" data-apagar-conta>${T("Apagar a conta")}</button>` : ""}</div></div>`;

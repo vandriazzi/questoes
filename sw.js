@@ -4,9 +4,9 @@
    Só baixa o que mudou (2026-12-23): ARQUIVOS = {nome: SHA-256 do conteúdo}. O que já está guardado com a mesma
    impressão é copiado; o resto vem do servidor e é conferido. Se um arquivo não conferir (servidor ainda com a versão
    velha), a instalação falha, a versão antiga segue valendo e o navegador tenta de novo na próxima abertura. */
-const VERSAO = "f4f12c2026a6";
+const VERSAO = "57fd7737f33c";
 const ARQUIVOS = {
- "./": "6e68c4ab42412d693ed9225e59d642161daf4d706def16bb2c46898c44bc634f",
+ "./": "b656c7e517b7a80608c666765b03571ae17b5c33500c0f50c28211621dcdfcc5",
  "provas/8696a5c40abad4e71484.bin": "b541f930c8f1ec1e7f34d9f236f3940939d9ec93a503eef770e8a043e5a8f614",
  "provas/63658174f421b37341de.bin": "6d78f19cebbbe3a2140d44c29d460fe14edba1096f0793436ae968574b558cd8",
  "provas/a60fdc209358ebede978.bin": "2c9cf6da2409e901cffef5f303a7954b77de27061e0e5af6b844d8e317258f69",
@@ -48,15 +48,16 @@ const ARQUIVOS = {
  "provas/2ba4beaa775c7d0746ef.bin": "0dd6bbfe669e84230f9464ec15ceeed6c53afea6c45ff939dc8ab5298cd99dce",
  "provas/92b0b73ac031e6473015.bin": "049f15422dd76729c24f1f547cca3bc8e69831445c184d3319e0c6f944ab5516",
  "catalogo.bin": "ad1dd08a2dcd6e56b6ded9cb4deff597e4ba0f1ead5cc0fb21b76ca9035caa59",
+ "capas.bin": "cc61269933bf72a1f36e7bec33488e1c7a4f2d109ed5ad91bf6a11827a52492e",
  "cofre.json": "c79e1d23b18e62386cd41a6c925e1b9dfee6b88aa79c49024c810947570dde82",
- "index.html": "6e68c4ab42412d693ed9225e59d642161daf4d706def16bb2c46898c44bc634f",
- "privacidade.html": "004ea95f6d100a2a63a9c60e3ccdad57cdde3737701d8b8131474f628b739c00",
- "prova.html": "c80cbba9efa4b9dde691ea87e2845bbefd5f9749d6cce0a139362bfdbd0a6afb",
+ "index.html": "b656c7e517b7a80608c666765b03571ae17b5c33500c0f50c28211621dcdfcc5",
+ "privacidade.html": "3ea97ebcad44c5190aefe63488be2914b747dda9700fc23321ef34f1ed49a631",
+ "prova.html": "842776d247328441d316352e57f09502cee64322617cbf5cae685f41f40d2803",
  "motor.js": "408c1c2a23bca36ebea1e74b9b39153121f0433fb4b2bdf869c6a171809f01bf",
- "idioma.js": "e48abb6f03075f4693651c5c83b3173760078755eecce6838d2d64b8c0c4b5af",
- "site.js": "759140339049dc9b48f7d5dbc189c7cffb8b0c0c40638c95da0fa1fd1d5c90d9",
+ "idioma.js": "39738553f825e2833249a22cb58c88f5e0297baecc2c44b5a4b221dda3c93e92",
+ "site.js": "53036ed2baa3cbcd75449abe59cc24ef02862f5418a70252011896d4bb0701a7",
  "carregar.js": "9decb660354dd228e1e10c7729c13f64fa12b526cb6f1e70ce68c82655fe536e",
- "nuvem.js": "32aa62216608df8ba206843be2fbd5286878783648e6c53bea4555a0d7e5d5b8",
+ "nuvem.js": "91c237b51a7f80d477dd7304cb421b82d8fccc9960c80eb07ef5534e372f3a85",
  "copia.js": "ce427527828ae29c8a32f66f41778c5f571a9636517c01ce494eecc8c95646ed",
  "nuvem-config.js": "91fa4d9cb174ae38f326e6265dc53b8d442cf94d35beac7d630ff70c58bbd187",
  "icone-192.png": "696b9cc48ed2ebfdcd6fc67700a5be4bc1a6929a3f6f53b31d3a6449f048fc43",
