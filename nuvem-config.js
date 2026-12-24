@@ -14,5 +14,9 @@ window.GABARITO_FIREBASE = {
 window.DARCY_ADMINS = ["WviI82io1GfTPKTlBTkwJUMSaYB3"];
 /* E-mail de contato do Darcy, mostrado em privacidade.html. >>> PREENCHER AQUI (único lugar; vazio = "a definir") */
 window.DARCY_CONTATO = "plataformadarcy@gmail.com";
+/* Premium: o que aparece no lugar do preço enquanto não há pagamento. Ao ligar: {ano: "99", mes: "14,90"} */
+window.DARCY_PRECOS = {ano: "teste", mes: "teste"};
+/* Teste fechado: true = quem não tem plano marcado pelo administrador entra com Premium. false = entra no grátis. */
+window.DARCY_TESTE_PREMIUM = true;
 /* App Check: chave de site do reCAPTCHA Enterprise (não é segredo). Vazio = desligado. Passo a passo: planos/app-check.md */
 window.DARCY_APPCHECK = "";

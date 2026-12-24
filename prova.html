@@ -189,7 +189,9 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    n(): pessoas que fizeram a lista}, posto pela página do site; o evento "qi-estat" redesenha. Só vem questão com 10 respostas ou mais.
    v5.31: grifar o enunciado, o caso e as alternativas (window.QI_GRIFO, veja "grifar" no motor); cronômetro regressivo com o tempo
    oficial da prova (PROVA.tempo e tempoDe), e a recarga da página não perde mais segundos; dificuldade pelo acerto real quando há
-   estatística oficial (q.estat.d guarda a nossa estimativa). */
+   estatística oficial (q.estat.d guarda a nossa estimativa).
+   v5.32: Simulado (lista montada com PROVA.simulado e PROVA.tempo: cronômetro regressivo já escolhido) e recurso premium do site:
+   window.QI_PREMIUM = {tem(recurso), pode(recurso), usar(recurso), abrir(recurso)}; na página avulsa não existe e nada fica travado. */
 /* Paleta: --hue = destaque no tema claro, --hue-d = no escuro. Fundos e linhas recebem um toque da cor. */
 /* Paletas: 4 cores cada (uma linha de cartela). --hue = cor principal (botões, destaques) no claro;
    --hue-d = a principal no escuro; --t2..--t4 = cores de apoio: alternam nos ícones dos temas e tingem os painéis.
@@ -1047,6 +1049,8 @@ html[data-layout="m"] .ct-l .ct-b{width:25px;height:25px;font-size:12px}
 html[data-layout="m"] .ct-l{padding:4px 2px;gap:2px} html[data-layout="m"] .ct-l .ct-q{padding-right:3px}
 
 /* ===== v5.29: ajustes agrupados (Aparência: tela, tema e cores; Cronômetro: com o olho) ===== */
+.tgl.prem{position:relative}
+.tgl.prem::after{content:"";position:absolute;top:-1px;right:-1px;width:10px;height:10px;border-radius:50%;background:#f2b01e;border:2px solid var(--bg)}
 .pal-pop .tgl{display:grid;width:34px;height:34px;padding:0;justify-content:center;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--accent);flex:none}
 .pal-pop .tgl:hover{border-color:var(--accent);background:var(--bg)}
 .pp-top{display:flex;gap:8px;padding:4px 8px 10px;border-bottom:1px solid var(--line);margin-bottom:4px}
@@ -1297,10 +1301,10 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
 <div class="scrim" id="scrim" hidden></div>
 <div id="tut" hidden><div id="tut-spot" hidden></div><div id="tut-bal" role="dialog" aria-modal="true" aria-label="Tutorial"></div></div>
 
-<script src="idioma.js?v=f4c9e09a96"></script>
-<script src="site.js?v=6ca26b2279"></script>
-<script src="nuvem-config.js?v=cb319c5e6e"></script>
-<script src="nuvem.js?v=d8bf417840"></script>
-<script src="carregar.js?v=a61185ec6a"></script>
+<script src="idioma.js?v=e48abb6f03"></script>
+<script src="site.js?v=7591403390"></script>
+<script src="nuvem-config.js?v=91fa4d9cb1"></script>
+<script src="nuvem.js?v=32aa622166"></script>
+<script src="carregar.js?v=9decb66035"></script>
 </body>
 </html>

@@ -610,9 +610,9 @@
      Ficam em qi-site:org como "m:<id>" → {nome, refs: [[prova, questão], …]}, e sincronizam com as pastas. */
   const mosaicos = {
     lista(){ const o = org.ler(); return Object.keys(o).filter(k => k.startsWith("m:") && o[k] && Array.isArray(o[k].refs))
-      .map(k => ({id: k.slice(2), nome: String(o[k].nome || "Mosaico"), refs: o[k].refs, f: o[k].f || null, fora: Array.isArray(o[k].fora) ? o[k].fora : []})); },
+      .map(k => ({id: k.slice(2), nome: String(o[k].nome || "Mosaico"), refs: o[k].refs, f: o[k].f || null, fora: Array.isArray(o[k].fora) ? o[k].fora : [], sim: o[k].sim || null})); },
     ler: id => mosaicos.lista().find(m => m.id === id) || null,
-    gravar(id, nome, refs, extra){ id ||= "mos-" + novoId(); org.mudar(o => o["m:" + id] = {nome, refs, ...(extra || {})}); return id; },   /* extra: f (filtro usado) e fora (questões tiradas à mão) */
+    gravar(id, nome, refs, extra){ id ||= "mos-" + novoId(); org.mudar(o => o["m:" + id] = {nome, refs, ...(extra || {})}); return id; },   /* extra: f (filtro usado), fora (questões tiradas à mão) e sim ({t: minutos, b: banca}, no Simulado) */
     apagar: id => org.mudar(o => { delete o["m:" + id]; delete o["o:" + id]; })
   };
 

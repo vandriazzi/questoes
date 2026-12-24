@@ -23,6 +23,24 @@
     try { await Promise.race([QI_NUVEM.sincronizar(virtual ? undefined : ["_org", id]), new Promise(ok => setTimeout(ok, 4000))]); } catch(e){}
   }
 
+  /* premium (2026-12-24): o motor pergunta aqui. Modo prova no grátis: cota de listas (premium.cota, em nuvem.js) */
+  const prem = window.QI_NUVEM && QI_NUVEM.premium;
+  if (prem && id === "_geral" && !prem.pode("geral")){ location.replace("./?premium=geral"); return; }
+  if (prem) window.QI_PREMIUM = {
+    tem(k){ return prem.pode(k) || (k === "prova" && !virtual && prem.cota(k, id).tem); },   /* já é da pessoa: liga sozinho, sem gastar uso */
+    pode(k){ return prem.pode(k) || (k === "prova" && !virtual && prem.cota(k, id).livre); },
+    usar(k){
+      if (k !== "prova" || virtual || this.tem(k)) return; prem.gastar(k, id);
+      const c = prem.cota(k, ""), d = document.createElement("div"); d.className = "toast"; d.textContent = c.restam ? T("Grátis: restam {n}", {n: c.restam}) : T("Próximo grátis em {n} dias", {n: c.dias});
+      document.body.appendChild(d); setTimeout(() => d.remove(), 2600);
+    },
+    abrir(k){
+      const n = k === "prova" ? prem.cota(k, id).dias : 0;
+      const d = caixa(T("Modo prova"), `<p style="margin:0 0 4px">${esc(T("Caderno da banca e tempo oficial"))}</p>${n ? `<p style="margin:6px 0 4px;color:var(--muted);font-size:14px">${esc(n === 1 ? T("Próximo grátis em 1 dia") : T("Próximo grátis em {n} dias", {n}))}</p>` : ""}<div class="erro-pe"><button class="btn" type="button" data-nao>${esc(T("Agora não"))}</button><button class="btn primary" type="button" data-sim>${esc(T("Ver Premium"))}</button></div>`);
+      d.querySelector("[data-sim]").onclick = () => { location.href = "./?premium=" + encodeURIComponent(k); }; d.showModal();
+    }
+  };
+
   let P = null, origem = null, proprias = new Set();   /* origem: questão da lista montada → [prova, questão]; proprias: listas que a pessoa mesma fez */
   try {
     const k = await QI.chaveValida();
@@ -37,7 +55,7 @@
       imp.forEach(e => proprias.add(e.id));
       const ids = new Set(imp.map(e => e.id)), lista = [...imp, ...pub.filter(e => !ids.has(e.id))];
       const nome = e => QI.org.nome(e.id, e.titulo);
-      let partes = [], titulo, disciplina, tipo;
+      let partes = [], titulo, disciplina, tipo, m;
       if (id === "_geral"){
         tipo = "geral"; titulo = T("Revisão geral"); disciplina = {nome: T("Revisão geral"), icone: "camadas", cor: "#14325c"};
         for (const g of QI.geral.questoes(lista)){
@@ -46,7 +64,6 @@
         }
         if (!partes.length) return falha(T("Nada para revisar"));
       } else {
-        let m;
         if (id === "_dia"){ m = lsJ("qi-site:dia"); if (!m || !Array.isArray(m.refs)) return falha(T("Nada para revisar hoje"));
           tipo = "dia"; titulo = T("Revisão do dia"); }
         else if (id === "_ass"){ m = lsJ("qi-site:assunto"); if (!m || !Array.isArray(m.refs)) return falha(T("Assunto não encontrado"));
@@ -68,7 +85,7 @@
         var desde = tipo === "dia" ? +m.desde || 0 : 0;
       }
       const v = QI.montarVirtual({id, titulo, disciplina, tipo, partes, desde});
-      P = v.prova; window.QI_ARMAZEM = v.armazem;
+      P = v.prova; if (id.startsWith("mos-") && m.sim && m.sim.t > 0){ P.simulado = true; P.tempo = m.sim.t; } window.QI_ARMAZEM = v.armazem;
       origem = {};
       for (const [q, [pid, qid]] of Object.entries(v.origem)){ const Po = partes.find(x => x.P.id === pid).P, q0 = Po.questoes.find(x => x.id === qid); origem[q] = {l: pid, q: qid, n: +q0.numero || 0, t: Po.titulo}; }
     }
@@ -171,6 +188,6 @@
     barra.prepend(b);
   }
   const s = document.createElement("script");
-  s.src = "motor.js?v=c1b1c9e591";
+  s.src = "motor.js?v=408c1c2a23";
   document.body.appendChild(s);
 })();

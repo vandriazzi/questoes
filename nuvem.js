@@ -427,16 +427,16 @@
   const LS_SELOS = "qi-sync:selos", SELO_VALE = 12 * 36e5, docSelos = () => fb.fs.doc(fb.D, "publico", "selos");
   const selosAqui = () => { const c = lerJ(LS_SELOS, null); return (c && c.d) || {}; };
   /* muda uma letra de uma pessoa; junto = o que grava no mesmo lote */
-  async function mudarSelo(uid, letra, sim, junto){
+  async function mudarSelo(uid, letra, sim, junto, g){
     const d = await fb.fs.getDoc(docSelos()); usar(1, 0);
-    const s = Object.assign({}, d.exists() ? d.data().s : {}), v = String(s[uid] || "").replace(letra, "") + (sim ? letra : "");
+    const s = Object.assign({}, d.exists() ? d.data().s : {}), v = String(s[uid] || "").replace(letra, "").replace(letra === "p" ? "g" : "", "") + (sim ? letra : "") + (g || "");
     if (v) s[uid] = [...v].sort().join(""); else delete s[uid];
     await emLote([...(junto || []), b => b.set(docSelos(), {em: Date.now(), s})]);
     gravarJ(LS_SELOS, {lida: Date.now(), d: s});
   }
   const selos = {
     /* "", "c", "p" ou "cp", do que está no aparelho */
-    de(uid){ const v = String((uid && selosAqui()[uid]) || ""); return uid && ADMINS.includes(uid) && !v.includes("c") ? "c" + v : v; },
+    de(uid){ const v = String((uid && selosAqui()[uid]) || ""); if (!uid) return ""; if (ADMINS.includes(uid)) return v.includes("c") ? v : "c" + v; return padraoP() && !/[pg]/.test(v) ? v + "p" : v; },
     /* true = mudou */
     async ler(){
       await carregar(); if (!fb || !usuario) return false;
@@ -444,7 +444,64 @@
       const d = await fb.fs.getDoc(docSelos()); usar(1, 0); const s = (d.exists() && d.data().s) || {};
       gravarJ(LS_SELOS, {lida: Date.now(), d: s}); return !igual(s, (c && c.d) || {});
     },
-    async premium(uid, sim){ await carregar(); if (!explorar.admin() || !uid) throw new Error("sem permissão"); await mudarSelo(uid, "p", sim); }
+  };
+  /* ---------- premium (2026-12-24) ----------
+     planos/{uid} = {p, x: {recurso: true | false}, em}: p abre todos os recursos; x muda um por um (vale mais que p). Só o administrador grava
+     (o pagamento, quando houver, grava por fora, no servidor). Sem documento = grátis. O administrador tem tudo; em "Ver como" ele vê o grátis.
+     A conta fica guardada no aparelho para valer sem internet. Os recursos rodam no aparelho: isto separa a experiência, não é cofre. */
+  const LS_PLANO = "qi-sync:plano", LS_PEDIDO = "qi-sync:pedido", LS_VER = "qi-site:verComo", RECURSOS = ["simulado", "prova", "desemp", "geral", "treinos", "mosaicos"];
+  const padraoP = () => window.DARCY_TESTE_PREMIUM === true;   /* sem documento: Premium no teste fechado, grátis depois */
+  const normPlano = d => { const x = {}, y = (d && d.x) || {}; for (const k of RECURSOS) if (typeof y[k] === "boolean") x[k] = y[k]; return {p: d ? !!d.p : padraoP(), x}; };
+  const planoC = () => { const c = lerJ(LS_PLANO, null); return c && (!usuario || c.uid === usuario.uid) ? c : null; };   /* sem usuario: o login ainda não carregou (ou sem internet) */
+  function guardarPlano(d){
+    const antes = planoC(), n = normPlano(d); gravarJ(LS_PLANO, {uid: usuario.uid, lida: Date.now(), d: n});
+    if (!antes || !igual(antes.d, n)) try { window.dispatchEvent(new Event("qi-plano")); } catch(_){}
+  }
+  const premium = {
+    RECURSOS,
+    pode(k){
+      if (!CFG) return true;
+      const c = planoC(), u = usuario ? usuario.uid : c && c.uid;
+      if (u && ADMINS.includes(u)) return getOrig.call(ls, LS_VER) !== "g";
+      const d = (c && c.d) || normPlano(null); return d.x && typeof d.x[k] === "boolean" ? d.x[k] : !!d.p;
+    },
+    tudo: () => RECURSOS.every(k => premium.pode(k)),
+    /* usos do grátis: 3 no começo; depois, 1 a cada tantos dias contados do último uso, sem acumular (decisão do Vítor, 2026-12-24).
+       qi:_degusta = {"prova~<lista>" | "mosaicos~<id>": hora}, sincroniza. Lista já aberta no modo prova continua aberta.
+       ja = quantos a pessoa já tem (mosaicos de antes do registro). {livre, tem, restam, dias: até o próximo} */
+    COTA: {prova: {n: 3, dias: 10}, mosaicos: {n: 3, dias: 5}},
+    cota(k, id, ja){
+      const C = premium.COTA[k], o = lerJ("qi:_degusta", {}) || {}, L = Object.keys(o).filter(x => x.startsWith(k + "~"));
+      if (id && (k + "~" + id) in o) return {livre: true, tem: true, restam: 0, dias: 0};
+      const n = Math.max(L.length, ja || 0); if (n < C.n) return {livre: true, tem: false, restam: C.n - n, dias: 0};
+      const f = Math.max(0, ...L.map(x => +o[x] || 0)) + C.dias * 864e5 - Date.now();
+      return {livre: f <= 0, tem: false, restam: f <= 0 ? 1 : 0, dias: Math.max(0, Math.ceil(f / 864e5))};
+    },
+    gastar(k, id){ if (premium.pode(k)) return; const o = lerJ("qi:_degusta", {}) || {}, c = k + "~" + id; if (!o[c]){ o[c] = Date.now(); ls.setItem("qi:_degusta", JSON.stringify(o)); } },
+    async ler(){
+      await carregar(); if (!fb || !usuario) return;
+      const c = planoC(); if (c && Date.now() - (c.lida || 0) < 12 * 36e5) return;
+      const s = await fb.fs.getDoc(fb.fs.doc(fb.D, "planos", usuario.uid)); usar(1, 0); guardarPlano(s.exists() ? s.data() : null);
+    },
+    /* administrador: ver e mudar o acesso de alguém; o selo amarelo anda junto com p, e o pedido da pessoa sai da fila */
+    async de(uid){ await carregar(); if (!explorar.admin()) throw new Error("sem permissão"); const s = await fb.fs.getDoc(fb.fs.doc(fb.D, "planos", uid)); usar(1, 0); return normPlano(s.exists() ? s.data() : null); },
+    async gravar(uid, d){
+      await carregar(); if (!explorar.admin() || !uid) throw new Error("sem permissão");
+      const n = normPlano(d), ref = fb.fs.doc(fb.D, "planos", uid), nada = n.p === padraoP() && !Object.keys(n.x).length, junto = [b => nada ? b.delete(ref) : b.set(ref, {p: n.p, x: n.x, em: Date.now()})];
+      if (n.p) junto.push(b => b.delete(fb.fs.doc(fb.D, "pedidos", uid)));
+      /* no teste, todos têm o selo amarelo, menos quem foi posto no grátis ("g") */
+      await mudarSelo(uid, "p", n.p && !padraoP(), junto, padraoP() && !n.p ? "g" : "");   /* relê os selos: a cópia do aparelho pode ser velha */
+    },
+    /* "Quero Premium": enquanto não há pagamento, avisa o administrador. Vale por 7 dias */
+    pedido: () => { const c = lerJ(LS_PEDIDO, null); return !!(c && usuario && c.uid === usuario.uid && Date.now() - c.em < 7 * 864e5); },
+    async pedir(de){
+      await comConta(); const u = await meuArroba(), em = Date.now();
+      await emLote([b => b.set(fb.fs.doc(fb.D, "pedidos", usuario.uid), {uid: usuario.uid, u, de: RECURSOS.includes(de) ? de : "", em})]);
+      gravarJ(LS_PEDIDO, {uid: usuario.uid, em});
+    },
+    async pedidos(){ await carregar(); if (!explorar.admin()) return []; const r = await fb.fs.getDocs(fb.fs.query(fb.fs.collection(fb.D, "pedidos"), fb.fs.limit(100))); usar(Math.max(1, r.size || 0), 0); return emLista(r, "uid"); },
+    async recusar(uid){ await carregar(); if (!explorar.admin()) return; await emLote([b => b.delete(fb.fs.doc(fb.D, "pedidos", uid))]); },
+    verComo(v){ if (v !== undefined){ if (v) setOrig.call(ls, LS_VER, v); else remOrig.call(ls, LS_VER); } return getOrig.call(ls, LS_VER) || ""; }
   };
   function metaExp(rec, autor, direto){
     const P = rec.prova || {}, qs = P.questoes || [], conta = {}, s = (x, m) => String(x || "").slice(0, m);
@@ -1062,6 +1119,7 @@
         if (!ids.length) return; await emLote(ids.map(x => b => b.delete(ref(x))), 20); if (ids.length < por) return; } };
       for (const col of ["contagens", "avisos", "denuncias"])
         await varrer(fs.query(fs.collection(D, col), fs.where("uid", "==", uid), fs.limit(100)), x => fs.doc(D, col, x), 100);
+      await emLote([b => b.delete(fs.doc(D, "planos", uid)), b => b.delete(fs.doc(D, "pedidos", uid))]);
       if ((await um(fs.doc(D, "confiaveis", uid))).exists()) await emLote([b => b.delete(fs.doc(D, "confiaveis", uid))]);
       { const se = await um(docSelos()); if (se.exists() && uid in (se.data().s || {})) await emLote([b => b.set(docSelos(), {s: {[uid]: fs.deleteField()}}, {merge: true})]); }
       /* perfil e @ */
@@ -1129,11 +1187,11 @@
   const doCache = (k, vale) => { const c = lerJ(k, null); return c && usuario && c.uid === usuario.uid && Date.now() - (c.lida || 0) < (vale || Infinity) ? c.d : null; };
   const noCache = (k, d, lida) => gravarJ(k, {uid: usuario.uid, lida: lida || Date.now(), d});
   const mudaCache = (k, f) => { const c = lerJ(k, null); if (c && usuario && c.uid === usuario.uid){ f(c.d); gravarJ(k, c); } };
-  function esquecerSocial(){ pararCaixa(); for (const k of [LS_SELOS, LS_REDE, LS_SOC, LS_CAIXA, LS_ENV, LS_RES, LS_SEGUE]) try { remOrig.call(ls, k); } catch(_){} }
+  function esquecerSocial(){ pararCaixa(); for (const k of [LS_SELOS, LS_PLANO, LS_PEDIDO, LS_VER, LS_REDE, LS_SOC, LS_CAIXA, LS_ENV, LS_RES, LS_SEGUE]) try { remOrig.call(ls, k); } catch(_){} }
   /* Recebidas ao vivo (2026-12-24, pedido do Vítor): o Firebase avisa quando a caixa muda, em vez de o app perguntar. 1 leitura ao abrir o app
      e 1 por lista que chega. O pacote completo do Firestore (o resto do app usa o "lite", que não ouve) só é baixado aqui. */
   let ouve = null;   /* {uid, vivo, parar} */
-  function pararCaixa(){ const o = ouve; ouve = null; if (o && o.parar) try { o.parar(); } catch(_){} }
+  function pararCaixa(){ const o = ouve; ouve = null; if (o) for (const f of [o.parar, o.parar2]) if (f) try { f(); } catch(_){} }
   function lerCaixa(s){
     const d = {};
     for (const [q, l] of Object.entries(mapa(s && s.l))) for (const [c, i] of Object.entries(mapa(l)))
@@ -1292,7 +1350,11 @@
           usar(1, 0); const antes = new Set(social.caixaGuardada().map(x => x.de + x.c + x.em)), jaVivo = o.vivo;
           noCache(LS_CAIXA, lerCaixa(s.exists() ? s.data() : null)); o.vivo = true;
           f(jaVivo ? social.caixaGuardada().filter(x => !antes.has(x.de + x.c + x.em)) : []);
-        }, () => { if (ouve === o) ouve = null; });
+        }, () => { if (ouve === o) pararCaixa(); });
+        /* o plano também chega na hora: dar ou tirar o premium vale com o app aberto (1 leitura ao abrir) */
+        o.parar2 = v.onSnapshot(v.doc(v.getFirestore(fb.app), "planos", eu), s => {
+          if (ouve !== o || !usuario || usuario.uid !== eu || (s.metadata && s.metadata.fromCache)) return; usar(1, 0); guardarPlano(s.exists() ? s.data() : null);
+        }, () => {});
       } catch(e){ if (ouve === o) ouve = null; throw e; }
     },
     pararCaixa, caixaViva: () => !!(ouve && ouve.vivo),
@@ -1327,7 +1389,7 @@
     configurada: !!CFG,
     carregar, entrar, sair, sincronizar, trocarChave, perfil, listaMudou, link, avisos, explorar, estat, social,
     usuario: () => usuario, apagarConta,
-    atividade, selos,
+    atividade, selos, premium,
     barrado: () => motivo,   /* "convidado", "apagada" ou null */
     chaveDaConta: () => getOrig.call(ls, LS_CHV) !== null,
     uso: () => { const u = lerJ(LS_USO, null); return u && u.d === new Date().toLocaleDateString("sv") ? u : {l: 0, g: 0}; },

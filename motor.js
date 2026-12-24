@@ -666,9 +666,11 @@
      inteira, quando a lista só tem parte: o tempo fica proporcional). A conta por baixo é sempre a do tempo decorrido (acum + ini), então trocar
      de contagem não muda nada no resultado. CR.a = avisos já dados (1 perto do fim, 2 esgotado). Ao zerar, segue contando com "+".
      O botão de relógio (olho) só mostra ou esconde o tempo na barra; a contagem não muda. */
+  /* recurso premium: true = pode; false = mostra o convite (só no site) */
+  const premOk = k => { const P = window.QI_PREMIUM; if (!P) return true; if (!P.pode(k)){ P.abrir(k); return false; } P.usar(k); return true; };
   const CR_KEY = KEY + ":crono";
   let CR = {acum:0, ini:null, q:{}};
-  try { const o = JSON.parse(localStorage.getItem(CR_KEY) || "null"); if (o && typeof o === "object") CR = Object.assign(CR, o); } catch(_){}
+  try { const o = JSON.parse(localStorage.getItem(CR_KEY) || "null"); if (o && typeof o === "object") CR = Object.assign(CR, o); else if (PROVA.simulado) CR.r = 1; } catch(_){}
   let crUlt = Date.now();
   if (CR.ini){
     const vivo = CR.vivo || CR.ini;
@@ -678,7 +680,7 @@
   let crSalvoEm = 0;
   const crTotal = () => CR.acum + (CR.ini ? Math.max(0, Date.now() - CR.ini)/1000 : 0);
   /* tempo da prova em segundos (0 = sem tempo oficial): inteiro ou proporcional às questões que estão na lista (de 5 em 5 min) */
-  const CR_PARTE = PROVA.tempoDe > PROVA.questoes.length, CR_LIM = !(PROVA.tempo > 0) || PROVA.virtual ? 0
+  const CR_PARTE = PROVA.tempoDe > PROVA.questoes.length, CR_LIM = !(PROVA.tempo > 0) || (PROVA.virtual && !PROVA.simulado) ? 0
     : 60 * (CR_PARTE ? Math.max(5, 5 * Math.round(PROVA.tempo * PROVA.questoes.length / PROVA.tempoDe / 5)) : PROVA.tempo);
   const CR_PERTO = Math.min(1800, CR_LIM / 4);   /* aviso: faltam 30 min (ou um quarto, na prova curta) */
   const crReg = () => !!(CR_LIM && CR.r), crFalta = () => CR_LIM - crTotal();
@@ -755,7 +757,7 @@
   crBtn.addEventListener("click", ()=>crAbre(crPop.hidden));
   crPop.addEventListener("click", e=>{
     const mo = e.target.closest("[data-crm]");
-    if (mo){ if (mo.dataset.crm === "r"){ CR.r = 1; CR.a = crNivel(); } else { delete CR.r; delete CR.a; } crSalva(); crPinta(); return; }
+    if (mo){ if (mo.dataset.crm === "r"){ if (!CR.r && !PROVA.simulado && !premOk("prova")) return; CR.r = 1; CR.a = crNivel(); } else { delete CR.r; delete CR.a; } crSalva(); crPinta(); return; }
     const b = e.target.closest("[data-cr]"); if (!b) return;
     if (b.dataset.cr === "play") crAlterna();
     else if (b.dataset.cr === "zera"){
@@ -2009,12 +2011,13 @@
   if (CADERNO){
     const PCE = ehCE(PROVA.questoes[0].itens[0]);
     const NUM = {"usp-sp": n => String(n).padStart(2, "0"), inep: n => "QUESTÃO " + n, iades: n => PCE ? n + "." : "Questão " + n, cebraspe: n => PCE ? n : "Questão " + n, ibest: n => "QUESTÃO " + n}[CADERNO] || (n => n);
-    let ligado = window.qiPrefLer("caderno") === "1", obs = null, pend = 0;
+    const PR = window.QI_PREMIUM, querCad = () => window.qiPrefLer("caderno") === "1" && (!PR || PR.tem("prova"));   /* ligar sozinho nunca gasta um uso grátis */
+    let ligado = querCad(), obs = null, pend = 0;
     const cdBtn = document.createElement("button");
     cdBtn.type = "button"; cdBtn.className = "tgl"; cdBtn.id = "cdBtn"; cdBtn.innerHTML = svg(IC.cdFolha);
     $("#prefs").insertBefore(cdBtn, navBtn);
     const secoes = () => [...mainEl.querySelectorAll("section.q")];
-    const pinta = () => { cdBtn.setAttribute("aria-pressed", String(ligado)); cdBtn.dataset.tip = ligado ? T("Caderno: ligado") : T("Caderno: desligado"); cdBtn.setAttribute("aria-label", cdBtn.dataset.tip); };
+    const pinta = () => { cdBtn.setAttribute("aria-pressed", String(ligado)); cdBtn.dataset.tip = ligado ? T("Caderno: ligado") : T("Caderno: desligado"); cdBtn.setAttribute("aria-label", cdBtn.dataset.tip); cdBtn.classList.toggle("prem", !!PR && !PR.pode("prova")); };
     /* figura no meio do enunciado, como no caderno: antes do último parágrafo quando o anterior termina em ":" */
     function figuras(dentro){
       for (const s of secoes()){
@@ -2105,6 +2108,7 @@
       desfazer(); figuras(false); caso(false); body.classList.remove("cd-folhas", "cd-estreito"); if (era) aplicaNav();
     }
     cdBtn.addEventListener("click", () => {
+      if (!ligado && !premOk("prova")) return;
       const q = UM && pg && pg !== "res" ? document.getElementById(pg) : secoes().find(s => s.offsetHeight && s.getBoundingClientRect().bottom > 160);
       ligado = !ligado; window.qiPrefGravar("caderno", ligado ? "1" : "0"); pintaPadrao();
       aplicaCaderno(); showTip(cdBtn, 1500);
@@ -2116,7 +2120,7 @@
     const olha = new MutationObserver(() => { const m = isMobile() + "" + body.classList.contains("v-cad") + UM; if (m !== marca){ marca = m; agenda(); } });
     olha.observe(document.documentElement, {attributes: true, attributeFilter: ["data-layout"]}); olha.observe(body, {attributes: true, attributeFilter: ["class"]});
     $("#cadHead").addEventListener("click", () => setTimeout(agenda, 60));
-    window.QI_CADERNO = {pref(){ const v = window.qiPrefLer("caderno") === "1"; if (v !== ligado){ ligado = v; aplicaCaderno(); } }};
+    window.QI_CADERNO = {pref(){ const v = querCad(); if (v !== ligado){ ligado = v; aplicaCaderno(); } }};
     marca = isMobile() + "" + body.classList.contains("v-cad") + UM;
     aplicaCaderno();
     /* imagens e fontes chegam depois e mudam a altura: repagina uma vez (as capas de vídeo ficam fora: só carregam ao aparecer) */
