@@ -174,6 +174,21 @@
     QI_NUVEM.estat.ler().then(d => { if (d && d !== dados){ dados = d; window.dispatchEvent(new Event("qi-estat")); } }).catch(() => {});
   }
 
+  /* parte à escolha (língua estrangeira…): sem escolha gravada, pergunta; aberta numa questão da outra opção, mostra a dela */
+  { const E = virtual ? null : QI.escolha.ops(P);
+    if (E){
+      const M = new Map(P.questoes.map(q => [q.id, q.itens.map(i => i.id)])), alvo = pars.get("q"), dele = alvo && E.ops.find(o => o[1].includes(alvo));
+      let op = dele ? dele[0] : QI.escolha.ler(id, E, q => M.get(q));
+      if (!op) op = await new Promise(ok => {
+        const d = caixa(T(E.nome || "Escolha"), `<div class="erro-tipos">${E.ops.map((o, i) => `<label><input type="radio" name="escOp" value="${i}"><span>${esc(T(o[0]))}</span></label>`).join("")}</div>
+          <div class="erro-pe"><button class="btn" type="button" data-nao>${esc(T("Voltar"))}</button></div>`);
+        let v = ""; d.addEventListener("change", ev => { v = E.ops[+ev.target.value][0]; QI.escolha.gravar(id, v); d.close(); });
+        d.addEventListener("close", () => ok(v)); d.showModal();
+      });
+      if (!op){ location.href = "./" + (sessionStorage.getItem("qi-site:onde") || ""); return; }
+      QI.escolha.aplicar(P, op);
+    } }
+
   window.PROVA = P;
   window.QI_IR = pars.get("q");
   document.title = P.titulo;

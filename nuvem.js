@@ -292,6 +292,7 @@
   /* ---------- perfil público (como no Instagram): perfis/{uid} = {usuario, nome, bio, foto, em};
      nomes/{usuario} = {uid} reserva o @ (único; as regras só deixam criar se estiver livre). O e-mail nunca vai para o perfil. */
   const USUARIO = /^[a-z0-9._]{3,30}$/, ZAP = /^https:\/\/wa\.me\/([1-9][0-9]{7,14}|message\/[A-Za-z0-9]{6,30})$/;
+  const fotosG = new Map();
   const perfil = {
     formato: u => USUARIO.test(u) && !/^[.]|[.]$|\.\./.test(u),
     async ler(uid){
@@ -311,6 +312,16 @@
       await carregar(); if (!fb || !usuario || !uid) return null;
       const d = await fb.fs.getDoc(fb.fs.doc(fb.D, "perfis", uid)); usar(1, 0);
       return d.exists() ? Object.assign(d.data(), {uid}) : null;
+    },
+    /* foto grande (2026-12-25): 1 leitura, só quando alguém abre a foto; guardada enquanto a página está aberta. "" = só tem a pequena */
+    async fotoGrande(uid){
+      await carregar(); if (!fb || !usuario || !uid) return ""; if (fotosG.has(uid)) return fotosG.get(uid);
+      const d = await fb.fs.getDoc(fb.fs.doc(fb.D, "fotos", uid)); usar(1, 0);
+      const f = d.exists() ? String(d.data().f || "") : "", ok = /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(f) ? f : ""; fotosG.set(uid, ok); return ok;
+    },
+    async gravarFoto(f){
+      await carregar(); if (!fb || !usuario) throw new Error("sem conta");
+      await emLote([b => b.set(fb.fs.doc(fb.D, "fotos", usuario.uid), {f, em: Date.now()})]); fotosG.set(usuario.uid, f);
     },
     /* livre: true, "meu" (já é seu) ou false */
     async livre(u){
@@ -402,7 +413,7 @@
     const autor = await autorAtual();
     /* publicada no Explorar: volta para a fila ANTES do conteúdo novo (as regras negam mudar o conteúdo de uma lista aprovada,
        a não ser de autor de confiança); merge mantém estrelas e adições */
-    if (ant.pub){ const direto = await souConfiavel(); await emLote([l => l.set(docE(c), metaExp(rec, autor, direto), {merge: true})]); }
+    if (ant.pub){ const direto = await souConfiavel(), capa = await miniCapa(rec.prova && rec.prova.capa); await emLote([l => l.set(docE(c), metaExp(rec, autor, direto, capa), {merge: true})]); }
     /* o documento principal vai por último, sozinho: quem abrir no meio do envio ainda vê a versão velha inteira */
     await emLote(ops, 3);   /* 3 por vez: as regras consultam outros documentos, e um lote pode consultar no máximo 20 */
     await emLote([l => l.set(docC(c), {dono: uid, titulo: String((rec.prova && rec.prova.titulo) || "").slice(0, 120), n, v, em: Date.now(), autor})]);
@@ -536,7 +547,7 @@
     async recusar(uid){ await carregar(); if (!explorar.admin()) return; await emLote([b => b.delete(fb.fs.doc(fb.D, "pedidos", uid))]); },
     verComo(v){ if (v !== undefined){ if (v) setOrig.call(ls, LS_VER, v); else remOrig.call(ls, LS_VER); } return getOrig.call(ls, LS_VER) || ""; }
   };
-  function metaExp(rec, autor, direto){
+  function metaExp(rec, autor, direto, capa){
     const P = rec.prova || {}, qs = P.questoes || [], conta = {}, s = (x, m) => String(x || "").slice(0, m);
     for (const q of qs){ const a = q && (q.area || q.bloco); if (a) conta[a] = (conta[a] || 0) + 1; }
     const maisVistos = c => Object.entries(c).sort((a, b) => b[1] - a[1]).map(x => x[0]), area = maisVistos(conta);
@@ -551,7 +562,7 @@
     }
     const assuntos = []; let letras = 0;
     for (const k of maisVistos(cA)){ if (assuntos.length >= 20 || letras + k.length > 1200) break; assuntos.push(k); letras += k.length; }
-    return {dono: usuario.uid, titulo: s(P.titulo, 120), autor: s(autor, 30), n: qs.length, area: s(area[0], 40),
+    return {capa: capa || "", dono: usuario.uid, titulo: s(P.titulo, 120), autor: s(autor, 30), n: qs.length, area: s(area[0], 40),
       disciplina: s((P.disciplina || {}).nome, 40), banca: s(P.banca, 40), idioma: ["pt", "en", "es"].includes(P.idioma) ? P.idioma : "pt",
       fin: P.finalidade === "Enem" ? "Outra" : (QI.FINALIDADES || []).includes(P.finalidade) ? P.finalidade : "",   /* "Enem" ainda não está nas regras: a categoria (cats) diz que é Enem */
       assuntos, bancas: maisVistos(cB).slice(0, 8), anos: maisVistos(cAno).slice(0, 10),
@@ -563,7 +574,7 @@
      Montada só pelo administrador (ao aprovar, recusar ou confiar, e ao abrir o Explorar com ela velha); os outros leem 1 documento,
      guardado no aparelho por 1 h (qi-sync:vitrine). Sem vitrine (ainda não montada ou sem permissão), cai na consulta antiga. */
   const LS_VIT = "qi-sync:vitrine", LS_VITSUJA = "qi-sync:vitSuja", VIT_VALE = 36e5, VIT_VELHA = 6 * 36e5;
-  const CAMPOS_VIT = ["c", "dono", "titulo", "autor", "n", "area", "disciplina", "banca", "idioma", "em", "estrelas", "adicoes", "fin", "assuntos", "bancas", "anos", "cats"];
+  const CAMPOS_VIT = ["c", "dono", "titulo", "autor", "n", "area", "disciplina", "banca", "idioma", "em", "estrelas", "adicoes", "fin", "assuntos", "bancas", "anos", "cats", "capa"];
   function vitrineGuardada(){ const c = lerJ(LS_VIT, null); return c && c.d && Date.now() - (c.lida || 0) < VIT_VALE ? c.d : null; }
   async function lerVitrine(){
     const c = vitrineGuardada(); if (c) return c;
@@ -583,10 +594,25 @@
       im.src = src;
     });
   }
+  /* capa da lista reduzida para o cartão do Explorar (2026-12-25): 210 x 280, até 16 mil letras. Sem tela (testes), sem capa */
+  const CAPA_OK = /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+\/=]+$/, CAPA_MAX = 16000, CAPAS_VIT = 500000;
+  function miniCapa(src){
+    return new Promise(ok => {
+      if (!/^data:image\//.test(src || "") || typeof document === "undefined" || !document.createElement || typeof Image === "undefined") return ok("");
+      const im = new Image(); im.onerror = () => ok("");
+      im.onload = () => { try { const cv = document.createElement("canvas"), L = 210, A = 280, r = Math.max(L / im.width, A / im.height), g = cv.getContext("2d");
+        cv.width = L; cv.height = A; g.fillStyle = "#fff"; g.fillRect(0, 0, L, A); g.imageSmoothingQuality = "high"; g.drawImage(im, (L - im.width * r) / 2, 0, im.width * r, im.height * r);
+        for (let q = .75; q > .15; q -= .1){ let d = cv.toDataURL("image/webp", q); if (!d.startsWith("data:image/webp")) d = cv.toDataURL("image/jpeg", q); if (d.length <= CAPA_MAX && CAPA_OK.test(d)) return ok(d); }
+        ok(""); } catch(_){ ok(""); } };
+      im.src = src;
+    });
+  }
   async function montarVitrine(){
     const q = fb.fs.query(fb.fs.collection(fb.D, "explorar"), fb.fs.where("status", "==", "ok"), fb.fs.limit(300));
     const r = await fb.fs.getDocs(q); usar(Math.max(1, r.size || 0), 0);
     const itens = emLista(r, "c").map(x => CAMPOS_VIT.reduce((o, k) => (x[k] !== undefined && (o[k] = x[k]), o), {}));
+    /* capas: as mais novas primeiro, até o limite (a vitrine é 1 documento de até 1 MB); as outras ficam com a capa desenhada */
+    let cb = CAPAS_VIT; for (const x of itens.slice().sort((a, b) => (b.em || 0) - (a.em || 0))) if (x.capa){ if (CAPA_OK.test(x.capa) && x.capa.length <= Math.min(cb, CAPA_MAX)) cb -= x.capa.length; else delete x.capa; } else delete x.capa;
     const antes = (lerJ(LS_VIT, null) || {}).d || {}, autores = {};
     for (const uid of [...new Set([...ADMINS, ...itens.map(x => x.dono)])].slice(0, 60)){   /* o administrador é o autor das listas do Darcy */
       let p = null; try { p = await perfil.deUid(uid); } catch(_){}
@@ -639,8 +665,8 @@
       if (rec.origemLink) throw new Error("lista de outra pessoa");
       if (Array.isArray(cats)) rec.cats = cats;
       const l = await enviarLink(rec), autor = await autorAtual();
-      const direto = await souConfiavel();
-      await emLote([b => b.set(docE(l.c), metaExp(rec, autor, direto), {merge: true})]);
+      const direto = await souConfiavel(), capa = await miniCapa(rec.prova && rec.prova.capa);
+      await emLote([b => b.set(docE(l.c), metaExp(rec, autor, direto, capa), {merge: true})]);
       rec.link = Object.assign({}, l, {pub: true}); await gravarRec(rec);
       return l.c;
     },
@@ -1176,7 +1202,7 @@
         if (!ids.length) return; await emLote(ids.map(x => b => b.delete(ref(x))), 20); if (ids.length < por) return; } };
       for (const col of ["contagens", "avisos", "denuncias", "anotacoes"])
         await varrer(fs.query(fs.collection(D, col), fs.where("uid", "==", uid), fs.limit(100)), x => fs.doc(D, col, x), 100);
-      await emLote([b => b.delete(fs.doc(D, "planos", uid)), b => b.delete(fs.doc(D, "pedidos", uid))]);
+      await emLote([b => b.delete(fs.doc(D, "planos", uid)), b => b.delete(fs.doc(D, "pedidos", uid)), b => b.delete(fs.doc(D, "fotos", uid))]);
       if ((await um(fs.doc(D, "confiaveis", uid))).exists()) await emLote([b => b.delete(fs.doc(D, "confiaveis", uid))]);
       { const se = await um(docSelos()); if (se.exists() && uid in (se.data().s || {})) await emLote([b => b.set(docSelos(), {s: {[uid]: fs.deleteField()}}, {merge: true})]); }
       /* perfil e @ */
