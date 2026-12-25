@@ -206,6 +206,20 @@
     const c = E.de(q.id, i.id), n = c ? c.reduce((a, x) => a + (x || 0), 0) : 0; return n ? {n, c, darcy: true} : null; };
   const numEst = q => estatDe(q) || darcyDe(q);
   const acertoEst = (q, e) => 100 * (e.c[ESTL.indexOf(q.itens[0].correta)] || 0) / e.n;
+  /* notinha do rodapé: de onde vêm a dificuldade e as porcentagens desta lista */
+  function notaDif(){
+    const com = PROVA.questoes.filter(q => !q.anulada && q.itens.some(i => i.dificuldade)), of = com.filter(q => q.estat && q.estat.d !== undefined), v = !!PROVA.virtual;
+    const faixas = new Set(of.map(q => (q.estat.fx || [50, 75]).join())), fontes = new Set(of.map(q => q.estat.f)), t = [];
+    if (of.length && of.length === com.length && faixas.size === 1){ const [d, f] = [...faixas][0].split(",");
+      t.push(T("Dificuldade: acerto na prova oficial (fácil, {f}% ou mais; difícil, menos de {d}%).", {f, d})); }
+    else if (of.length) t.push(of.length === com.length ? T("Dificuldade: acerto na prova oficial.") : T("Dificuldade: acerto na prova oficial, quando há; nas outras, estimativa."));
+    else if (com.length) t.push(v ? T("Dificuldade: estimativa.") : /^aut-/.test(PROVA.id) ? T("Dificuldade: estimativa do autor.") : T("Dificuldade: estimativa do Darcy."));
+    const app = PROVA.questoes.some(q => !estatDe(q) && darcyDe(q));
+    if (of.length) t.push(app ? T("Porcentagens: prova oficial, quando há; nas outras, quem usa o Darcy.")
+      : T("Porcentagens: {x}.", {x: fontes.size === 1 ? [...fontes][0] + (v ? "" : ", " + T("{n} pessoas", {n: Math.max(...of.map(q => q.estat.n)).toLocaleString(T.locale ? T.locale() : "pt-BR")})) : T("prova oficial")}));
+    else if (app) t.push(T("Porcentagens: quem usa o Darcy."));
+    const el = $("#notaDif"); el.textContent = t.join(" "); el.hidden = !t.length;
+  }
   const IC_EST = '<path d="M4 20h16"/><path d="M7 16v-5M12 16V5M17 16V9"/>';
   function abrirEstat(id){
     const q = qById.get(id); if (!q || !numEst(q)) return;
@@ -248,7 +262,7 @@
         </div>`;
     }
     return `<article class="item" id="${it.id}" data-id="${it.id}">
-      <div class="item-h"><span class="lbl">${label}</span><span class="pts">${num(it.pontos,1)} pt</span>${it.dificuldade?`<span class="dif ${it.dificuldade}"${it._q.estat && it._q.estat.d !== undefined ? ` title="${T("Pelo acerto na prova oficial")}"` : ""}>${DIF[it.dificuldade]}</span>`:""}<span class="sp"></span><span class="pill" data-pill>${T("Pendente")}</span></div>
+      <div class="item-h"><span class="lbl">${label}</span><span class="pts">${num(it.pontos,1)} pt</span>${it.dificuldade?`<span class="dif ${it.dificuldade}"${it._q.estat && it._q.estat.d !== undefined ? ` title="${T("Pelo acerto na prova oficial")}"` : ` title="${T("Estimativa")}"`}>${DIF[it.dificuldade]}</span>`:""}<span class="sp"></span><span class="pill" data-pill>${T("Pendente")}</span></div>
       <div class="item-b">${b}</div></article>`;
   }
   /* recolhível do fim da questão: assunto (área › etiquetas), siglas (em ordem alfabética) e fontes */
@@ -2134,6 +2148,6 @@
     /* imagens e fontes chegam depois e mudam a altura: repagina uma vez (as capas de vídeo ficam fora: só carregam ao aparecer) */
     if (document.fonts) Promise.all([document.fonts.ready, ...[...mainEl.querySelectorAll("figure img, .alt img, .stem img")].filter(i => i.loading !== "lazy").map(i => i.complete || new Promise(ok => i.onload = i.onerror = ok))]).then(() => setTimeout(agenda, 0));
   }
-  window.addEventListener("qi-estat", () => refresh());
+  notaDif(); window.addEventListener("qi-estat", () => { refresh(); notaDif(); });
   if (window.QI_IR && qById.has(window.QI_IR)){ const alvo = window.QI_IR; if (view === "cad") setView("q", {restore:false}); setTimeout(()=>go(alvo), 0); }
 })();

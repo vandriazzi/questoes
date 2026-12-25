@@ -194,7 +194,9 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    window.QI_PREMIUM = {tem(recurso), pode(recurso), usar(recurso), abrir(recurso)}; na página avulsa não existe e nada fica travado.
    v5.33: PROVA.modelo (lista importada com o prompt da prova completa) escolhe o caderno no lugar da banca.
    v5.34: PROVA.anexo = {titulo, html}: folha de consulta do caderno (valores de referência, fórmulas, tabela periódica). Última folha no modo
-   caderno; nos outros, no fim da lista (#anexo; em "uma por vez", recolhida embaixo da questão). */
+   caderno; nos outros, no fim da lista (#anexo; em "uma por vez", recolhida embaixo da questão).
+   v5.35: notinha no rodapé (#notaDif): de onde vêm a dificuldade e as porcentagens (prova oficial, com as faixas usadas, ou estimativa).
+   q.estat.fx = [difícil abaixo de, fácil a partir de] quando a prova tem faixa própria (Enem: 30 e 50); sem ele, 50 e 75. */
 /* Paleta: --hue = destaque no tema claro, --hue-d = no escuro. Fundos e linhas recebem um toque da cor. */
 /* Paletas: 4 cores cada (uma linha de cartela). --hue = cor principal (botões, destaques) no claro;
    --hue-d = a principal no escuro; --t2..--t4 = cores de apoio: alternam nos ícones dos temas e tingem os painéis.
@@ -837,6 +839,7 @@ body.cd-estreito .cd-capa{margin:-14px -18px 18px;border-bottom:1px solid #d5d5d
 body.um main > .cd-capa:not(:has(+ section.q.pg)){display:none}   /* uma por vez: só com a 1ª questão */
 
 .stem img{max-width:100%;max-height:78vh;height:auto;border-radius:6px}   /* imagem no meio do texto-base (v5.34) */
+.nota-dif{margin:22px 0 0;font-size:12px;line-height:1.5;color:var(--muted);text-align:center} body.pg-res .nota-dif{display:none}
 /* anexo: folha de consulta do caderno (PROVA.anexo), no fim da prova */
 .anexo{margin-top:28px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg)}
 .anexo summary{cursor:pointer;padding:13px 16px;font-weight:650}
@@ -1265,6 +1268,7 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
       </section>
       <main id="prova"></main>
       <details class="anexo" id="anexo" hidden><summary></summary><div class="ax-c"></div></details>
+      <p class="nota-dif" id="notaDif" hidden></p>
 
       <section id="resultado" class="q-only" aria-labelledby="resH">
         <h2 id="resH" data-t>Resultado</h2>
@@ -1319,11 +1323,11 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
 <div class="scrim" id="scrim" hidden></div>
 <div id="tut" hidden><div id="tut-spot" hidden></div><div id="tut-bal" role="dialog" aria-modal="true" aria-label="Tutorial"></div></div>
 
-<script src="idioma.js?v=ac609d215f"></script>
+<script src="idioma.js?v=dd1015f305"></script>
 <script src="site.js?v=9cf45303e5"></script>
 <script src="nuvem-config.js?v=bb7a2fd694"></script>
 <script src="nuvem.js?v=c5d2c97bf1"></script>
-<script src="carregar.js?v=90e291c0d6"></script>
+<script src="carregar.js?v=f640235c02"></script>
 <script src="anotar.js?v=dbb9f6ad8d"></script>
 </body>
 </html>
