@@ -2043,7 +2043,8 @@
       if (F.enf){ const y = F.enf.y, h = Math.max(F.enf.h, y + F.enf.lh); Object.assign(v, {enf: `url(${F.enf.i})`, "enf-h": F.enf.h + "px", "enf-x": F.enf.fixo + "px", "enf-s": Math.round(F.enf.fixo * F.enf.e), "num-x": F.enf.x + "px", "num-y": y + "px", "num-dep": Math.max(2, F.num.dep - Math.max(0, F.enf.h - y - F.enf.lh) + Math.max(0, y + F.enf.lh - F.enf.h)) + "px", fe: F.enf.fora[0] + "px", fd: F.enf.fora[1] + "px"}); }
       if (!F.enf && F.num.x) v["num-x"] = F.num.x + "px";
       if (F.num.ff){ const st = document.createElement("style"); st.textContent = `@font-face{font-family:CdNum;src:url(data:font/ttf;base64,${F.num.ff})}`; document.head.appendChild(st); v["num-fonte"] = "CdNum," + F.num.f; v["num-peso"] = 400; }
-      if (F.aind) v.aind = F.aind + "px";
+      if (F.aind) v.aind = F.aind + "px"; if (/^"Calibri Light"/.test(F.fonte)) v["b-fonte"] = 'Calibri,Carlito,"Segoe UI",sans-serif'; body.classList.toggle("cd-som", !!F.num.som);
+      for (const p of document.querySelectorAll(".stem p, .ask p")) if (p.querySelectorAll("br").length > 2 && !p.querySelector("img,table") && !/center|right/.test(p.getAttribute("style") || "") && !p.classList.contains("muted")) p.classList.add("cd-verso");
       if (F.num.sc) v["num-var"] = "small-caps";
       if (F.num.corre || F.num.lado){ v["num-w"] = (F.num.corre || F.num.lado) + "px"; body.classList.add(F.num.corre ? "cd-corre" : "cd-lado"); }
       if (F.ce){ const e = F.ce, f = e.fio || [0, 0, 0]; Object.assign(v, {"ce-n": e.n + "px", "ce-gap": (e.gap || 0) + "px", "ce-fio": f[0] + "px solid " + (f[3] || "#000"), "ce-antes": f[1] + "px", "ce-depois": f[2] + "px", "ce-rec": (e.rec || 0) + "px"}); body.classList.toggle("cd-cima", !!e.cima); body.classList.toggle("cd-neg", !!e.neg); }
@@ -2109,7 +2110,7 @@
         ant = T_; }
     }
     function paginaFicha(qs){
-      qs.forEach(q => q.style.removeProperty("--cd-fig")); textoComum(qs); if (FICHA.num.corre) qs.forEach(q => { const p = q.querySelector(".stem > p:last-of-type"); if (p && /[A-ZÀ-Ú]{3}/.test(p.textContent) && !/[a-zà-ú]{3}/.test(p.textContent.replace(/\(.*?\)/g, ""))) p.classList.add("cd-cmd"); });
+      qs.forEach(q => { q.style.removeProperty("--cd-fig"); q.classList.remove("cd-aperta"); }); textoComum(qs); if (FICHA.num.corre) qs.forEach(q => { const p = q.querySelector(".stem > p:last-of-type"); if (p && /[A-ZÀ-Ú]{3}/.test(p.textContent) && !/[a-zà-ú]{3}/.test(p.textContent.replace(/\(.*?\)/g, ""))) p.classList.add("cd-cmd"); });
       qs.forEach(q => q.querySelectorAll(".stem img, figure img, .alt img").forEach(i => { if (i.loading === "lazy" && !i.closest(".yt")) i.loading = "eager"; if (i.naturalHeight && i.naturalHeight < 90 && i.parentNode.tagName === "P" && i.parentNode.textContent.trim().length > 8) i.classList.add("cd-inl"); }));   /* a altura da figura decide a página */
       const F = FICHA, C = F.col, lar = new Set(F.larga || []), uma = C.length < 2, ALT = F.alt - F.marg[0] - F.marg[2] - 2; let pg = F.pg0 || 0, corpo, usado, fx = null;
       const nova = () => { const f = document.createElement("div"); f.className = "folha"; f.innerHTML = '<div class="folha-cab"></div><div class="folha-corpo"></div><div class="folha-rod"></div>'; mainEl.appendChild(f); moldura(f, ++pg); corpo = f.children[1]; usado = 0; fx = null; };
@@ -2133,6 +2134,7 @@
         if (cabe()) continue;
         if (!fx.l && fx.c === 0 && !so()){ fx.c = 1; fx.cs[1].appendChild(s); if (cabe()) continue; }
         if (!so() || usado || (fx.c === 1 && !fx.l)){ const v = fx.el; nova(); faixa(l); fx.cs[0].appendChild(s); if (!v.querySelector("section.q")){ const h = v.previousElementSibling; if (h && h.className.startsWith("cd-faixa-fio")) h.remove(); v.remove(); } }
+        if (!cabe() && so()) s.classList.add("cd-aperta");   /* sozinha na folha e ainda maior: primeiro os espaços diminuem */
         if (!cabe() && so() && s.querySelector("img")) for (const h of [340, 270, 210, 160]){ s.style.setProperty("--cd-fig", h + "px"); if (cabe()) break; }   /* sozinha na folha e ainda maior: a figura encolhe */
         if (!fx.l && !cabe() && so()){ fx.el.className = "folha-cols ult uma flui"; fx.el.style.gridTemplateColumns = "minmax(0,1fr)"; fx.el.style.setProperty("--cd-vao", C[1] + "px"); fx.cs[1].remove(); fx.cs = [fx.cs[0]]; usado += fx.cs[0].offsetHeight + 14; fx.el.style.marginBottom = "14px"; fx = null; if (ALT - usado < 170) usado = ALT; }
       }

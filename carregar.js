@@ -203,6 +203,6 @@
     barra.prepend(b);
   }
   const s = document.createElement("script");
-  s.src = "motor.js?v=4c7d04b5bf";
+  s.src = "motor.js?v=da606ef750";
   document.body.appendChild(s);
 })();

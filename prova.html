@@ -193,6 +193,7 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    v5.32: Simulado (lista montada com PROVA.simulado e PROVA.tempo: cronômetro regressivo já escolhido) e recurso premium do site:
    window.QI_PREMIUM = {tem(recurso), pode(recurso), usar(recurso), abrir(recurso)}; na página avulsa não existe e nada fica travado.
    v5.33: PROVA.modelo (lista importada com o prompt da prova completa) escolhe o caderno no lugar da banca.
+   v5.37: pente fino do caderno: letra no círculo do tamanho do papel, (A) sempre alinhado, versos em bloco, negrito na letra certa, sombra do número (num.som), espaços menores só na folha que não cabe.
    v5.36: PROVA.ficha (posta na montagem, de ferramentas/cadernos/<id>.json): o caderno é o da própria prova, medido do PDF, no lugar do modelo da banca.
    v5.34: PROVA.anexo = {titulo, html}: folha de consulta do caderno (valores de referência, fórmulas, tabela periódica). Última folha no modo
    caderno; nos outros, no fim da lista (#anexo; em "uma por vez", recolhida embaixo da questão).
@@ -1026,8 +1027,8 @@ body.caderno.cd-ficha .alts{margin-top:var(--cd-apre,.35em)}
 body.caderno.cd-ficha .alts li + li{margin-top:var(--cd-alt-gap,0px)}
 body.caderno.cd-ficha .alt{text-align:var(--cd-justif)}
 body.caderno.cd-ficha .risca{position:absolute;right:-17px;top:0}
-body.caderno.cd-ficha.cd-circ .alt .L{width:1.02em;height:1.02em;min-width:0;padding:0;margin:0 calc(var(--cd-recuo) - 1.02em) 0 calc(-1 * var(--cd-recuo));border-radius:50%;background:#231f20;color:#fff;font:700 .74em/1.38 Arial,"Liberation Sans",sans-serif;width:1.38em;height:1.38em;margin-right:calc(var(--cd-recuo) - 1.38em);text-align:center;vertical-align:.12em}
-body.caderno.cd-ficha.cd-circ .alt.sel .L, body.caderno.cd-ficha.cd-circ .alt.right.sel .L, body.caderno.cd-ficha.cd-circ .alt.wrong .L{background:var(--cd-tinta);padding:0;margin:0 calc(var(--cd-recuo) - 1.38em) 0 calc(-1 * var(--cd-recuo));box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--cd-tinta)}
+body.caderno.cd-ficha.cd-circ .alt .L{width:1.02em;height:1.02em;min-width:0;padding:0;margin:0 calc(var(--cd-recuo) - 1.02em) 0 calc(-1 * var(--cd-recuo));border-radius:50%;background:#231f20;color:#fff;font:700 .69em/1.2 Arial,"Liberation Sans",sans-serif;width:1.2em;height:1.2em;margin-right:calc(var(--cd-recuo) - 1.2em);text-align:center;vertical-align:.13em}
+body.caderno.cd-ficha.cd-circ .alt.sel .L, body.caderno.cd-ficha.cd-circ .alt.right.sel .L, body.caderno.cd-ficha.cd-circ .alt.wrong .L{background:var(--cd-tinta);padding:0;margin:0 calc(var(--cd-recuo) - 1.2em) 0 calc(-1 * var(--cd-recuo));box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--cd-tinta)}
 body.caderno.cd-ficha.cd-estreito{--cd-recuo:26px;--cd-rec:1.4em;--cd-ref-tam:11.5px}
 /* número na linha do texto: "corre" = o texto volta à margem (Unicamp); "lado" = o texto fica recuado (FCC) */
 body.cd-ficha:is(.cd-corre,.cd-lado) .q{position:relative}
@@ -1043,12 +1044,18 @@ body.caderno.cd-ficha.cd-lado .q:not(:last-child)::after{margin-left:calc(-1 * v
 body.caderno.cd-ficha .q-head::before, body.caderno.cd-ficha .q:not(:last-child)::after, .cd-faixa-fio{mix-blend-mode:multiply}   /* o branco do recorte não cobre a moldura */
 body.caderno.cd-ficha .stem img.cd-inl{display:inline!important;margin:0 2px!important;max-height:2em!important;vertical-align:middle}
 body.caderno.cd-ficha.cd-estreito:is(.cd-corre,.cd-lado) .q{padding-top:28px} body.caderno.cd-ficha.cd-estreito:is(.cd-corre,.cd-lado) .q-head{top:28px} body.caderno.cd-ficha.cd-estreito:is(.cd-corre,.cd-lado) .q-head .qbts{top:-28px;transform:none}   /* celular: botões acima da 1ª linha */
+/* negrito do caderno (Calibri Light → Calibri), sem engrossar duas vezes; versos em bloco, sem recuo na 1ª linha */
+body.caderno.cd-ficha :is(.stem,.ask,.alt) :is(b,strong){font-weight:700;font-family:var(--cd-b-fonte,inherit)} body.caderno.cd-ficha:not(.cd-circ) .alt .L{font-family:var(--cd-b-fonte,inherit)}
+body.caderno.cd-ficha .stem p.cd-verso, body.caderno.cd-ficha .ask p.cd-verso{width:fit-content;margin-left:auto;margin-right:auto;text-align:left;text-indent:0}
+body.caderno.cd-ficha .q.cd-aperta{--cd-entre-p:2.5px;--cd-apre:3px;--cd-alt-gap:0px;--cd-num-dep:4px}
+body.caderno.cd-ficha.cd-som .q-head h3::before{text-shadow:1.3px 1.3px 1.2px #8a8a8a}
 /* letra com recuo (texto da alternativa alinhado) */
 body.caderno:not(.est-usp-sp) .alt{padding-left:var(--cd-recuo)}
 body.caderno:not(.est-usp-sp) .alt .L{margin-left:calc(-1 * var(--cd-recuo));min-width:calc(var(--cd-recuo) - .28em);font-weight:var(--cd-l-peso,inherit)}
 body.caderno:not(.est-usp-sp) .alt.sel .L, body.caderno:not(.est-usp-sp) .alt.right.sel .L, body.caderno:not(.est-usp-sp) .alt.wrong .L{
   padding:3px 4px;margin:-3px calc(.28em - 3px) -3px calc(-1 * var(--cd-recuo) - 3px);background-size:1.9em 100%;background-position:left center}
 body.caderno:not(.est-usp-sp) .alt .cm{margin-left:0}
+body.caderno.cd-ficha:not(.cd-circ) .alt:not(.sel):not(.wrong) .L{width:var(--cd-recuo);min-width:0;margin-right:0;padding:0;white-space:nowrap}
 /* alternativa em imagem: no tamanho do caderno */
 body.caderno .alt img{max-height:150px;width:auto;border-radius:0}
 /* estatística da prova oficial */
@@ -1396,11 +1403,11 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
 <div class="scrim" id="scrim" hidden></div>
 <div id="tut" hidden><div id="tut-spot" hidden></div><div id="tut-bal" role="dialog" aria-modal="true" aria-label="Tutorial"></div></div>
 
-<script src="idioma.js?v=92ccd33304"></script>
-<script src="site.js?v=9f26d841f7"></script>
+<script src="idioma.js?v=f7d9d8a543"></script>
+<script src="site.js?v=d1c8da3454"></script>
 <script src="nuvem-config.js?v=bb7a2fd694"></script>
 <script src="nuvem.js?v=eb3a2d221c"></script>
-<script src="carregar.js?v=107629a0ef"></script>
+<script src="carregar.js?v=f39661774e"></script>
 <script src="anotar.js?v=dbb9f6ad8d"></script>
 </body>
 </html>

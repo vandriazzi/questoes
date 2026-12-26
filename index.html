@@ -1233,8 +1233,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=92ccd33304"></script>
-<script src="site.js?v=9f26d841f7"></script>
+<script src="idioma.js?v=f7d9d8a543"></script>
+<script src="site.js?v=d1c8da3454"></script>
 <script src="nuvem-config.js?v=bb7a2fd694"></script>
 <script src="nuvem.js?v=eb3a2d221c"></script>
 <script src="copia.js?v=ce42752782"></script>
@@ -4221,7 +4221,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     return M.size ? txt.replace(/data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=]{60000,}/g, s => M.get(s) || s) : txt;
   }
   $("#arq").addEventListener("change", async ev => {
-    const nomes = [], erros = [], aqui = aba() === "inicio" ? atual() : null;
+    const nomes = [], erros = [], aqui = aba() === "inicio" ? atual() : null; let ja = 0;
     for (const f of ev.target.files){
       try {
         let P = JSON.parse((await enxugar(await f.text())).replace(/^﻿/, "").replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "")), fonte = null;
@@ -4231,6 +4231,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
         const prob = QI.validar(P);
         if (prob){ erros.push(`${f.name}: ${prob}`); continue; }
         delete P.saida;
+        /* questões iguais às que já existem (Vítor, 2026-12-26): comparadas no aparelho; quase tudo igual (80%) pergunta antes, o resto só avisa */
+        let nova = true;   /* importar de novo a mesma lista só atualiza: não pergunta */
+        const c = await QI.importadas.listar().then(L => { nova = !L.some(r => r.id === P.id); return QI.gemeas.existem(P, L.map(r => r.prova)); }).catch(() => null);
+        if (nova && c && c.n){ const o = c.q >= P.questoes.length * .8 && acha(c.lista); if (o && !confirm(T("Já existe: {x}. Importar?", {x: nomeDe(o)}))) continue; ja += c.n; }
         await QI.importadas.gravar(fonte ? {id: P.id, prova: P, importadaEm: Date.now(), fonte} : {id: P.id, prova: P, importadaEm: Date.now()});
         NUVEM.listaMudou && NUVEM.listaMudou(P.id);
         QI.ocultas.mostrar(P.id);
@@ -4241,7 +4245,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     ev.target.value = "";
     await carregarImportadas(); if (chave || doAparelho.length) desenhar();
     if (erros.length) alert(T("Não importadas:") + "\n\n" + erros.join("\n"));
-    if (nomes.length){ aviso(nomes.length === 1 ? T("Importada") : T("{n} importadas", {n: nomes.length})); if (aba() !== "inicio") irAba("inicio"); }
+    if (nomes.length){ aviso((nomes.length === 1 ? T("Importada") : T("{n} importadas", {n: nomes.length})) + (ja ? " · " + (ja === 1 ? T("1 questão já existe") : T("{n} questões já existem", {n: ja})) : "")); if (aba() !== "inicio") irAba("inicio"); }
   });
 
   /* ---------- ajustes padrão (valem para todas as provas; cada prova pode mudar os seus) ---------- */

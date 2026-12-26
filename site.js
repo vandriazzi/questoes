@@ -471,12 +471,20 @@
     mapa(){ if (gemM) return gemM; gemM = new Map(); IGUAIS.forEach((g, i) => g.forEach(r => gemM.set(r, i)));
       const x = lsLer(LS_GEM, []) || []; let n = IGUAIS.length; for (const g of Array.isArray(x) ? x : []){ const k = g.map(r => gemM.get(r)).find(v => v !== undefined) ?? n++; g.forEach(r => gemM.set(r, k)); } return gemM; },
     marcas: P => P.questoes.map(q => [P.id + "|" + q.id, igMarca(q)]).filter(x => x[1]),
+    /* marca → ["prova|questão", …] das provas do site */
+    async doSite(){ const M = new Map(), S = await (await fetch("marcas.json")).json();
+      for (const [p, [ids, ms]] of Object.entries(S)) ids.forEach((q, i) => { const m = ms.slice(i * 8, i * 8 + 8); if (m[0] !== ".") (M.get(m) || M.set(m, []).get(m)).push(p + "|" + q); });
+      return M; },
+    /* antes de importar P: {n: questões que já existem nas provas do site ou nas listas do aparelho, lista: a que tem mais delas, q: quantas}. A própria lista não conta */
+    async existem(P, outras){ const M = await gemeas.doSite(), N = new Map(); let n = 0;
+      for (const o of outras) for (const [r, m] of gemeas.marcas(o)) (M.get(m) || M.set(m, []).get(m)).push(r);
+      for (const [, m] of gemeas.marcas(P)){ const L = new Set((M.get(m) || []).map(r => r.split("|")[0]).filter(p => p !== P.id)); if (L.size) n++; for (const p of L) N.set(p, (N.get(p) || 0) + 1); }
+      const m = [...N].sort((a, b) => b[1] - a[1])[0]; return {n, lista: m ? m[0] : null, q: m ? m[1] : 0}; },
     /* listas do aparelho: L = [[ref, marca], …]; só busca marcas.json quando elas mudaram */
     async vincular(L){
       const sel = L.map(x => x.join()).join(";"); let h = 5381; for (let i = 0; i < sel.length; i++) h = (h * 33 ^ sel.charCodeAt(i)) >>> 0;
-      const k = "fe541eda" + "." + h; if ((lsLer(LS_GEM + ":k", "") || "") === k) return;
-      const M = new Map(); let S = {}; if (L.length) S = await (await fetch("marcas.json")).json();
-      for (const [p, [ids, ms]] of Object.entries(S)) ids.forEach((q, i) => { const m = ms.slice(i * 8, i * 8 + 8); if (m[0] !== ".") (M.get(m) || M.set(m, []).get(m)).push(p + "|" + q); });
+      const k = "d89d414b" + "." + h; if ((lsLer(LS_GEM + ":k", "") || "") === k) return;
+      const M = L.length ? await gemeas.doSite() : new Map();
       const G = new Map(); for (const [r, m] of L) (G.get(m) || G.set(m, []).get(m)).push(r);
       const out = []; for (const [m, rs] of G){ const g = [...new Set([...rs, ...(M.get(m) || [])])]; if (g.length > 1) out.push(g); }
       lsGravar(LS_GEM, out); lsGravar(LS_GEM + ":k", k); gemM = null;
