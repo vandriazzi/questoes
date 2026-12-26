@@ -193,6 +193,8 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    v5.32: Simulado (lista montada com PROVA.simulado e PROVA.tempo: cronômetro regressivo já escolhido) e recurso premium do site:
    window.QI_PREMIUM = {tem(recurso), pode(recurso), usar(recurso), abrir(recurso)}; na página avulsa não existe e nada fica travado.
    v5.33: PROVA.modelo (lista importada com o prompt da prova completa) escolhe o caderno no lugar da banca.
+   v5.38: caderno calibrado linha a linha com o PDF (FICHA.fino, cor, entq, ref); FICHA.tit = títulos de matéria recortados do PDF; FICHA.figs = alternativas em
+   figura na disposição do papel (c3 = desce 3 e passa à outra coluna; l5 = 5 lado a lado); FICHA.figp = parágrafo antes do qual entra a figura; FICHA.casos = "Texto para as questões 16 e 17" antes do número.
    v5.37: pente fino do caderno: letra no círculo do tamanho do papel, (A) sempre alinhado, versos em bloco, negrito na letra certa, sombra do número (num.som), espaços menores só na folha que não cabe.
    v5.36: PROVA.ficha (posta na montagem, de ferramentas/cadernos/<id>.json): o caderno é o da própria prova, medido do PDF, no lugar do modelo da banca.
    v5.34: PROVA.anexo = {titulo, html}: folha de consulta do caderno (valores de referência, fórmulas, tabela periódica). Última folha no modo
@@ -994,7 +996,7 @@ body.caderno.est-fgv .folha-rod{margin:14px 0 0;text-align:right}
 body.caderno.cd-ficha .folha:not(.cd-capa){border:0 solid transparent;padding:0;min-height:var(--cd-alt,1123px)}
 body.cd-ficha .folha:not(.cd-capa) > .folha-cab{display:none}
 body.cd-ficha .folha:not(.cd-capa) > .folha-rod{position:absolute;margin:0;height:auto;border:0;white-space:nowrap;line-height:1.2}
-.folha-corpo{flex:1;display:flex;flex-direction:column;min-height:0}
+.folha-corpo{padding:0 var(--cd-pad,0);flex:1;display:flex;flex-direction:column;min-height:0}
 body.cd-ficha .folha-cols{flex:none;padding:0;column-gap:0;position:static;align-items:start}
 body.cd-ficha .folha-cols::before{display:none}
 body.cd-ficha .folha-cols > .folha-col:nth-child(2){grid-column:3}
@@ -1002,9 +1004,9 @@ body.cd-ficha .folha-cols{position:relative}
 body.cd-ficha .folha-cols.ult{flex:1}
 body.cd-ficha .folha-cols.flui > .folha-col{display:block;columns:2;column-gap:var(--cd-vao,20px)}   /* questão mais longa que a coluna: o texto corre nas duas */
 body.cd-ficha .folha-cols.flui .q-head{break-after:avoid} body.cd-ficha .folha-cols.flui .alts li{break-inside:avoid}
-body.cd-folhas.cd-ficha .stem > .cd-ja{display:none}   /* texto-base que já saiu na questão de cima, como no caderno */
+body.cd-folhas.cd-ficha :is(.stem,.cd-ctx) > .cd-ja{display:none}   /* texto-base que já saiu na questão de cima, como no caderno */
 body.cd-ficha .folha-cols:not(.uma)::after{content:"";position:absolute;top:0;bottom:0;left:var(--cd-fio-x,50%);width:var(--cd-fio-l,0);background:var(--cd-fio,none) 0 0/100% 4px repeat-y}
-body.caderno.cd-ficha .q{padding:0}
+body.caderno.cd-ficha .q{padding:0;color:var(--cd-cor,#000);font-variant-ligatures:none}
 body.caderno.cd-ficha .q-head{position:relative;display:block;margin:var(--cd-num-sobe,0px) calc(-1 * var(--cd-fd,0px)) var(--cd-num-dep,8px) calc(-1 * var(--cd-fe,0px));padding:0;min-height:0;height:var(--cd-enf-h,var(--cd-num-lh));background:none}
 body.caderno.cd-ficha .q-head::before{content:"";position:absolute;inset:0;border:0 solid transparent;border-left-width:var(--cd-enf-x,0px);border-image:var(--cd-enf,none) 0 0 0 var(--cd-enf-s,0) fill stretch}   /* a parte do número não estica */
 body.caderno.cd-ficha .q-head h3{position:absolute;left:var(--cd-num-x,0);top:var(--cd-num-y,0);white-space:nowrap}
@@ -1018,7 +1020,7 @@ body.caderno.cd-ficha .q:not(:last-child)::after{height:var(--cd-sep-h,0);margin
 body.caderno.cd-ficha .stem p, body.caderno.cd-ficha .ask p{text-indent:var(--cd-rec,0)}
 body.caderno.cd-ficha .stem p:last-child, body.caderno.cd-ficha .stem p.muted, body.caderno.cd-ficha .stem p:has(img), body.caderno.cd-ficha .stem p[style*="center"], body.caderno.cd-ficha .stem p[style*="right"]{text-indent:0}
 body.caderno.cd-ficha .stem p:last-child{margin-bottom:var(--cd-entre-p);padding-top:0}
-body.caderno.cd-ficha .stem p.muted{color:inherit;font-size:var(--cd-ref-tam);text-align:var(--cd-ref-al);line-height:1.2;margin-bottom:.9em}
+body.caderno.cd-ficha :is(.stem,.cd-ctx) p:is(.muted,.cd-ref){color:inherit;font-size:var(--cd-ref-tam);text-align:var(--cd-ref-al);line-height:1.2;margin-bottom:.9em}
 body.caderno.cd-ficha.cd-folhas .stem img, body.caderno.cd-ficha.cd-folhas .q .figbox img{max-height:var(--cd-fig,430px);width:auto;border-radius:0;display:block;margin:0 auto}
 body.caderno.cd-ficha.cd-grade .stem table{border-collapse:collapse;margin:0 auto .8em}
 body.caderno.cd-ficha.cd-grade .stem th, body.caderno.cd-ficha.cd-grade .stem td{border:.7px solid #6d6e70;padding:3px 6px;text-align:center;vertical-align:middle}
@@ -1039,6 +1041,8 @@ body.caderno.cd-ficha.cd-corre .stem > p{display:inline;text-indent:inherit} bod
 body.caderno.cd-ficha .alts:not(.ce){margin-left:var(--cd-aind,0)} body.caderno.cd-ficha.cd-min .alt .L{text-transform:lowercase}
 body.caderno.cd-ficha.cd-lado .q{padding-left:var(--cd-num-w)}
 body.caderno.cd-ficha.cd-lado .q:not(:last-child)::after{margin-left:calc(-1 * var(--cd-num-w) - var(--cd-fe,0px));margin-bottom:9px}
+body.caderno.cd-ficha .cd-caso{margin-bottom:var(--cd-num-ant,12px)} body.caderno.cd-ficha .cd-caso.cd-rep:not(:has(.cd-nova)){margin:0} body.caderno.cd-ficha .cd-caso > p{margin:0 0 var(--cd-entre-p);text-align:var(--cd-justif);text-indent:var(--cd-rec,0)} body.caderno.cd-ficha .cd-caso > .cd-caso-t{margin-bottom:max(var(--cd-entre-p),8px);text-indent:0;line-height:1.2} body.caderno.cd-ficha .cd-caso-t[hidden]{display:none}
+.cd-tit{margin:0 0 10px;line-height:0;mix-blend-mode:multiply} .cd-tit img{max-width:none;border-radius:0} .folha-col > .cd-tit:not(:first-child){margin-top:14px} body.caderno.cd-ficha .cd-tit + .q.cd-ce:not(:first-child) > .cd-ctx:not(.cd-rep):not(.x){border-top:0;margin-top:0;padding-top:0}
 .cd-faixa-fio{height:var(--cd-sep-h);background:var(--cd-sep) 0 0/100% 100% no-repeat;margin:0 calc(-1 * var(--cd-fd,0px)) 6px calc(-1 * var(--cd-fe,0px))}
 .cd-faixa-fio.cd-dobro{display:flex;background:none} .cd-dobro::before,.cd-dobro::after{content:"";flex:1;background:var(--cd-sep) 0 0/100% 100% no-repeat} .cd-dobro::before{transform:scaleX(-1);margin-right:-10px}   /* o fio com pontos em toda a largura: o da coluna e o espelho dele */
 body.caderno.cd-ficha .q-head::before, body.caderno.cd-ficha .q:not(:last-child)::after, .cd-faixa-fio{mix-blend-mode:multiply}   /* o branco do recorte não cobre a moldura */
@@ -1058,6 +1062,12 @@ body.caderno:not(.est-usp-sp) .alt .cm{margin-left:0}
 body.caderno.cd-ficha:not(.cd-circ) .alt:not(.sel):not(.wrong) .L{width:var(--cd-recuo);min-width:0;margin-right:0;padding:0;white-space:nowrap}
 /* alternativa em imagem: no tamanho do caderno */
 body.caderno .alt img{max-height:150px;width:auto;border-radius:0}
+body.caderno.cd-ficha .alt img{vertical-align:middle;border-radius:0!important;margin:2px 0}
+body.caderno.cd-ficha.cd-folhas .q.cd-fc[style*="--cd-fn: 2"] .alt img, body.caderno.cd-ficha.cd-folhas .q.cd-fc[style*="--cd-fn:2"] .alt img{max-height:200px}
+/* alternativas em figura na disposição do papel (FICHA.figs): c = desce e passa à outra coluna; l = lado a lado */
+body.caderno.cd-ficha.cd-folhas .q.cd-figs .alts{display:grid;gap:10px 12px;align-items:center} body.caderno.cd-ficha.cd-folhas .q.cd-figs .alts li + li{margin-top:0}
+body.caderno.cd-ficha.cd-folhas .q.cd-fc .alts{grid-auto-flow:column;grid-template-rows:repeat(var(--cd-fn),auto);grid-template-columns:repeat(2,minmax(0,1fr))}
+body.caderno.cd-ficha.cd-folhas .q.cd-fl .alts{grid-template-columns:repeat(var(--cd-fn),minmax(0,1fr))}
 /* estatística da prova oficial */
 .alt .pct{display:none;float:right;margin-left:12px;font:600 13px/1.6 var(--f-num);color:var(--muted);font-variant-numeric:tabular-nums}
 .alts.locked .pct{display:inline}
@@ -1404,10 +1414,10 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
 <div id="tut" hidden><div id="tut-spot" hidden></div><div id="tut-bal" role="dialog" aria-modal="true" aria-label="Tutorial"></div></div>
 
 <script src="idioma.js?v=f7d9d8a543"></script>
-<script src="site.js?v=d1c8da3454"></script>
+<script src="site.js?v=fab010121a"></script>
 <script src="nuvem-config.js?v=bb7a2fd694"></script>
 <script src="nuvem.js?v=eb3a2d221c"></script>
-<script src="carregar.js?v=f39661774e"></script>
+<script src="carregar.js?v=916688ba8d"></script>
 <script src="anotar.js?v=dbb9f6ad8d"></script>
 </body>
 </html>

@@ -2037,17 +2037,21 @@
     const secoes = () => [...mainEl.querySelectorAll("section.q")];
     /* medidas da ficha viram variáveis do CSS */
     if (FICHA){
-      const F = FICHA, v = {fonte: F.fonte, peso: 400, tam: F.tam + "px", entre: F.ent, "entre-p": F.par + "px", rec: F.rec + "px", recuo: F.lrec + "px", justif: F.just || "justify", alt: F.alt + "px", "alt-gap": (F.agap || 0) + "px", apre: (F.apre || 0) + "px",
-        "num-fonte": F.num.f, "num-tam": F.num.s + "px", "num-peso": F.num.p, "num-cor": F.num.c, "num-dep": Math.max(2, F.num.dep) + "px", "num-ant": Math.max(6, F.num.ant) + "px", "num-sobe": Math.max(0, -((F.enf || {}).y || 0)) + "px", "num-lh": (F.enf ? F.enf.lh : F.num.s * 1.2) + "px",
+      const F = FICHA, piso = F.fino ? 0 : 2, v = {fonte: F.fonte, peso: 400, tam: F.tam + "px", entre: F.ent, "entre-p": F.par + "px", rec: F.rec + "px", recuo: F.lrec + "px", justif: F.just || "justify", alt: F.alt + "px", "alt-gap": (F.agap || 0) + "px", apre: (F.apre || 0) + "px",
+        "num-fonte": F.num.f, "num-tam": F.num.s + "px", "num-peso": F.num.p, "num-cor": F.num.c, "num-dep": Math.max(piso, F.num.dep) + "px", "num-ant": Math.max(F.fino ? 0 : 6, F.num.ant) + "px", "num-sobe": Math.max(0, -((F.enf || {}).y || 0)) + "px", "num-lh": (F.enf ? F.enf.lh : F.num.s * 1.2) + "px",
         "ref-tam": F.ref[0] + "px", "ref-al": F.ref[1], "l-antes": /\(/.test(F.letra) ? '"("' : '""', "l-depois": /\)/.test(F.letra) ? '")"' : /\./.test(F.letra) ? '"."' : '""', "l-peso": /\*/.test(F.letra) ? 700 : 400};
-      if (F.enf){ const y = F.enf.y, h = Math.max(F.enf.h, y + F.enf.lh); Object.assign(v, {enf: `url(${F.enf.i})`, "enf-h": F.enf.h + "px", "enf-x": F.enf.fixo + "px", "enf-s": Math.round(F.enf.fixo * F.enf.e), "num-x": F.enf.x + "px", "num-y": y + "px", "num-dep": Math.max(2, F.num.dep - Math.max(0, F.enf.h - y - F.enf.lh) + Math.max(0, y + F.enf.lh - F.enf.h)) + "px", fe: F.enf.fora[0] + "px", fd: F.enf.fora[1] + "px"}); }
+      v.pad = Math.max(0, (794 - F.marg[1] - F.marg[3] - F.col.reduce((a, b) => a + b, 0)) / 2) + "px"; if (F.cor) v.cor = F.cor;
+      if (F.enf){ const y = F.enf.y, h = Math.max(F.enf.h, y + F.enf.lh); Object.assign(v, {enf: `url(${F.enf.i})`, "enf-h": F.enf.h + "px", "enf-x": F.enf.fixo + "px", "enf-s": Math.round(F.enf.fixo * F.enf.e), "num-x": F.enf.x + "px", "num-y": y + "px", "num-dep": Math.max(piso, F.num.dep - Math.max(0, F.enf.h - y - F.enf.lh) + Math.max(0, y + F.enf.lh - F.enf.h)) + "px", fe: F.enf.fora[0] + "px", fd: F.enf.fora[1] + "px"}); }
       if (!F.enf && F.num.x) v["num-x"] = F.num.x + "px";
       if (F.num.ff){ const st = document.createElement("style"); st.textContent = `@font-face{font-family:CdNum;src:url(data:font/ttf;base64,${F.num.ff})}`; document.head.appendChild(st); v["num-fonte"] = "CdNum," + F.num.f; v["num-peso"] = 400; }
       if (F.aind) v.aind = F.aind + "px"; if (/^"Calibri Light"/.test(F.fonte)) v["b-fonte"] = 'Calibri,Carlito,"Segoe UI",sans-serif'; body.classList.toggle("cd-som", !!F.num.som);
-      for (const p of document.querySelectorAll(".stem p, .ask p")) if (p.querySelectorAll("br").length > 2 && !p.querySelector("img,table") && !/center|right/.test(p.getAttribute("style") || "") && !p.classList.contains("muted")) p.classList.add("cd-verso");
+      for (const p of document.querySelectorAll(".stem p, .ask p")) if (p.querySelectorAll("br").length > 2 && !/[•:]|\d.*\d.*\d/s.test(p.textContent) && !p.querySelector("img,table") && !/center|right/.test(p.getAttribute("style") || "") && !p.classList.contains("muted")) p.classList.add("cd-verso");
+      for (const p of document.querySelectorAll(".stem p")) if (/^\(?(Adaptado de|Fonte:)|Dispon[ií]vel em:|Acesso em:|\((com )?adapta(do|ções)\)\.?$/.test(p.textContent.trim()) && p.textContent.length < 300 && !p.querySelector("img")) p.classList.add("cd-ref");
+      if (F.entq) for (const s of secoes()){ const e = F.entq[qById.get(s.id).numero]; if (e) s.style.setProperty("--cd-entre", (e / F.tam).toFixed(3)); }   /* entrelinha que muda no mesmo caderno */
+      if (F.figs) for (const s of secoes()){ const g = F.figs[qById.get(s.id).numero]; if (g){ s.classList.add("cd-figs", "cd-f" + g[0]); s.style.setProperty("--cd-fn", g.slice(1)); } }
       if (F.num.sc) v["num-var"] = "small-caps";
       if (F.num.corre || F.num.lado){ v["num-w"] = (F.num.corre || F.num.lado) + "px"; body.classList.add(F.num.corre ? "cd-corre" : "cd-lado"); }
-      if (F.ce){ const e = F.ce, f = e.fio || [0, 0, 0]; Object.assign(v, {"ce-n": e.n + "px", "ce-gap": (e.gap || 0) + "px", "ce-fio": f[0] + "px solid " + (f[3] || "#000"), "ce-antes": f[1] + "px", "ce-depois": f[2] + "px", "ce-rec": (e.rec || 0) + "px"}); body.classList.toggle("cd-cima", !!e.cima); body.classList.toggle("cd-neg", !!e.neg); }
+      if (F.ce){ const e = F.ce, f = e.fio || [0, 0, 0]; Object.assign(v, {"ce-n": e.n + "px", "ce-gap": (e.gap || 0) + "px", "ce-fio": f[0] + "px solid " + (f[3] || "#000"), "ce-antes": f[1] + "px", "ce-depois": f[2] + "px", "ce-rec": (e.rec || 0) + "px"}, e.d2 ? {"ce-depois2": e.d2 + "px"} : {}); body.classList.toggle("cd-cima", !!e.cima); body.classList.toggle("cd-neg", !!e.neg); }
       if (F.sep) Object.assign(v, {sep: `url(${F.sep.i})`, "sep-h": F.sep.h + "px"}, F.enf ? {} : {fe: F.sep.fora[0] + "px", fd: F.sep.fora[1] + "px", "num-x": (F.num.x || 0) + F.sep.fora[0] + "px"});
       if (F.fio) Object.assign(v, {fio: `url(${F.fio.i})`, "fio-l": F.fio.l + "px", "fio-x": F.fio.x + "px"});
       for (const k in v) body.style.setProperty("--cd-" + k, v[k]);
@@ -2058,8 +2062,9 @@
     function figuras(dentro){
       for (const s of secoes()){
         const st = s.querySelector(".stem");
-        if (dentro){ const f = s.querySelector(":scope > figure"), ps = st.querySelectorAll(":scope > p");
-          if (f && ps.length >= 2 && /:\s*$/.test(ps[ps.length - 2].textContent)){ f.dataset.cdMov = "1"; st.insertBefore(f, ps[ps.length - 1]); } }
+        if (dentro){ const f = s.querySelector(":scope > figure"), ps = st.querySelectorAll(":scope > p"), k = FICHA && FICHA.figp && FICHA.figp[qById.get(s.id).numero], cs = s.querySelector(":scope > .cd-caso"), alvo = k && st.querySelectorAll("p")[k - (cs ? cs.querySelectorAll("p:not(.cd-caso-t)").length : 0)];   /* lugar medido no PDF */
+          if (f && alvo && alvo.parentNode === st){ f.dataset.cdMov = "1"; st.insertBefore(f, alvo); }
+          else if (f && ps.length >= 2 && (/:\s*$/.test(ps[ps.length - 2].textContent) || FICHA && /(a seguir|abaixo|ao lado|(imagem|figura|foto) apresentada)\.?\s*$/i.test(ps[ps.length - 2].textContent))){ f.dataset.cdMov = "1"; st.insertBefore(f, ps[ps.length - 1]); } }
         else { const g = st.querySelector(":scope > figure[data-cd-mov]"); if (g){ delete g.dataset.cdMov; st.after(g); } }
       }
     }
@@ -2067,6 +2072,15 @@
     function caso(dentro){
       for (const s of secoes()){
         const st = s.querySelector(":scope > .stem"), cx = s.querySelector(":scope > .cd-ctx"), q = qById.get(s.id), ce = q.itens.length === 1 && ehCE(q.itens[0]);
+        const g = FICHA && FICHA.casos && !/^[ie]\d/.test(s.id) && FICHA.casos.find(g => q.numero >= g.a && q.numero <= g.b);   /* "Texto para as questões 16 e 17": o papel põe antes do número */
+        if (dentro && g){
+          if (cx || st.children.length <= g.k) continue;
+          const d = document.createElement("div"), h = document.createElement("p"), f = g.f && s.querySelector(":scope > figure"), k = FICHA.figp && (FICHA.figp[q.numero] || FICHA.figp[g.a]);
+          d.className = "cd-ctx cd-caso"; h.className = "cd-caso-t"; h.textContent = g.t; h.style.cssText = `font-size:${g.s}px;font-weight:${g.n ? 700 : 400};text-align:${g.c ? "center" : "left"}`;
+          d.append(h, ...[...st.children].slice(0, g.k));
+          if (f){ const al = k && d.querySelectorAll("p:not(.cd-caso-t)")[k]; if (al && al.parentNode === d) d.insertBefore(f, al); else d.appendChild(f); }
+          s.prepend(d); continue;
+        }
         if (dentro){
           if (cx || st.children.length < 2 || !(ce || /^\s*Caso clínico \d/.test(st.textContent))) continue;
           const d = document.createElement("div"), ult = st.lastElementChild; d.className = "cd-ctx";
@@ -2076,6 +2090,7 @@
           const b = ult.firstElementChild; if (b && b.tagName === "B" && /^Afirmação:?$/.test(b.textContent.trim())) b.classList.add("cd-some");
           s.classList.toggle("cd-ce", ce);
         } else if (cx){
+          const h = cx.querySelector(":scope > .cd-caso-t"); if (h) h.remove();
           [...cx.querySelectorAll(":scope > figure")].reverse().forEach(f => st.after(f));
           st.prepend(...cx.childNodes); cx.remove(); s.classList.remove("cd-ce");
           st.querySelectorAll(".cd-some").forEach(b => b.classList.remove("cd-some"));
@@ -2084,12 +2099,14 @@
     }
     /* o caso repetido some (uma por vez, não: cada questão precisa do seu); figura que só aparece neste item continua */
     function repetidos(){
-      let ant = null, vistas = new Set();
+      let ant = null, vistas = new Set(), base = [];   /* base: parágrafos do caso anterior, para o texto comum a dois comandos sair uma vez só */
       for (const s of secoes()){
         if (view === "cad" && !s.classList.contains("in-cad")) continue;
-        const cx = s.querySelector(":scope > .cd-ctx"); if (!cx){ ant = null; continue; }
+        const cx = s.querySelector(":scope > .cd-ctx"); if (!cx){ ant = null; base = []; continue; }
+        const h = cx.querySelector(":scope > .cd-caso-t"); if (h) h.hidden = ordem !== "original";
         const k = [...cx.children].filter(x => x.tagName !== "FIGURE").map(x => x.textContent).join("|"), rep = !UM && k === ant;
         if (!rep) vistas = new Set(); ant = k; cx.classList.toggle("cd-rep", rep);
+        const L = [...cx.children], T_ = L.map(x => x.textContent.trim()); L.forEach(x => x.classList.remove("cd-ja")); if (!rep && !UM && FICHA){ let n = 0; while (n < T_.length - 1 && T_[n] === base[n]) n++; if (T_.slice(0, n).join("").length > 200) L.slice(0, n).forEach(x => { if (x.tagName !== "FIGURE") x.classList.add("cd-ja"); }); } if (!rep) base = T_;
         cx.querySelectorAll(":scope > figure").forEach(f => { const i = f.querySelector("img"), fk = i ? i.src : f.textContent; f.classList.toggle("cd-nova", rep && !vistas.has(fk)); vistas.add(fk); });
       }
     }
@@ -2104,7 +2121,7 @@
     }
     /* texto-base comum a questões seguidas: aparece só na primeira */
     function textoComum(qs){
-      let ant = null; mainEl.querySelectorAll(".cd-ja").forEach(x => x.classList.remove("cd-ja"));
+      let ant = null; mainEl.querySelectorAll(".stem > .cd-ja").forEach(x => x.classList.remove("cd-ja"));
       for (const s of qs){ if (getComputedStyle(s).display === "none") continue; const L = [...s.querySelector(".stem").children], T_ = L.map(x => x.textContent.trim() + (x.querySelector("img") ? x.querySelector("img").src.slice(-60) : ""));
         if (ant){ let k = 0; while (k < T_.length - 1 && T_[k] === ant[k]) k++; if (T_.slice(0, k).join("").length > 200) L.slice(0, k).forEach(x => x.classList.add("cd-ja")); }
         ant = T_; }
@@ -2118,30 +2135,36 @@
         const el = document.createElement("div"); el.className = "folha-cols ult" + (l ? " uma" : ""); el.style.gridTemplateColumns = l ? "minmax(0,1fr)" : `${C[0]}px ${C[1]}px ${C[2]}px`; el.innerHTML = '<div class="folha-col"></div>' + (l ? "" : '<div class="folha-col"></div>');
         corpo.querySelectorAll(".ult").forEach(x => x.classList.remove("ult")); if (F.sepf && usado){ const h = document.createElement("div"); h.className = "cd-faixa-fio" + (F.sep.h > 4 && !F.enf ? " cd-dobro" : ""); corpo.appendChild(h); usado += F.sep.h + 16; } corpo.appendChild(el); fx = {l, el, cs: [...el.children], c: 0, alt: ALT - usado};
       };
+      /* título da matéria, recortado do PDF: anda junto com a questão que vem depois dele */
+      const poe = (c, x) => { if (x.cdTit) c.appendChild(x.cdTit); c.appendChild(x); }, TIT = view === "q" && ordem === "original" && F.tit || {};
+      const titulo = v => { const d = document.createElement("div"), i = new Image(); d.className = "cd-tit"; i.src = v.i; i.alt = v.t; i.style.cssText = `width:${v.w}px;height:${v.h}px`; d.appendChild(i); return d; };
       /* antes de uma questão larga, as da faixa de duas colunas se dividem entre as duas, para sobrar papel embaixo */
       const fecha = () => {
-        if (!fx) return; if (!fx.l){ const L = [...fx.cs[0].children, ...fx.cs[1].children].filter(x => x.offsetHeight), h = L.map(x => x.offsetHeight + 14); let m = 1e9, k = 0, a = 0; const tot = h.reduce((x, y) => x + y, 0);
-          for (let i = 1; i <= L.length; i++){ a += h[i - 1]; const g = Math.max(a, tot - a); if (g < m){ m = g; k = i; } } L.forEach((x, i) => fx.cs[i < k ? 0 : 1].appendChild(x)); }
+        if (!fx) return; if (!fx.l){ const L = [...fx.cs[0].children, ...fx.cs[1].children].filter(x => x.offsetHeight && !x.classList.contains("cd-tit")), h = L.map(x => x.offsetHeight + 14 + (x.cdTit ? x.cdTit.offsetHeight + 24 : 0)); let m = 1e9, k = 0, a = 0; const tot = h.reduce((x, y) => x + y, 0);
+          for (let i = 1; i <= L.length; i++){ a += h[i - 1]; const g = Math.max(a, tot - a); if (g < m){ m = g; k = i; } } L.forEach((x, i) => poe(fx.cs[i < k ? 0 : 1], x)); }
         usado += Math.max(...fx.cs.map(x => x.offsetHeight)) + 14; fx.el.style.marginBottom = "14px"; fx = null;
       };
       nova();
       for (const s of qs){
         const n = +s.querySelector("[data-qn]").textContent, l = uma || lar.has(n);
+        const vt = getComputedStyle(s).display !== "none" && TIT[/^e\d/.test(s.id) ? "e" + n : n]; s.cdTit = vt && !vt.l ? titulo(vt) : null;
+        if (vt && vt.l){ fecha(); if (ALT - usado < 230) nova(); const d = titulo(vt); corpo.appendChild(d); usado += d.offsetHeight + 10; }
         if (!fx){ if (ALT - usado < 170) nova(); faixa(l); } else if (fx.l !== l){ fecha(); if (ALT - usado < 170) nova(); faixa(l); }
-        fx.cs[fx.c].appendChild(s);
+        poe(fx.cs[fx.c], s);
         if (getComputedStyle(s).display === "none") continue;
-        const cabe = () => fx.cs[fx.c].offsetHeight <= fx.alt, so = () => ![...fx.cs[fx.c].children].some(x => x !== s && x.offsetHeight);
+        const cabe = () => fx.cs[fx.c].offsetHeight <= fx.alt, so = () => ![...fx.cs[fx.c].children].some(x => x !== s && x !== s.cdTit && x.offsetHeight);
         if (cabe()) continue;
-        if (!fx.l && fx.c === 0 && !so()){ fx.c = 1; fx.cs[1].appendChild(s); if (cabe()) continue; }
-        if (!so() || usado || (fx.c === 1 && !fx.l)){ const v = fx.el; nova(); faixa(l); fx.cs[0].appendChild(s); if (!v.querySelector("section.q")){ const h = v.previousElementSibling; if (h && h.className.startsWith("cd-faixa-fio")) h.remove(); v.remove(); } }
+        if (!fx.l && fx.c === 0 && !so()){ fx.c = 1; poe(fx.cs[1], s); if (cabe()) continue; }
+        if (!so() || usado || (fx.c === 1 && !fx.l)){ const v = fx.el; nova(); faixa(l); poe(fx.cs[0], s); if (!v.querySelector("section.q")){ const h = v.previousElementSibling; if (h && h.className.startsWith("cd-faixa-fio")) h.remove(); v.remove(); } }
         if (!cabe() && so()) s.classList.add("cd-aperta");   /* sozinha na folha e ainda maior: primeiro os espaços diminuem */
         if (!cabe() && so() && s.querySelector("img")) for (const h of [340, 270, 210, 160]){ s.style.setProperty("--cd-fig", h + "px"); if (cabe()) break; }   /* sozinha na folha e ainda maior: a figura encolhe */
         if (!fx.l && !cabe() && so()){ fx.el.className = "folha-cols ult uma flui"; fx.el.style.gridTemplateColumns = "minmax(0,1fr)"; fx.el.style.setProperty("--cd-vao", C[1] + "px"); fx.cs[1].remove(); fx.cs = [fx.cs[0]]; usado += fx.cs[0].offsetHeight + 14; fx.el.style.marginBottom = "14px"; fx = null; if (ALT - usado < 170) usado = ALT; }
       }
+      if (/\{p\}\s*\/\s*\d/.test(((F.mold[0] || {}).n || {}).t || "")) mainEl.querySelectorAll(".folha:not(.cd-capa) > .folha-rod").forEach(x => { x.textContent = x.textContent.replace(/(\d+\s*\/\s*)\d+/, "$1" + pg); });   /* "Página 7/15": o total é o das folhas daqui */
     }
     const largo = () => !isMobile() && mainEl.clientWidth >= 640;
     function desfazer(){
-      mainEl.querySelectorAll(".cd-capa").forEach(x => x.remove());
+      mainEl.querySelectorAll(".cd-capa, .cd-tit").forEach(x => x.remove());
       const qs = secoes(), fs = mainEl.querySelectorAll(".folha");
       if (fs.length){ qs.forEach(s => mainEl.appendChild(s)); fs.forEach(f => f.remove()); }
       mainEl.classList.remove("cd-zoom"); mainEl.style.removeProperty("--cd-z");
@@ -2188,7 +2211,7 @@
       obs = new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.matches && n.matches("section.q")))) agenda(); });   /* trocou a ordem */
       obs.observe(mainEl, {childList: true});
     }
-    if (FICHA){ let ti = 0; mainEl.addEventListener("load", ev => { if (ev.target.tagName === "IMG" && !ev.target.closest(".cd-capa")){ clearTimeout(ti); ti = setTimeout(() => agenda(), 120); } }, true); }   /* figura chegou: a altura mudou */
+    if (FICHA){ let ti = 0; mainEl.addEventListener("load", ev => { if (ev.target.tagName === "IMG" && !ev.target.closest(".cd-capa, .cd-tit")){ clearTimeout(ti); ti = setTimeout(() => agenda(), 120); } }, true); }   /* figura chegou: a altura mudou */
     const agenda = () => { cancelAnimationFrame(pend); pend = requestAnimationFrame(() => { if (ligado) paginar(); }); };
     function aplicaCaderno(){ gfTira(); trocaCaderno(); gfPoe(); }   /* sem os grifos enquanto o caso e as figuras mudam de lugar */
     function trocaCaderno(){
