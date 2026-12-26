@@ -193,6 +193,7 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    v5.32: Simulado (lista montada com PROVA.simulado e PROVA.tempo: cronômetro regressivo já escolhido) e recurso premium do site:
    window.QI_PREMIUM = {tem(recurso), pode(recurso), usar(recurso), abrir(recurso)}; na página avulsa não existe e nada fica travado.
    v5.33: PROVA.modelo (lista importada com o prompt da prova completa) escolhe o caderno no lugar da banca.
+   v5.36: PROVA.ficha (posta na montagem, de ferramentas/cadernos/<id>.json): o caderno é o da própria prova, medido do PDF, no lugar do modelo da banca.
    v5.34: PROVA.anexo = {titulo, html}: folha de consulta do caderno (valores de referência, fórmulas, tabela periódica). Última folha no modo
    caderno; nos outros, no fim da lista (#anexo; em "uma por vez", recolhida embaixo da questão).
    v5.35: notinha no rodapé (#notaDif): de onde vêm a dificuldade e as porcentagens (prova oficial, com as faixas usadas, ou estimativa).
@@ -987,6 +988,61 @@ body.caderno.est-fgv .q-head{margin-bottom:6px}
 body.caderno.est-fgv .q:not(:last-child)::after{height:14px}
 body.caderno.est-fgv .folha-cab{text-align:left;margin:0;padding:26px 0 0}
 body.caderno.est-fgv .folha-rod{margin:14px 0 0;text-align:right}
+/* ===== ficha da prova (v5.36): caderno medido do próprio PDF (PROVA.ficha, de ferramentas/cadernos.py) =====
+   Moldura (cabeçalho, rodapé e bordas) e enfeite do número são recortes do original; o resto são medidas. body.cd-ficha */
+body.caderno.cd-ficha .folha:not(.cd-capa){border:0 solid transparent;padding:0;min-height:var(--cd-alt,1123px)}
+body.cd-ficha .folha:not(.cd-capa) > .folha-cab{display:none}
+body.cd-ficha .folha:not(.cd-capa) > .folha-rod{position:absolute;margin:0;height:auto;border:0;white-space:nowrap;line-height:1.2}
+.folha-corpo{flex:1;display:flex;flex-direction:column;min-height:0}
+body.cd-ficha .folha-cols{flex:none;padding:0;column-gap:0;position:static;align-items:start}
+body.cd-ficha .folha-cols::before{display:none}
+body.cd-ficha .folha-cols > .folha-col:nth-child(2){grid-column:3}
+body.cd-ficha .folha-cols{position:relative}
+body.cd-ficha .folha-cols.ult{flex:1}
+body.cd-ficha .folha-cols.flui > .folha-col{display:block;columns:2;column-gap:var(--cd-vao,20px)}   /* questão mais longa que a coluna: o texto corre nas duas */
+body.cd-ficha .folha-cols.flui .q-head{break-after:avoid} body.cd-ficha .folha-cols.flui .alts li{break-inside:avoid}
+body.cd-folhas.cd-ficha .stem > .cd-ja{display:none}   /* texto-base que já saiu na questão de cima, como no caderno */
+body.cd-ficha .folha-cols:not(.uma)::after{content:"";position:absolute;top:0;bottom:0;left:var(--cd-fio-x,50%);width:var(--cd-fio-l,0);background:var(--cd-fio,none) 0 0/100% 4px repeat-y}
+body.caderno.cd-ficha .q{padding:0}
+body.caderno.cd-ficha .q-head{position:relative;display:block;margin:var(--cd-num-sobe,0px) calc(-1 * var(--cd-fd,0px)) var(--cd-num-dep,8px) calc(-1 * var(--cd-fe,0px));padding:0;min-height:0;height:var(--cd-enf-h,var(--cd-num-lh));background:none}
+body.caderno.cd-ficha .q-head::before{content:"";position:absolute;inset:0;border:0 solid transparent;border-left-width:var(--cd-enf-x,0px);border-image:var(--cd-enf,none) 0 0 0 var(--cd-enf-s,0) fill stretch}   /* a parte do número não estica */
+body.caderno.cd-ficha .q-head h3{position:absolute;left:var(--cd-num-x,0);top:var(--cd-num-y,0);white-space:nowrap}
+body.caderno.cd-ficha .q-head h3::before{font:var(--cd-num-peso) var(--cd-num-tam)/var(--cd-num-lh) var(--cd-num-fonte);color:var(--cd-num-cor);letter-spacing:0;display:block}
+body.caderno.cd-ficha .q-head h3::before{font-variant:var(--cd-num-var,normal)}
+body.caderno.cd-ficha .q-head .qbts{position:absolute;right:2px;top:50%;transform:translateY(-50%);background:#fff;border-radius:99px;padding:0 4px;opacity:0;transition:opacity .12s}
+body.caderno.cd-ficha .q:hover .q-head .qbts, body.caderno.cd-ficha .q-head .qbts:focus-within, body.caderno.cd-ficha .q-head .qbts:has([aria-pressed="true"]){opacity:1}
+@media (hover:none){body.caderno.cd-ficha .q-head .qbts{opacity:1}}
+body.caderno.cd-ficha .q-head .qflag{color:#999}
+body.caderno.cd-ficha .q:not(:last-child)::after{height:var(--cd-sep-h,0);margin:var(--cd-num-ant,12px) calc(-1 * var(--cd-fd,0px)) 0 calc(-1 * var(--cd-fe,0px));background:var(--cd-sep,none) 0 0/100% 100% no-repeat}
+body.caderno.cd-ficha .stem p, body.caderno.cd-ficha .ask p{text-indent:var(--cd-rec,0)}
+body.caderno.cd-ficha .stem p:last-child, body.caderno.cd-ficha .stem p.muted, body.caderno.cd-ficha .stem p:has(img), body.caderno.cd-ficha .stem p[style*="center"], body.caderno.cd-ficha .stem p[style*="right"]{text-indent:0}
+body.caderno.cd-ficha .stem p:last-child{margin-bottom:var(--cd-entre-p);padding-top:0}
+body.caderno.cd-ficha .stem p.muted{color:inherit;font-size:var(--cd-ref-tam);text-align:var(--cd-ref-al);line-height:1.2;margin-bottom:.9em}
+body.caderno.cd-ficha.cd-folhas .stem img, body.caderno.cd-ficha.cd-folhas .q .figbox img{max-height:var(--cd-fig,430px);width:auto;border-radius:0;display:block;margin:0 auto}
+body.caderno.cd-ficha.cd-grade .stem table{border-collapse:collapse;margin:0 auto .8em}
+body.caderno.cd-ficha.cd-grade .stem th, body.caderno.cd-ficha.cd-grade .stem td{border:.7px solid #6d6e70;padding:3px 6px;text-align:center;vertical-align:middle}
+body.caderno.cd-ficha.cd-grade .stem th{background:#d6d7d9}
+body.caderno.cd-ficha .alts{margin-top:var(--cd-apre,.35em)}
+body.caderno.cd-ficha .alts li + li{margin-top:var(--cd-alt-gap,0px)}
+body.caderno.cd-ficha .alt{text-align:var(--cd-justif)}
+body.caderno.cd-ficha .risca{position:absolute;right:-17px;top:0}
+body.caderno.cd-ficha.cd-circ .alt .L{width:1.02em;height:1.02em;min-width:0;padding:0;margin:0 calc(var(--cd-recuo) - 1.02em) 0 calc(-1 * var(--cd-recuo));border-radius:50%;background:#231f20;color:#fff;font:700 .74em/1.38 Arial,"Liberation Sans",sans-serif;width:1.38em;height:1.38em;margin-right:calc(var(--cd-recuo) - 1.38em);text-align:center;vertical-align:.12em}
+body.caderno.cd-ficha.cd-circ .alt.sel .L, body.caderno.cd-ficha.cd-circ .alt.right.sel .L, body.caderno.cd-ficha.cd-circ .alt.wrong .L{background:var(--cd-tinta);padding:0;margin:0 calc(var(--cd-recuo) - 1.38em) 0 calc(-1 * var(--cd-recuo));box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--cd-tinta)}
+body.caderno.cd-ficha.cd-estreito{--cd-recuo:26px;--cd-rec:1.4em;--cd-ref-tam:11.5px}
+/* número na linha do texto: "corre" = o texto volta à margem (Unicamp); "lado" = o texto fica recuado (FCC) */
+body.cd-ficha:is(.cd-corre,.cd-lado) .q{position:relative}
+body.caderno.cd-ficha:is(.cd-corre,.cd-lado) .q-head{position:absolute;left:0;right:0;top:0;height:calc(1em * var(--cd-entre));margin:0;pointer-events:none} body.cd-ficha:is(.cd-corre,.cd-lado) .q-head .qbts{pointer-events:auto}
+body.caderno.cd-ficha:is(.cd-corre,.cd-lado) .q-head h3::before{line-height:calc(var(--cd-tam) * var(--cd-entre))}
+body.caderno.cd-ficha.cd-corre .stem{text-indent:var(--cd-num-w)} body.caderno.cd-ficha.cd-corre .stem > *{text-indent:0}
+body.caderno.cd-ficha.cd-corre .stem > p{display:inline;text-indent:inherit} body.caderno.cd-ficha.cd-corre .stem > p:not(:last-child)::after{content:" "} body.cd-ficha.cd-corre .stem > p.cd-cmd{font-weight:700}
+body.caderno.cd-ficha .alts:not(.ce){margin-left:var(--cd-aind,0)} body.caderno.cd-ficha.cd-min .alt .L{text-transform:lowercase}
+body.caderno.cd-ficha.cd-lado .q{padding-left:var(--cd-num-w)}
+body.caderno.cd-ficha.cd-lado .q:not(:last-child)::after{margin-left:calc(-1 * var(--cd-num-w) - var(--cd-fe,0px));margin-bottom:9px}
+.cd-faixa-fio{height:var(--cd-sep-h);background:var(--cd-sep) 0 0/100% 100% no-repeat;margin:0 calc(-1 * var(--cd-fd,0px)) 6px calc(-1 * var(--cd-fe,0px))}
+.cd-faixa-fio.cd-dobro{display:flex;background:none} .cd-dobro::before,.cd-dobro::after{content:"";flex:1;background:var(--cd-sep) 0 0/100% 100% no-repeat} .cd-dobro::before{transform:scaleX(-1);margin-right:-10px}   /* o fio com pontos em toda a largura: o da coluna e o espelho dele */
+body.caderno.cd-ficha .q-head::before, body.caderno.cd-ficha .q:not(:last-child)::after, .cd-faixa-fio{mix-blend-mode:multiply}   /* o branco do recorte não cobre a moldura */
+body.caderno.cd-ficha .stem img.cd-inl{display:inline!important;margin:0 2px!important;max-height:2em!important;vertical-align:middle}
+body.caderno.cd-ficha.cd-estreito:is(.cd-corre,.cd-lado) .q{padding-top:28px} body.caderno.cd-ficha.cd-estreito:is(.cd-corre,.cd-lado) .q-head{top:28px} body.caderno.cd-ficha.cd-estreito:is(.cd-corre,.cd-lado) .q-head .qbts{top:-28px;transform:none}   /* celular: botões acima da 1ª linha */
 /* letra com recuo (texto da alternativa alinhado) */
 body.caderno:not(.est-usp-sp) .alt{padding-left:var(--cd-recuo)}
 body.caderno:not(.est-usp-sp) .alt .L{margin-left:calc(-1 * var(--cd-recuo));min-width:calc(var(--cd-recuo) - .28em);font-weight:var(--cd-l-peso,inherit)}
@@ -1172,6 +1228,23 @@ body.caderno.est-aocp .q.cd-ce .item-b > .row, body.caderno.est-aocp .q.cd-ce .q
 body.caderno.est-aocp .folha-cab{text-align:right;margin:0;padding:28px 0 0}
 body.caderno.est-aocp .folha-rod{margin:14px 0 0;text-align:right}
 /* Ibest (CRM-DF): Montserrat 9 pt, entrelinha larga, bolinhas que somem depois do número */
+/* certo ou errado com ficha: medidas do PDF desta prova */
+body.caderno.cd-ficha .q.cd-ce{padding:0 0 var(--cd-ce-gap,0)}
+body.caderno.cd-ficha .q.cd-ce > .q-head::before{content:none}
+body.caderno.cd-ficha .q.cd-ce .q-head h3{position:static;padding-top:0} body.caderno.cd-ficha .q.cd-ce .q-head h3::before{line-height:calc(var(--cd-tam) * var(--cd-entre))}
+body.caderno.cd-ficha .q.cd-ce > .stem p{text-indent:0}
+body.caderno.cd-ficha .q.cd-ce .alts{margin-top:0} body.caderno.cd-ficha .q.cd-ce .alts li + li{margin-top:0}
+body.caderno.cd-ficha .q.cd-ce .qbts{position:static;transform:none;opacity:1;padding:0}
+body.caderno.cd-ficha .cd-ctx > p:last-child{margin-bottom:var(--cd-ce-depois2,var(--cd-entre-p))}
+body.caderno.cd-ficha .cd-ctx > p:first-child:not(:last-child):not(:has(> b:only-child)){text-indent:var(--cd-ce-rec,0)}
+body.caderno.cd-ficha .q.cd-ce:not(:first-child) > .cd-ctx:not(.cd-rep){border-top:var(--cd-ce-fio,0);margin-top:var(--cd-ce-antes,0);padding-top:var(--cd-ce-depois,0)}
+body.caderno.cd-ficha.cd-neg .cd-ctx{font-weight:700}
+body.caderno.cd-ficha.cd-cima .q.cd-ce h3{grid-column:1/-1;grid-row:2;padding-bottom:var(--cd-num-dep)}
+body.caderno.cd-ficha.cd-cima .q.cd-ce > .stem{grid-column:1/3;grid-row:3}
+body.caderno.cd-ficha.cd-cima .q.cd-ce .alts:not(:has(.cm:not([hidden]))){grid-row:3}
+body.caderno.cd-ficha.cd-cima .q.cd-ce .alts:has(.cm:not([hidden])){grid-column:1/-1;grid-row:5}
+body.caderno.cd-ficha.cd-cima .q.cd-ce .item-b > .row, body.caderno.cd-ficha.cd-cima .q.cd-ce .qbts{grid-row:4}
+body.caderno.cd-ficha.cd-estreito{--cd-ce-n:34px}
 body.est-ibest{
   --cd-peso:400; --cd-fonte:Montserrat,"Segoe UI",Arial,sans-serif; --cd-tam:12px; --cd-entre:1.85; --cd-entre-p:.8em;
   --cd-num-fonte:Montserrat,"Segoe UI",Arial,sans-serif; --cd-num-tam:12px; --cd-num-peso:700;
@@ -1323,11 +1396,11 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
 <div class="scrim" id="scrim" hidden></div>
 <div id="tut" hidden><div id="tut-spot" hidden></div><div id="tut-bal" role="dialog" aria-modal="true" aria-label="Tutorial"></div></div>
 
-<script src="idioma.js?v=ac6fb09da1"></script>
-<script src="site.js?v=477f7e04f9"></script>
+<script src="idioma.js?v=92ccd33304"></script>
+<script src="site.js?v=9f26d841f7"></script>
 <script src="nuvem-config.js?v=bb7a2fd694"></script>
-<script src="nuvem.js?v=a8baa13729"></script>
-<script src="carregar.js?v=15dc30a32a"></script>
+<script src="nuvem.js?v=eb3a2d221c"></script>
+<script src="carregar.js?v=107629a0ef"></script>
 <script src="anotar.js?v=dbb9f6ad8d"></script>
 </body>
 </html>

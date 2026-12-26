@@ -427,7 +427,7 @@
      Na lista do dono, rec.link.pub = true marca que ela está publicada. denuncias/{auto} = {c, uid, motivo, em}. */
   const ADMINS = Array.isArray(window.DARCY_ADMINS) ? window.DARCY_ADMINS : [];
   const docE = c => fb.fs.doc(fb.D, "explorar", c);
-  const MOTIVOS = ["gabarito", "improprio", "autoral", "outro"];
+  const MOTIVOS = ["gabarito", "improprio", "autoral", "outro"], RECUSAS = [...MOTIVOS, "incompleta", "repetida", "categoria"];   /* denúncia; recusa (explorar/{c}.motivo, só com status "nao") */
   /* autores de confiança (2026-12-19): confiaveis/{uid} existe = publica direto, sem fila. Só o administrador grava;
      a pessoa só lê o próprio (1 leitura por visita). */
   let confio = null;
@@ -564,10 +564,10 @@
     for (const k of maisVistos(cA)){ if (assuntos.length >= 20 || letras + k.length > 1200) break; assuntos.push(k); letras += k.length; }
     return {capa: capa || "", dono: usuario.uid, titulo: s(P.titulo, 120), autor: s(autor, 30), n: qs.length, area: s(area[0], 40),
       disciplina: s((P.disciplina || {}).nome, 40), banca: s(P.banca, 40), idioma: ["pt", "en", "es"].includes(P.idioma) ? P.idioma : "pt",
-      fin: P.finalidade === "Enem" ? "Outra" : (QI.FINALIDADES || []).includes(P.finalidade) ? P.finalidade : "",   /* "Enem" ainda não está nas regras: a categoria (cats) diz que é Enem */
+      fin: (QI.FINALIDADES || []).includes(P.finalidade) ? P.finalidade : "",
       assuntos, bancas: maisVistos(cB).slice(0, 8), anos: maisVistos(cAno).slice(0, 10),
       ...(Array.isArray(rec.cats) ? {cats: rec.cats.map(x => s(x, 30)).slice(0, 3)} : {}),   /* sem escolha neste aparelho: a gravação junta e mantém a que está na nuvem */
-      em: Date.now(), status: direto ? "ok" : "fila"};
+      em: Date.now(), status: direto ? "ok" : "fila", motivo: ""};   /* mandar de novo limpa o motivo da recusa */
   }
   const emLista = (docs, chave) => { const r = []; docs.forEach(d => r.push(Object.assign(d.data(), {[chave]: d.id}))); return r; };
   /* vitrine do Explorar (economia): publico/vitrine = {em, itens: [cartões aprovados], autores: {uid: {usuario, nome, foto de 64 px}}}.
@@ -705,9 +705,10 @@
       const r = await fb.fs.getDocs(q); usar(Math.max(1, r.size || 0), 0);
       return emLista(r, "c");
     },
-    async decidir(c, status){
+    /* motivo: por que foi recusada (RECUSAS); o autor vê no aviso e no menu da lista */
+    async decidir(c, status, motivo){
       await carregar(); if (!explorar.admin() || !["ok", "nao"].includes(status)) throw new Error("sem permissão");
-      await emLote([b => b.update(docE(c), {status})]);
+      await emLote([b => b.update(docE(c), {status, motivo: status === "nao" && RECUSAS.includes(motivo) ? motivo : ""})]);
       vitrineSuja();
     },
     async denunciar(c, motivo, titulo){

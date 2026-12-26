@@ -342,6 +342,7 @@ body.com-nav .top{flex-wrap:wrap}
 .fila{margin-top:20px}
 .fila-t{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:15px;font-weight:650;color:var(--ink);background:none;border:0;padding:2px 0;margin-bottom:6px;cursor:pointer}
 .fila-t .ico{width:16px;height:16px;transform:rotate(-90deg);color:var(--muted);transition:transform .15s}
+.fila-t.pv .ico,.fila-t.pv:hover .ico{transform:none;width:14px;height:14px}
 .fila-t:hover .ico{transform:rotate(-90deg) translateY(2px)}
 .fila-c{position:relative}
 .trilho{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 2px;padding:2px 2px 22px;margin:0 -2px;scrollbar-width:none;overscroll-behavior-x:contain}
@@ -457,7 +458,9 @@ b.nm{display:flex;align-items:center;max-width:100%;min-width:0}.pessoa-c b.nm{j
 .ver-mais{align-self:start;aspect-ratio:3/4;display:grid;place-content:center;justify-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-weight:650;cursor:pointer}
 .ver-mais:hover{border-color:var(--accent);color:var(--accent)}
 .ver-mais small{color:var(--muted);font-weight:500}
-.exp-cats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:12px}
+.exp-barra{display:flex;align-items:flex-start;gap:8px;margin-bottom:12px} .exp-barra:not(:has(.chip)){display:none}
+.exp-cats{flex:0 1 auto;min-width:0} #expArea{flex:none;width:auto;min-height:38px;border-radius:99px;padding:0 10px;max-width:210px} #expArea.on{background:var(--az);border-color:var(--az-ink);color:var(--az-ink);font-weight:600}
+@media (max-width:640px){.exp-cats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none} #expArea{max-width:112px}}
 .exp-cats::-webkit-scrollbar{display:none}
 .exp-cats:empty{display:none}
 .exp-cats .chip{flex:none}
@@ -484,7 +487,7 @@ b.nm{display:flex;align-items:center;max-width:100%;min-width:0}.pessoa-c b.nm{j
 .trava > :not(.painel-h):not(.trava-b){filter:blur(5px);opacity:.55;user-select:none}
 .trava-b{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid #f2b01e;background:var(--bg);color:var(--ink);font:inherit;font-weight:650;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.25)}
 .trava-b:hover{background:color-mix(in srgb,#f2b01e 14%,var(--bg))}
-#dlgPrem,#dlgSim,#dlgFoco,#dlgCats{width:min(440px,calc(100vw - 24px))}
+#dlgPrem,#dlgSim,#dlgFoco,#dlgCats,#dlgEst{width:min(440px,calc(100vw - 24px))}
 #dlgAcesso{width:min(560px,calc(100vw - 24px))}
 #dlgAcesso .pv-l{padding:7px 0}
 @media (max-width:520px){#dlgAcesso .pv-l{display:grid;gap:6px}}
@@ -585,6 +588,7 @@ b.nm{display:flex;align-items:center;max-width:100%;min-width:0}.pessoa-c b.nm{j
 .aj-n input{width:64px;min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);padding:0 8px;font:inherit;font-size:14.5px;text-align:center}
 #dlgRevAj{width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
 .seg button[aria-pressed]{flex:1 1 auto}
+#inIr:disabled{background:var(--surface-2);border-color:var(--line);color:var(--muted);cursor:default}
 /* apresentação (primeira vez) */
 .boas{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px))}
 .boas-passo{width:min(440px,100%);min-width:0;height:100%;max-height:760px;display:flex;flex-direction:column}
@@ -628,7 +632,7 @@ b.nm{display:flex;align-items:center;max-width:100%;min-width:0}.pessoa-c b.nm{j
 .ass-area > summary::-webkit-details-marker{display:none}
 .ass-area > summary .n{margin-left:auto;font-weight:400;color:var(--muted);font-size:13px}
 .ass-area > summary svg{width:16px;height:16px;transition:transform .15s;color:var(--muted)}
-.ass-area[open] > summary svg{transform:rotate(180deg)}
+.ass-area[open] > summary svg{transform:rotate(180deg)} .ass-gc{padding-left:16px} .ass-gc > .ass-area > summary{font-weight:500}
 .ass-sub{padding:6px 0 6px 6px}
 .ass-sub h3{font-size:13px;font-weight:600;color:var(--muted);margin:8px 0 2px;display:flex;align-items:center;gap:8px}
 .ass-l{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:14.5px;cursor:pointer}
@@ -862,6 +866,7 @@ dialog .marcar input[type=checkbox], #dlgMos input[type=checkbox]{accent-color:v
 .mos-ar-h{display:flex;align-items:center;gap:10px}.mos-ar-h input{width:18px;height:18px;margin:0;accent-color:var(--accent);flex:none}
 .mos-ar-h button{flex:1;display:flex;align-items:center;gap:10px;border:0;background:transparent;color:var(--ink);padding:12px 0;font-weight:600;font-size:15px;text-align:left}
 .mos-ar-h button svg{width:18px;height:18px;color:var(--muted);transition:transform .2s}.mos-ar.aberto .mos-ar-h button svg{transform:rotate(180deg)}
+.mos-gr.aberto > .mos-ar-h button svg{transform:rotate(180deg)} .mos-gr .mos-ar:not(.aberto) .mos-ar-h button svg{transform:none} .mos-gc{padding-left:28px} .mos-gc .mos-ar:last-child{border-bottom:0} .mos-gc .mos-ar-h button{font-weight:500;padding:10px 0}
 .mos-es>h3 input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
 .mos-es{padding:4px 0 8px}.mos-es>h3{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:10px 0 2px;display:flex;align-items:center;gap:10px}
 .mos-es .mos-op{border:0;padding:6px 0}.mos-es .st{padding-left:28px;font-size:13.5px;color:var(--muted)}
@@ -981,7 +986,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     <div class="vazio" id="vazio" hidden><p id="vazioTxt"></p><div class="linha" id="vazioBts"></div></div>
    </div>
    <div id="vExp" hidden>
-    <div class="chips exp-cats" id="expCats" role="group" aria-label="Categoria"></div>
+    <div class="exp-barra" id="expBarra"><div class="chips exp-cats" id="expCats" role="group" aria-label="Categoria"></div><select class="cai-area" id="expArea" aria-label="Área" hidden></select></div>
     <div class="chips exp-chips" id="expIdi" role="group" aria-label="Idioma"></div>
     <div class="mos-ativos exp-ativos" id="expAtivos"></div>
     <button class="exp-volta" type="button" id="expVolta" data-expcat="" hidden></button>
@@ -1166,6 +1171,12 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <div class="aj" id="fcL"></div>
   <div class="dlg-acoes"><button class="btn primary" type="button" data-fechar data-t>Pronto</button></div>
 </dialog>
+<dialog id="dlgEst" aria-labelledby="esT">
+  <h2 id="esT" data-t>O que você estuda?</h2>
+  <div class="aj" id="esL"></div>
+  <datalist id="dlCurso"></datalist>
+  <div class="dlg-acoes"><button class="btn" type="button" data-fechar data-t>Pular</button><button class="btn primary" type="button" id="esOk" data-t>Pronto</button></div>
+</dialog>
 <dialog id="dlgCats" aria-labelledby="ctT">
   <h2 id="ctT" data-t>Onde aparece no Explorar</h2>
   <div class="aj" id="ctL"></div>
@@ -1222,10 +1233,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=ac6fb09da1"></script>
-<script src="site.js?v=477f7e04f9"></script>
+<script src="idioma.js?v=92ccd33304"></script>
+<script src="site.js?v=9f26d841f7"></script>
 <script src="nuvem-config.js?v=bb7a2fd694"></script>
-<script src="nuvem.js?v=a8baa13729"></script>
+<script src="nuvem.js?v=eb3a2d221c"></script>
 <script src="copia.js?v=ce42752782"></script>
 <script src="anotar.js?v=dbb9f6ad8d"></script>
 <script>
@@ -1363,7 +1374,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 
   /* ---------- situação das suas listas no Explorar (2026-12-19) ----------
      qi-site:expst = {código: "fila" | "ok" | "nao" | "fora", _em}. Lida da nuvem no máximo a cada 30 min (1 leitura por lista publicada);
-     quando sai da fila, avisa "Aprovada" ou "Recusada". O cartão mostra "Na fila" ou "Recusada". */
+     quando sai da fila, avisa "Aprovada" ou "Recusada". O cartão mostra "Na fila" ou "Recusada"; o motivo fica em "m:<código>". */
   const LS_EXP = "qi-site:expst", ST_EXP = {fila: "Na fila", nao: "Recusada"};
   const expSt = () => lsJ(LS_EXP) || {};
   const gravarExpSt = m => { try { localStorage.setItem(LS_EXP, JSON.stringify(m)); } catch(e){} };
@@ -1379,7 +1390,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       for (const e of minhas){
         if (!dia && m[e.link] && m[e.link] !== "fila") continue;
         const x = await NUVEM.explorar.estado(e.link), st = x ? x.status : "fora";
-        if (m[e.link] === "fila" && (st === "ok" || st === "nao")) msgs.push(T(st === "ok" ? "Aprovada" : "Recusada") + ": " + nomeDe(e));
+        if (m[e.link] === "fila" && (st === "ok" || st === "nao")) msgs.push(T(st === "ok" ? "Aprovada" : "Recusada") + ": " + nomeDe(e) + (st === "nao" && porQue(x.motivo) ? " (" + porQue(x.motivo) + ")" : ""));
+        { const k = "m:" + e.link, mo = st === "nao" ? x.motivo || "" : ""; if ((m[k] || "") !== mo){ if (mo) m[k] = mo; else delete m[k]; mudou = true; } }
         if (m[e.link] !== st){ m[e.link] = st; mudou = true; }
       }
       m._em = Date.now(); if (dia) m._dia = Date.now(); gravarExpSt(m);
@@ -1622,15 +1634,23 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* abre uma lista montada na hora (Por assunto, Pontos fracos): fresca = respostas vão para a Revisão da origem */
   function abrirLista(nome, refs, fresca){
     if (!refs.length){ aviso(T("Nada aqui")); return; }
-    const M = new Map(); for (const r of refs) (M.get(r[0]) || M.set(r[0], []).get(r[0])).push(r);
+    refs = QI.gemeas.unicas(refs, undefined, horaRef()); const M = new Map(); for (const r of refs) (M.get(r[0]) || M.set(r[0], []).get(r[0])).push(r);
     try { localStorage.setItem("qi-site:assunto", JSON.stringify({nome, refs: [...M.values()].flat(), fresca: !!fresca, desde: Date.now()})); } catch(e){}
     location.href = "prova.html?p=_ass";
   }
 
+  /* quando a questão foi respondida (0 = nunca), para escolher entre as repetidas */
+  function horaRef(chave = r => r[0] + "|" + r[1]){
+    const meta = (() => { try { return JSON.parse(localStorage.getItem("qi-sync:meta")) || {}; } catch(e){ return {}; } })(), S = {};
+    return x => { const k = chave(x), i = k.indexOf("|"), p = k.slice(0, i), q = k.slice(i + 1), s = S[p] || (S[p] = new Map(QI.situacao(p, (acha(p) || {}).qs || []).map(y => [y.q, y]))), y = s.get(q);
+      if (!y || !y.st.some(Boolean)) return 0; const its = ((acha(p).qs || []).find(z => z[0] === q) || [])[1] || [], a = (meta["qi:" + p] || {}).sub || {}, b = (meta["qi:" + p + ":revisao"] || {}).sub || {};
+      return Math.max(1, ...its.map(t => Math.max(a[t] || 0, b[t] || 0))); };
+  }
   /* Por assunto: árvore área › subárea › assunto, com caixinhas */
   let assQuais = "todas";
   function situacoes(L){ const M = new Map(); for (const e of L) if (e.qs) QI.situacao(e.id, e.qs).forEach(x => M.set(e.id + "|" + x.q, x)); return M; }
   function filtraRefs(refs, Sit, quais){
+    refs = QI.gemeas.unicas(refs, undefined, horaRef());
     if (quais === "todas") return refs;
     return refs.filter(([p, q]) => { const x = Sit.get(p + "|" + q); if (!x) return quais === "novas";
       return quais === "novas" ? !x.st.some(Boolean) : x.st.some(s => s === "errada" || s === "parcial"); });
@@ -1661,7 +1681,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     $("#assQuais").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.q === assQuais));
     const ordem = [...A.keys()].sort(cmp);
     let html = "";
-    for (const area of ordem){
+    const grupos = QI.agrupar(ordem), sepG = grupos.length > 1;
+    for (const [gr, ars] of grupos){ let dele = "", nG = 0;
+    for (const area of ars){
       const subs = [...A.get(area).entries()].sort((a, b) => cmp(a[0], b[0]));
       let corpo = "", nArea = 0;
       for (const [sub, M] of subs){
@@ -1676,9 +1698,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
             return `<label class="ass-l"><input type="checkbox" data-k="${esc(k)}"${marcados.has(k) ? " checked" : ""}>${esc(ass)}<span class="n">${refs.length}</span></label>`
               + subs.map(([st, r2]) => `<label class="ass-l ass-st"><input type="checkbox" data-k="${esc(k + "|" + st)}"${marcados.has(k + "|" + st) ? " checked" : ""}>${esc(st)}<span class="n">${r2.length}</span></label>`).join(""); }).join("") + `</div>`;
       }
-      if (!nArea) continue;
-      html += `<details class="ass-area"${termo || ordem.length === 1 ? " open" : ""}><summary>${esc(area)}<span class="n">${nArea}</span>${svgI(I.seta)}</summary>${corpo}</details>`;
+      if (!nArea) continue; nG += nArea;
+      dele += `<details class="ass-area"${termo || ordem.length === 1 ? " open" : ""}><summary>${esc(area)}<span class="n">${nArea}</span>${svgI(I.seta)}</summary>${corpo}</details>`;
     }
+    html += gr && sepG && dele ? `<details class="ass-area ass-gr"${termo ? " open" : ""}><summary>${esc(T(gr))}<span class="n">${nG}</span>${svgI(I.seta)}</summary><div class="ass-gc">${dele}</div></details>` : dele; }
     $("#assLista").innerHTML = html || `<p class="des-vazio">${termo ? T("Nada encontrado") : T("Nenhuma questão")}</p>`;
     contaAss();
   }
@@ -1841,7 +1864,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   const CAI_N = 8;
   let caiArea = "", caiEsp = null, caiTudo = false, caiL = [];
   function somaCai(){
-    const M = new Map(), nivel = caiEsp ? 3 : 2, vale = c => c[1] && (caiEsp ? c[0] === caiEsp[0] && c[1] === caiEsp[1] : !caiArea || c[0] === caiArea);
+    const M = new Map(), nivel = caiEsp ? 3 : 2, vale = c => c[1] && (caiEsp ? c[0] === caiEsp[0] && c[1] === caiEsp[1] : QI.naArea(c[0], caiArea));
     const chaves = cams => new Set(cams.map(([a, s, t]) => [a, s || "", t || s || ""]).filter(vale).map(c => c.slice(0, nivel).join("|")));
     const pega = k => M.get(k) || M.set(k, {k, nome: k.split("|").pop(), n: 0, f: 0, c: 0, refs: []}).get(k);
     for (const e of publicadas) for (const q of e.qs || []) if (conta(e, q)) for (const k of chaves(QI.caminhos(q))) pega(k).n++;
@@ -1858,8 +1881,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const areas = [...new Set(publicadas.flatMap(e => (e.qs || []).filter(q => conta(e, q)).flatMap(q => QI.caminhos(q).map(c => c[0]))))].filter(Boolean).sort(cmp);
     const L = caiL = somaCai(), mx = Math.max(1, ...L.map(o => o.n)), mais = T(caiTudo ? "Menos" : "Mais");
     cx.hidden = !areas.length;
-    cx.innerHTML = `<div class="painel-h"><h2>${T("Estudar primeiro")}</h2><button class="foco-b" type="button" data-foco title="${T("Foco")}">${svgI(I.lapis)}<span>${esc(nomeFoco() || T("Escolher provas"))}</span></button>${caiEsp ? "" : `<select class="cai-area" aria-label="${T("Área")}"><option value="">${T("Todas")}</option>${areas.map(a => `<option value="${esc(a)}"${a === caiArea ? " selected" : ""}>${esc(a)}</option>`).join("")}</select>`}</div>
-      ${caiEsp ? `<div class="d-trilha"><button type="button" data-caivolta>${T(caiArea || "Todas")}</button> › <span>${esc(caiEsp[1])}</span></div>` : ""}
+    cx.innerHTML = `<div class="painel-h"><h2>${T("Estudar primeiro")}</h2><button class="foco-b" type="button" data-foco title="${T("Foco")}">${svgI(I.lapis)}<span>${esc(nomeFoco() || T("Escolher provas"))}</span></button>${caiEsp ? "" : `<select class="cai-area" aria-label="${T("Área")}"><option value="">${T("Todas")}</option>${opcAreas(areas, caiArea)}</select>`}</div>
+      ${caiEsp ? `<div class="d-trilha"><button type="button" data-caivolta>${T(caiArea.replace("@", "") || "Todas")}</button> › <span>${esc(caiEsp[1])}</span></div>` : ""}
       ${!L.length ? `<p class="des-vazio">${T("Sem dados")}</p>` : `<table class="cai-t"><thead><tr><th class="c1" scope="col">${T(caiEsp ? "tema" : "especialidade")}</th><th scope="col">${T("nas provas")}</th><th class="c3 cf" scope="col">${T("feitas")}</th><th class="c3" scope="col">${T("acerto")}</th><td class="c4"></td></tr></thead><tbody>${(caiTudo ? L : L.slice(0, CAI_N)).map(o => {
         const falta = 100 * o.pr / o.n;
         return `<tr><th class="c1" scope="row">${caiEsp ? esc(o.nome) : `<button class="ir" type="button" data-caientra="${esc(o.k)}">${esc(o.nome)}</button>`}</th>
@@ -1877,7 +1900,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     if (t.closest("[data-caivolta]")){ caiEsp = null; caiTudo = false; desenharCai(); foca(".cai-area"); return; }
     if (t.closest("[data-caimais]")){ caiTudo = !caiTudo; desenharCai(); foca("[data-caimais]"); }
   });
-  document.addEventListener("change", ev => { if (ev.target.matches("#cai .cai-area")){ caiArea = ev.target.value; caiTudo = false; desenharCai(); $("#cai .cai-area").focus({preventScroll: true}); } });
+  document.addEventListener("change", ev => { if (ev.target.id === "expArea"){ expArea = ev.target.value; desenhar(); window.scrollTo(0, 0); $("#expArea").focus({preventScroll: true}); return; }
+    if (ev.target.matches("#cai .cai-area")){ caiArea = ev.target.value; caiTudo = false; desenharCai(); $("#cai .cai-area").focus({preventScroll: true}); } });
 
   function desenharDesempenho(){
     const D = dadosDes(); desCache = D;
@@ -2137,6 +2161,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
      ou em todos se ainda não há lista nele */
   let expIdi = null;
   const MOTIVOS = [["gabarito", "Gabarito errado"], ["improprio", "Conteúdo impróprio"], ["autoral", "Direito autoral"], ["outro", "Outro"]];
+  /* motivo da recusa (2026-12-25): o administrador escolhe, o autor vê no aviso e no menu da lista */
+  const RECUSAS = [MOTIVOS[0], ["incompleta", "Incompleta"], ["repetida", "Repetida"], ["categoria", "Categoria errada"], ...MOTIVOS.slice(1)];
+  const porQue = m => { const x = RECUSAS.find(y => y[0] === m); return x ? T(x[1]) : ""; };
   let comunidade = null, carregandoCom = false;   /* listas da comunidade (Explorar), lidas da nuvem */
   const idiomaDe = e => ["pt", "en", "es"].includes(e.idioma) ? e.idioma : "pt";
   /* ---------- perfis de outras pessoas (2026-12-17: da nuvem, no lugar dos 2 de exemplo) ----------
@@ -2194,7 +2221,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     if (aba() === "explorar" && !perfilAberto()) desenhar();
   }
   function desenharTerceiro(u){
-    $("#expIdi").innerHTML = $("#expCats").innerHTML = ""; pintaFiltroExp(false); lerCapas();
+    $("#expIdi").innerHTML = $("#expCats").innerHTML = ""; $("#expArea").hidden = true; pintaFiltroExp(false); lerCapas();
     const volta = $("#expVolta"); volta.hidden = false; volta.dataset.expcat = ""; volta.innerHTML = svgI(I.seta) + esc(T("Explorar"));
     if (!pessoas.has(u)) carregarPessoa(u);
     const v = pessoas.get(u);
@@ -2224,7 +2251,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* categorias (fileiras): por origem, por grande área (a lista entra se ao menos 10% das questões são da área) e por disciplina.
      Fileira com menos de 2 listas não aparece. Com milhares de listas, cada fileira vira uma consulta paginada na nuvem;
      aqui ela já desenha aos poucos (POR_VEZ cartões, mais quando a rolagem chega perto do fim). */
-  let expCat = "";
+  let expCat = "", expArea = "";   /* tipo de prova e área ("Cirurgia" ou "@Medicina"): valem juntos */
+  /* opções de área: o grupo (escolhe tudo dele) e as áreas recuadas embaixo */
+  const opcAreas = (L, sel) => { const o = (v, t, r) => `<option value="${esc(v)}"${v === sel ? " selected" : ""}>${r ? "&nbsp;&nbsp;&nbsp;" : ""}${esc(T(t))}</option>`;
+    return QI.agrupar(L).map(([g, as]) => g ? o("@" + g, g) + as.map(a => o(a, a, 1)).join("") : o(as[0], as[0])).join(""); };
   const POR_VEZ = 12;
   /* Categorias (2026-12-24): tipo de prova e grande área. Lista da comunidade: as que o autor escolheu (até 3); sem escolha, tipo e área dela.
      Na abertura, a lista da faculdade aparece em Faculdade e também na área dela (Vítor, 2026-12-24); as outras, em uma fileira só; os botões do alto mostram a categoria inteira */
@@ -2236,8 +2266,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function itensExp(L, ok){
     const r = L.map(e => { const conta = {}, n = (e.qs || []).length || 1; for (const q of e.qs || []) if (q && q[3]) conta[q[3]] = (conta[q[3]] || 0) + 1;
       const f = finCat(e), dona = Object.keys(conta).find(a => conta[a] / n >= .6);
-      return {k: e.id, cats: [f, ...CATS_AREA.filter((a, i) => (conta[a] || 0) / n >= (i < 5 ? .1 : .4))], fila: f === "Faculdade" && dona ? [f, dona] : [f], pts: estD_(e.id) * 2, ano: +e.ano || 0, nome: nomeDe(e), html: s => cartaoExp(e, s)}; });
-    for (const x of ok){ const c = catsCom(x); r.push({k: "c:" + x.c, com: 1, cats: c, fila: c.length ? c : ["Faculdade"], pts: (x.estrelas || 0) * 2 + (x.adicoes || 0), ano: Math.max(0, ...(x.anos || []).map(Number)), nome: x.titulo || "", html: s => cartaoCom(x, "", s)}); }
+      return {k: e.id, cats: [f, ...CATS_AREA.filter((a, i) => (conta[a] || 0) / n >= (i < 5 ? .1 : .4))], fila: f === "Faculdade" && dona ? [f, dona] : [f], pts: estD_(e.id) * 2, ano: +e.ano || 0, nome: nomeDe(e), e, html: s => cartaoExp(e, s)}; });
+    for (const x of ok){ const c = catsCom(x); r.push({k: "c:" + x.c, com: 1, cats: c, fila: c.length ? c : ["Faculdade"], pts: (x.estrelas || 0) * 2 + (x.adicoes || 0), ano: Math.max(0, ...(x.anos || []).map(Number)), nome: x.titulo || "", x, html: s => cartaoCom(x, "", s)}); }
     return r.sort((a, b) => b.pts - a.pts || b.ano - a.ano || cmp(a.nome, b.nome));   /* mais estrelas na frente; depois, as mais novas */
   }
   function filasExp(T_){
@@ -2246,6 +2276,62 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     /* área com uma lista só: não vira fileira; a lista vai para Faculdade, se não estiver em outra */
     for (const [c, l] of [...M]) if (CATS_AREA.includes(c) && l.length < 2){ M.delete(c); if (l[0].fila.every(y => !M.has(y))) por("Faculdade", l[0]); }
     return [...CATS_TIPO.filter(c => c !== "Faculdade"), ...CATS_AREA, "Faculdade"].filter(c => M.has(c)).map(c => [c, M.get(c).sort((a, b) => T_.indexOf(a) - T_.indexOf(b))]);
+  }
+  /* ---------- "Para você" (2026-12-25): calculado no aparelho, sem leitura da nuvem ----------
+     qi:_estudo = {"t:<tipo>": 1, c: curso, f: faculdade, s: semestre, off: 1}, sincroniza como o foco. Tudo opcional.
+     Pontos de cada lista: tipos escolhidos e provas do foco (4 cada), pontos fracos (até 4), o que a pessoa mais faz (até 3 pelo tipo
+     e 2 pela área), faculdade (2), curso e semestre (1,5 cada); estrelas e ano só desempatam. Sem escolha e com menos de 20 respostas, não aparece. */
+  const LS_ESTUDO = "qi:_estudo", CURSOS = [["Medicina", CATS_AREA.slice(0, 5)], ["Direito", ["Direito"]], ["Administração", ["Administração e Sociedade"]], ["Engenharia", ["Exatas e Tecnologia"]], ["Computação", ["Exatas e Tecnologia"]],
+    ["Matemática", ["Exatas e Tecnologia"]], ["Letras", ["Linguagens"]], ["História", ["Ciências Humanas"]], ["Geografia", ["Ciências Humanas"]], ["Biologia", ["Ciências da Natureza"]], ["Física", ["Ciências da Natureza"]], ["Química", ["Ciências da Natureza"]],
+    ["Enfermagem", ["Medicina Preventiva"]], ["Farmácia", []], ["Odontologia", []], ["Psicologia", []], ["Fisioterapia", []], ["Nutrição", []], ["Veterinária", []]];
+  const estudo = () => lsJ(LS_ESTUDO) || {};
+  function gosto(){
+    const E = estudo(); if (E.off) return null;
+    const D = dadosDes(), feitas = D.filter(x => x.st.some(Boolean)), n = feitas.length, F = foco(), tipos = CATS_TIPO.filter(c => E["t:" + c]), usa = n >= 20, parte = {}, tipoDe = {};
+    if (!tipos.length && !E.c && !E.f && !F.size && !usa) return null;
+    if (usa) for (const x of feitas){ const e = acha(x.ref[0]), t = tipoDe[x.ref[0]] ||= e ? finCat(e) : ""; for (const k of new Set([t, x.area])) if (k) parte[k] = (parte[k] || 0) + 1 / n; }
+    const cur = E.c ? (CURSOS.find(([c]) => sem(E.c).startsWith(sem(c))) || [, []])[1] : [], fim = cur === CURSOS[0][1] && +E.s >= 9 ? ["Residência", "Enamed"] : cur === CURSOS[0][1] && +E.s ? ["Faculdade"] : [];
+    /* quanto a pessoa quer cada categoria: ordena também as fileiras */
+    const cat = c => (tipos.includes(c) ? 4 : 0) + 3 * (CATS_TIPO.includes(c) ? 1 : 2 / 3) * (parte[c] || 0) + (cur.includes(c) ? 1.5 : 0) + (fim.includes(c) ? 1.5 : 0);
+    return {cat, foco: F, fac: sem(E.f || "").trim(), fracos: new Set(pontosFracos(D).slice(0, 12).map(o => o.k))};
+  }
+  function paraVoce(T_, G){
+    const eu = (NUVEM.usuario() || {}).uid, hoje = new Date().getFullYear(), por = {}, maior = L => Math.max(0, ...L);
+    /* fora: as próprias e as já começadas; as que já estão na Minha lista vêm um pouco depois */
+    const feitos = id => { const e = acha(id); return e && e.itens ? QI.progresso(e.id, e.itens).feitos : 0; }, tem = i => i.e ? naMinha(i.e) : !!acha("aut-lk-" + i.x.c);
+    const L = T_.filter(i => i.e ? !feitos(i.e.id) : i.x.dono !== eu && !feitos("aut-lk-" + i.x.c)).map(i => {
+      const banca = i.e ? i.e.banca || "" : i.x.banca || "", temas = i.e ? (i.e.qs || []).map(q => QI.caminhos(q).filter(c => c[2]).map(c => c.slice(0, 3).join("|"))) : (i.x.assuntos || []).map(a => [a]);
+      const fr = temas.length ? temas.filter(t => t.some(k => G.fracos.has(k))).length / temas.length : 0;
+      const p = maior(i.cats.filter(c => CATS_TIPO.includes(c)).map(G.cat)) + maior(i.cats.filter(c => CATS_AREA.includes(c)).map(G.cat)) + (banca && G.foco.has(banca) ? 4 : 0) + 4 * Math.min(1, 3 * fr)
+        + (G.fac.length > 1 && banca && sem(nomeBanca(banca)).includes(G.fac) ? 2 : 0);
+      return {i, banca, p, d: p - (tem(i) ? 1 : 0) + Math.min(.5, i.pts / 20) + (i.ano ? Math.max(0, .5 - (hoje - i.ano) / 10) : 0)};
+    }).filter(o => o.p >= 1).sort((a, b) => b.d - a.d);
+    /* variedade: no máximo 3 da mesma banca, para uma só não tomar a fileira */
+    const r = L.filter(o => !o.banca || (por[o.banca] = (por[o.banca] || 0) + 1) <= 3).slice(0, POR_VEZ).map(o => o.i);
+    return r.length >= 3 ? r : [];
+  }
+  function pintaEstudo(E){
+    $("#esL").innerHTML = `<div class="aj-l"><div class="chips" role="group" aria-labelledby="esT">${CATS_TIPO.map(c => `<button class="chip" type="button" data-es="${esc(c)}" aria-pressed="${!!E["t:" + c]}">${T(c)}</button>`).join("")}</div></div>
+      <div class="aj-l"><input type="text" id="esC" list="dlCurso" maxlength="40" placeholder="${T("Curso")}" aria-label="${T("Curso")}" autocomplete="off" value="${esc(E.c || "")}"><input type="text" id="esF" maxlength="60" placeholder="${T("Faculdade")}" aria-label="${T("Faculdade")}" autocomplete="off" value="${esc(E.f || "")}"><input type="text" id="esS" inputmode="numeric" maxlength="2" placeholder="${T("Semestre")}" aria-label="${T("Semestre")}" autocomplete="off" value="${esc(E.s || "")}"></div>`;
+    $("#dlCurso").innerHTML = CURSOS.map(([c]) => `<option value="${esc(T(c))}">`).join("");
+  }
+  function abrirEstudo(){ pintaEstudo(estudo()); $("#dlgEst [data-fechar]").textContent = T(Object.keys(estudo()).length ? "Cancelar" : "Pular"); $("#dlgEst").showModal(); }
+  $("#dlgEst").addEventListener("click", ev => {
+    const d = ev.currentTarget; if (ev.target === d || ev.target.closest("[data-fechar]")){ d.close(); return; }
+    const b = ev.target.closest("[data-es]"); if (b){ b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); return; }
+    if (!ev.target.closest("#esOk")) return;
+    const o = {}, c = $("#esC").value.trim(), s = $("#esS").value.replace(/\D/g, ""), pt = CURSOS.find(([x]) => T(x) === c);
+    $$("#dlgEst [data-es]").forEach(x => { if (x.getAttribute("aria-pressed") === "true") o["t:" + x.dataset.es] = 1; });
+    if (c) o.c = pt ? pt[0] : c; if ($("#esF").value.trim()) o.f = $("#esF").value.trim(); if (+s) o.s = String(+s); if (estudo().off) o.off = 1;
+    try { localStorage.setItem(LS_ESTUDO, JSON.stringify(o)); } catch(e){}
+    d.close(); if (!$("#principal").hidden) desenhar(); if ($("#dlgAjustes").open) pintaAjustes();
+  });
+  /* primeira vez: depois da apresentação e de entrar; quem já respondeu em outro aparelho não vê (espera a sincronização) */
+  const LS_PERG = "qi-site:perguntar";
+  function perguntarEstudo(){
+    let v = null; try { v = localStorage.getItem(LS_PERG); } catch(e){} if (!v) return;
+    setTimeout(() => { if (document.querySelector("dialog[open]") || !$("#boas").hidden || $("#principal").hidden) return;
+      try { localStorage.removeItem(LS_PERG); } catch(e){} if (!Object.keys(estudo()).length) abrirEstudo(); }, 2500);
   }
   function desenharExplorar(termo){
     const pa = perfilAberto(); if (pa) return desenharTerceiro(pa);
@@ -2258,11 +2344,14 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       `<button class="chip" type="button" data-expi="${c}" aria-pressed="${c === expIdi}">${esc(n)}</button>`).join("") : "";
     const L = todas.filter(e => !expIdi || idiomaDe(e) === expIdi);
     lerCapas();
-    const TD = itensExp(L, (comunidade || {}).ok || []), temCat = [...CATS_TIPO, ...CATS_AREA].filter(c => TD.some(i => i.cats.includes(c))), volta = $("#expVolta");
-    if (expCat && !temCat.includes(expCat)) expCat = "";
+    const TD = itensExp(L, (comunidade || {}).ok || []), volta = $("#expVolta");
+    const noTipo = i => !expCat || i.cats.includes(expCat), naAr = i => !expArea || i.cats.some(c => CATS_AREA.includes(c) && QI.naArea(c, expArea));
+    if (!TD.some(i => noTipo(i) && naAr(i))) expCat = expArea = "";
+    const temCat = CATS_TIPO.filter(c => TD.some(i => i.cats.includes(c) && naAr(i))), temAr = CATS_AREA.filter(a => TD.some(i => i.cats.includes(a) && noTipo(i)));
     let html = "";
     const filtra = pintaFiltroExp(true);
-    $("#expCats").innerHTML = termo || filtra || temCat.length < 2 ? "" : ["", ...temCat].map(c => `<button class="chip" type="button" data-expcat="${esc(c)}" aria-pressed="${c === expCat}">${T(c || "Tudo")}</button>`).join("");
+    $("#expCats").innerHTML = termo || filtra || (temCat.length < 2 && !expCat && !expArea) ? "" : ["", ...temCat].map(c => `<button class="chip" type="button" data-expcat="${esc(c)}" aria-pressed="${c === expCat && (!!c || !expArea)}">${T(c || "Tudo")}</button>`).join("");
+    { const s = $("#expArea"); s.hidden = !temAr.length || !!termo || filtra; s.classList.toggle("on", !!expArea); s.setAttribute("aria-label", T("Área")); s.innerHTML = `<option value="">${T("Área")}</option>` + opcAreas(temAr, expArea); }
     { const a = $("#expCats [aria-pressed=\"true\"]"), cx = $("#expCats"); if (a) cx.scrollLeft = a.offsetLeft - cx.offsetLeft - 60; }
     if (termo || filtra){   /* busca e filtro: resultado em grade */
       volta.hidden = true;
@@ -2275,13 +2364,14 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       if (pes.length) html += `<section class="secao"><h2>${T("Perfis")}</h2><div class="grade-pessoas">${pes.map(cartaoPessoa).join("")}</div></section>`;
       if (vis.length) html += `<section class="secao"><h2>${T("Listas")}</h2><div class="grade exp-grade">${vis.map(e => cartaoExp(e)).join("")}</div></section>`;
       if (com.length) html += `<section class="secao"><h2>${T("Da comunidade")}</h2><div class="grade exp-grade">${com.map(x => cartaoCom(x)).join("")}</div></section>`;
-    } else if (expCat){   /* uma categoria inteira, em grade */
+    } else if (expCat || expArea){   /* uma categoria inteira, em grade */
       volta.hidden = true;
-      html = `<div class="grade exp-grade">${TD.filter(i => i.cats.includes(expCat)).map(i => i.html()).join("")}</div>`;
+      html = `<div class="grade exp-grade">${TD.filter(i => noTipo(i) && naAr(i)).map(i => i.html()).join("")}</div>`;
     } else {
       volta.hidden = true;
       const seta = (k, d, i) => `<button class="fila-seta ${k}" type="button" data-rola="${d}" aria-label="${esc(T(i))}"${k === "ant" ? " hidden" : ""}>${svgI(I.seta)}</button>`, setas = seta("ant", -1, "Anterior") + seta("prox", 1, "Próxima");
-      html = filasExp(TD).map(([c, l]) => `<section class="fila">
+      const G = gosto(), pv = G ? paraVoce(TD, G) : [], FE = filasExp(TD); if (G) FE.sort((a, b) => G.cat(b[0]) - G.cat(a[0]));   /* a ordenação mantém a ordem de sempre nos empates */
+      html = FE.map(([c, l]) => `<section class="fila">
         <button class="fila-t" type="button" data-expcat="${esc(c)}">${esc(T(c))}${svgI(I.seta)}</button>
         <div class="fila-c"><div class="trilho">${l.slice(0, POR_VEZ).map(i => i.html()).join("")}${l.length > POR_VEZ ? `<button class="ver-mais" type="button" data-expcat="${esc(c)}">${T("Ver todas")}<small>${TD.filter(i => i.cats.includes(c)).length}</small></button>` : ""}</div>${setas}</div></section>`).join("");
       const eu = (NUVEM.usuario() || {}).uid, pes = autoresCom().filter(p => p.uid !== eu);
@@ -2292,6 +2382,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       html = (C.peds && C.peds.length ? `<section class="fila"><h2 class="fila-t" style="cursor:default">${T("Pedidos de Premium")} <span class="m">${C.peds.length}</span></h2><div class="fila-c"><div class="trilho">${C.peds.map(cartaoPed).join("")}</div></div></section>` : "")
         + filaCom(T("Na fila"), C.fila, "fila") + filaCom(T("Denúncias"), (C.den || []).map(d => Object.assign({}, (C.ok || []).find(x => x.c === d.c) || {titulo: d.c}, d)), "den")
         + (C.avs && C.avs.length ? `<section class="fila"><h2 class="fila-t" style="cursor:default">${T("Avisos de erro")} <span class="m">${C.avs.length}</span></h2><div class="fila-c"><div class="trilho">${C.avs.map(cartaoAviso).join("")}</div></div></section>` : "")
+        + (pv.length ? `<section class="fila"><button class="fila-t pv" type="button" data-estudo title="${esc(T("Com base no que você estuda"))}">${T("Para você")}${svgI(I.lapis)}</button><div class="fila-c"><div class="trilho">${pv.map(i => i.html()).join("")}</div>${setas}</div></section>` : "")
         + filasSociais(C.ok || []).map(([n, xs]) => filaCom(T(n), xs)).join("") + html;
     }
     $("#expL").innerHTML = html || `<div class="vazio"><p>${L.length ? T("Nada encontrado") : T("Nenhuma lista publicada")}</p></div>`;
@@ -2595,7 +2686,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 
   async function carregarImportadas(){
     try {
-      doAparelho = (await QI.importadas.listar()).map(r => ({
+      const guardadas = await QI.importadas.listar(); QI.gemeas.vincular(guardadas.flatMap(r => QI.gemeas.marcas(r.prova))).catch(() => {});   /* questões que já estão em outra lista */
+      doAparelho = guardadas.map(r => ({
         id: r.prova.id, titulo: r.prova.titulo, descricao: r.prova.descricao, disciplina: r.prova.disciplina, origem: r.prova.origem,
         banca: r.prova.banca, ano: r.prova.ano, finalidade: r.prova.finalidade, semestre: r.prova.semestre, blocos: QI.blocosDe(r.prova),
         n: r.prova.questoes.length, itens: QI.itensDe(r.prova), qs: QI.qsDe(r.prova), escolha: QI.escolha.ops(r.prova), pendente: r.prova.pendente && typeof r.prova.pendente === "object" ? r.prova.pendente : null, capa: /^data:image\/(png|jpe?g|webp|gif);base64,/.test(r.prova.capa || "") ? r.prova.capa : "", importadaEm: r.importadaEm, importada: true, editavel: !!r.fonte, link: (r.link && r.link.c) || "", pub: !!(r.link && r.link.pub), origemLink: r.origemLink || null}));
@@ -2613,7 +2705,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     try { publicadas = await QI.catalogo(chave); } catch(e){ publicadas = []; aviso(T(e.message)); }
     QI.minhas.iniciar(publicadas);
     desenhar();
-    abrirLinkPend(); abrirListaPend(); premPend();
+    abrirLinkPend(); abrirListaPend(); premPend(); perguntarEstudo();
     setTimeout(() => QI_COPIA.sozinha(), 8000);   /* cópia da semana, depois da sincronização da abertura */
   }
 
@@ -2784,11 +2876,14 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   let ctP = null;   /* {id, sel, novo} */
   function pintaCats(){
     const g = (n, L) => `<div class="aj-l"><span>${T(n)}</span><div class="chips">${L.map(c => `<button class="chip" type="button" data-ct="${esc(c)}" aria-pressed="${ctP.sel.includes(c)}">${T(c)}</button>`).join("")}</div></div>`;
-    $("#ctL").innerHTML = g("Tipo", CATS_TIPO) + g("Área", CATS_AREA); $("#ctN").textContent = ctP.sel.length + "/" + CATS_MAX;
+    $("#ctL").innerHTML = g("Tipo", CATS_TIPO) + QI.agrupar(CATS_AREA).filter(x => x[0]).map(([n, L]) => g(n, L)).join("") + g("Outras", CATS_AREA.filter(a => !QI.grupoDe(a))); $("#ctN").textContent = ctP.sel.length + "/" + CATS_MAX;
     $("#ctOk").disabled = !ctP.sel.length; $("#ctOk").textContent = T(ctP.novo ? "Publicar" : "Salvar");
   }
   function publicarExp(id, trocar){
-    if (precisaConta()) return; let e = acha(id); if (!e) return; if (e.mosaico){ if (!trocar && !segueMos(e)) return; e = mosParaExp(e); }
+    if (precisaConta()) return; let e = acha(id); if (!e) return;
+    if (!trocar && !e.mosaico){ const c = QI.gemeas.copia((e.qs || []).map(q => id + "|" + q[0])), o = c && publicadas.find(x => x.id === c[0]);
+      if (o && !confirm(T("Já existe no Explorar: {x}. Publicar?", {x: nomeDe(o)}))) return; }
+    if (e.mosaico){ if (!trocar && !segueMos(e)) return; e = mosParaExp(e); }
     const x = trocar && ((comunidade || {}).ok || []).find(y => y.c === e.link), i = itensExp([e], [])[0];
     ctP = {id, novo: !trocar, sel: x ? catsCom(x) : i.cats.slice(0, CATS_MAX)}; pintaCats(); $("#dlgCats").showModal();
   }
@@ -2800,7 +2895,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   async function mandarExp(id, cats){
     try {
       const c = await NUVEM.explorar.publicar(id, cats), direto = NUVEM.explorar.confiavel ? await NUVEM.explorar.confiavel() : false;   /* autor de confiança: entra direto */
-      const m = expSt(); m[c] = direto ? "ok" : "fila"; gravarExpSt(m); if (direto) comunidade = null;
+      const m = expSt(); m[c] = direto ? "ok" : "fila"; delete m["m:" + c]; gravarExpSt(m); if (direto) comunidade = null;
       await carregarImportadas(); desenhar(); aviso(T(direto ? "No Explorar" : "Enviada para aprovação"));
     }
     catch(e){ aviso(T(e && e.code === "limite" ? "Limite de 20 links" : e && e.code === "sem-catalogo" ? "Só questões do Darcy" : "Sem conexão")); }
@@ -2910,8 +3005,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const itens = [{txt: T("Abrir"), ico: I.link, fazer: () => abrirCom(c)}];
     if (tipo === "fila") itens.push({txt: T("Aprovar"), ico: I.aprovar, fazer: () => feito(() => NUVEM.explorar.decidir(c, "ok"), "Aprovada")},
       {txt: T("Aprovar e confiar"), ico: I.aprovar, fazer: () => feito(async () => { await NUVEM.explorar.decidir(c, "ok"); await NUVEM.explorar.confiar(x.dono, true); pessoas.clear(); }, "Autor de confiança")},
-      {txt: T("Recusar"), ico: I.recusar, perigo: true, fazer: () => feito(() => NUVEM.explorar.decidir(c, "nao"), "Recusada")});
-    else itens.push({txt: T("Tirar do Explorar"), ico: I.despublicar, perigo: true, fazer: () => feito(async () => { await NUVEM.explorar.decidir(c, "nao"); await NUVEM.explorar.ignorar(x.id); }, "Fora do Explorar")},
+      {txt: T("Recusar"), ico: I.recusar, perigo: true, fazer: () => acoes(T("Motivo"), RECUSAS.map(([m, n]) => ({txt: T(n), ico: I.recusar, fazer: () => feito(() => NUVEM.explorar.decidir(c, "nao", m), "Recusada")})))});
+    else itens.push({txt: T("Tirar do Explorar"), ico: I.despublicar, perigo: true, fazer: () => feito(async () => { await NUVEM.explorar.decidir(c, "nao", x.motivo); await NUVEM.explorar.ignorar(x.id); }, "Fora do Explorar")},
       {txt: T("Ignorar"), ico: I.recusar, fazer: () => feito(() => NUVEM.explorar.ignorar(x.id), "Ignorada")});
     acoes(x.titulo || ((comunidade.ok || []).find(y => y.c === c) || {}).titulo || T("Lista compartilhada"), itens);
   }
@@ -3003,11 +3098,15 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   $("#dlgIntro").addEventListener("close", () => { linkRec = null; });
 
   /* ---------- opções da prova ---------- */
+  /* lista recusada: o motivo e o reenvio, no alto do menu */
+  const recusada = e => { const m = expSt(); if (!e.pub || m[e.link] !== "nao") return [];
+    return [{txt: T("Recusada") + (porQue(m["m:" + e.link]) ? ": " + porQue(m["m:" + e.link]) : ""), nota: true, desligado: true, fazer(){}}, {txt: T("Enviar de novo"), ico: I.publicar, fazer: () => publicarExp(e.id)}]; };
   function opcoesProva(id){
     const e = acha(id); if (!e) return;
     if (e.mosaico) return opcoesMosaico(e);
     const nome = nomeDe(e), renomeada = nome !== e.titulo;
     const itens = [
+      ...recusada(e),
       ...(e.editavel ? [{txt: T("Editar"), ico: I.lapis, fazer: async () => { const r = await QI.importadas.ler(id); if (r && r.fonte) abrirEditor(r); }}] : []),
       ...(e.importada && !e.origemLink ? [{txt: T("Capa"), ico: I.imagem, fazer: () => mudarCapa(id)}, ...(e.capa ? [{txt: T("Tirar capa"), ico: I.tirar, fazer: () => mudarCapa(id, true)}] : [])] : []),
       {txt: T("Renomear"), ico: I.lapis, fazer: async () => {
@@ -3030,7 +3129,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       ...(e.origemLink ? [{txt: T("Denunciar"), ico: I.bandeira, fazer: () => denunciar(e.origemLink.c, nome)}] : []),
       {txt: e.importada ? T("Excluir") : T("Tirar da Minha lista"), ico: e.importada ? I.lixo : I.tirar, perigo: true, fazer: () => excluir(e)}
     ];
-    if (renomeada) itens.splice(1, 0, {txt: T("Nome original"), ico: I.volta, fazer: () => { QI.org.renomear(id, ""); desenhar(); }});
+    if (renomeada) itens.splice(itens.findIndex(x => x.txt === T("Renomear")) + 1, 0, {txt: T("Nome original"), ico: I.volta, fazer: () => { QI.org.renomear(id, ""); desenhar(); }});
     acoes(nome, itens);
   }
   function excluir(e){
@@ -3057,6 +3156,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function opcoesMosaico(e){
     const m = QI.mosaicos.ler(e.id); if (!m) return;
     acoes(m.nome, [
+      ...recusada(e),
       {txt: T("Renomear"), ico: I.lapis, fazer: async () => { const n = await pedirTexto(T("Renomear"), m.nome); if (n){ QI.mosaicos.gravar(m.id, n, m.refs, m.sim ? {sim: m.sim} : m.f ? {f: m.f, fora: m.fora} : null); desenhar(); subirMos(m.id); } }},
       ...(m.sim || m.de ? [] : [{txt: T("Editar"), ico: BI.camadas, fazer: () => abrirMosaico(m.id)}]),
       {txt: T("Mover"), ico: I.mover, fazer: () => escolherPasta(T("Mover para"), QI.org.pastaDe(m.id), new Set(), destino => { QI.org.mover(m.id, destino); desenhar(); aviso(T("Movido")); })},
@@ -3109,9 +3209,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* ---------- filtro do Explorar (2026-12-23): as abas do mosaico, contando listas em vez de questões ----------
      Lista do site: entra se ao menos uma questão passa em tudo. Lista da comunidade: só tem o resumo (metaExp), então cada aba
      é conferida com o que a lista declara. Banca fora da lista conhecida vira "Outras". */
+  const abertosDe = F => new Set(F.ass.flatMap(k => { const a = k.split("|")[0], g = QI.grupoDe(a); return g ? ["@" + g, a] : [a]; }));
   const EXP_ABAS = MOS_ABAS.slice(0, 5);
   let expF = null;
-  const chavesDe = cams => new Set(cams.flatMap(c => c.map((_, j) => c.slice(0, j + 1).join("|"))));
+  const chavesDe = cams => new Set(cams.flatMap(c => [QI.grupoDe(c[0]) && "@" + QI.grupoDe(c[0]), ...c.map((_, j) => c.slice(0, j + 1).join("|"))].filter(Boolean)));
   function universoExp(L){
     const U = [], conhece = new Set(Object.keys(QI.BANCAS)), txt = v => (Array.isArray(v) ? v : []).map(String);
     for (const e of L) for (const x of e.qs || []) if (x[2] || e.banca) conhece.add(x[2] || e.banca);
@@ -3142,7 +3243,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   }
   function abrirFiltroExp(){
     const L = publicadas.filter(e => !expIdi || idiomaDe(e) === expIdi), F = JSON.parse(JSON.stringify(expF || novoF()));
-    mos = {exp: true, id: null, L, U: universoExp(L), F, fora: new Set(), aba: "ass", termo: "", abertos: new Set(F.ass.map(k => k.split("|")[0]))};
+    mos = {exp: true, id: null, L, U: universoExp(L), F, fora: new Set(), aba: "ass", termo: "", abertos: abertosDe(F)};
     abreMos(T("Filtros"));
   }
   /* o mesmo diálogo serve ao mosaico e ao Explorar */
@@ -3164,7 +3265,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     }
     return true;
   }
-  const escolhidasMos = () => mos.U.filter(x => passaMos(x, mos.F));
+  const escolhidasMos = () => { const L = mos.U.filter(x => passaMos(x, mos.F)); return mos.exp ? L : QI.gemeas.unicas(L, x => x.k, horaRef(x => x.k)); };   /* a mesma questão em duas listas entra uma vez */
   function finalMos(){
     let r = escolhidasMos().filter(x => !mos.fora.has(x.k));
     const mx = +mos.F.max || 0;
@@ -3183,7 +3284,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       const tem = new Set(m.refs.map(x => x[0] + "|" + x[1]));
       F.lista = [...extra]; U.forEach(x => { if (extra.has(x.pid) && !tem.has(x.k)) fora.add(x.k); });
     }
-    mos = {id: m ? m.id : null, L, U, F, fora, aba: "ass", termo: "", abertos: new Set(F.ass.map(k => k.split("|")[0]))};
+    mos = {id: m ? m.id : null, L, U, F, fora, aba: "ass", termo: "", abertos: abertosDe(F)};
     $("#mosNome").value = r ? r.nome : m ? m.nome : "";
     abreMos(m ? T("Editar mosaico") : T("Novo mosaico"));
     if (!m && !r && L.length) $("#mosNome").focus();
@@ -3193,7 +3294,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const {L, U} = universoMos(new Set()), F = novoF();
     if (cam.length) F.ass = [cam.join("|")];
     F.sit = ["errada"];
-    mos = {id: null, L, U, F, fora: new Set(), aba: "qs", termo: "", abertos: new Set(cam.slice(0, 1))};
+    mos = {id: null, L, U, F, fora: new Set(), aba: "qs", termo: "", abertos: abertosDe(F)};
     $("#mosNome").value = [T("Erradas"), cam[cam.length - 1]].filter(Boolean).join(" · ");
     abreMos(T("Novo mosaico"));
   }
@@ -3221,7 +3322,11 @@ body.arrasto .card.pasta.proibida{opacity:.4}
         const e1 = A.get(ar) || A.set(ar, new Map()).get(ar), e2 = e1.get(es || "") || e1.set(es || "", new Map()).get(es || "");
         const e3 = e2.get(te || "") || e2.set(te || "", new Set()).get(te || ""); if (st) e3.add(st); }
       let h = busca("Filtrar assunto");
-      for (const ar of [...A.keys()].sort(cmp)){
+      /* 1º nível: Medicina, Ensino médio e as áreas sem grupo; as áreas do grupo abrem dentro dele */
+      for (const [gr, ars] of QI.agrupar([...A.keys()])){
+      let hg = "", marca = h;
+      if (gr) h = "";
+      for (const ar of ars.sort(cmp)){
         let corpo = "", achou = false;
         for (const es of [...A.get(ar).keys()].sort(cmp)){
           let ls = "";
@@ -3238,6 +3343,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
         if (!achou) continue;
         const ab = termo || mos.abertos.has(ar);
         h += `<div class="mos-ar${ab ? " aberto" : ""}"><div class="mos-ar-h"><input type="checkbox" data-md="ass" data-mv="${esc(ar)}"${F.ass.includes(ar) ? " checked" : ""} aria-label="${esc(ar)}"><button type="button" data-mar="${esc(ar)}" aria-expanded="${!!ab}">${esc(ar)}<span class="n">${N.get(ar) || 0}</span>${svgI(I.seta)}</button></div>${ab ? corpo : ""}</div>`;
+      }
+      if (gr){ hg = h; h = marca; const kg = "@" + gr, ab = termo || mos.abertos.has(kg); if (!hg) continue;
+        h += `<div class="mos-ar mos-gr${ab ? " aberto" : ""}"><div class="mos-ar-h"><input type="checkbox" data-md="ass" data-mv="${esc(kg)}"${F.ass.includes(kg) ? " checked" : ""} aria-label="${esc(T(gr))}"><button type="button" data-mar="${esc(kg)}" aria-expanded="${!!ab}">${esc(T(gr))}<span class="n">${N.get(kg) || 0}</span>${svgI(I.seta)}</button></div>${ab ? `<div class="mos-gc">${hg}</div>` : ""}</div>`; }
       }
       return h;
     }
@@ -3281,7 +3389,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     }
     return h;
   }
-  const ROT_MOS = {ass: k => k.split("|").pop(), banca: v => v === "Sem banca" || v === "Outras" ? T(v) : v, lista: v => { const e = acha(v); return e ? nomeDe(e) : v; }, sit: v => T(({nova: "Não feitas", errada: "Erradas", certa: "Certas"})[v]),
+  const ROT_MOS = {ass: k => k[0] === "@" ? T(k.slice(1)) : k.split("|").pop(), banca: v => v === "Sem banca" || v === "Outras" ? T(v) : v, lista: v => { const e = acha(v); return e ? nomeDe(e) : v; }, sit: v => T(({nova: "Não feitas", errada: "Erradas", certa: "Certas"})[v]),
     dif: v => T(({f: "Fácil", m: "Média", d: "Difícil"})[v]), reg: v => T(v), fin: v => T(v)};
   function pintaMos(foco){
     if (!mos) return;
@@ -3305,7 +3413,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   }
   const alternaMos = (d, v) => { const L = mos.F[d], i = L.indexOf(v); if (i < 0) L.push(v); else L.splice(i, 1);
     /* assunto: marcar um ramo tira os filhos e os pais já marcados (o ramo já inclui tudo) */
-    if (d === "ass" && i < 0) mos.F.ass = L.filter(k => k === v || !(k.startsWith(v + "|") || v.startsWith(k + "|"))); };
+    if (d === "ass" && i < 0) { const dentro = (f, p) => p[0] === "@" ? f[0] !== "@" && QI.grupoDe(f.split("|")[0]) === p.slice(1) : f.startsWith(p + "|"); mos.F.ass = L.filter(k => k === v || !(dentro(k, v) || dentro(v, k))); } };
   $("#dlgMos").addEventListener("click", ev => {
     const d = ev.currentTarget, t = ev.target;
     if (t.closest("[data-fechar]")){ d.close(); mos = null; return; }
@@ -3318,7 +3426,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const ti = t.closest("[data-mtira]");
     if (ti){ const k = ti.dataset.mtira; if (k === "anul") mos.F.anul = false; else if (k === "max") mos.F.max = 0; else alternaMos(k, ti.dataset.mv); pintaMos(); return; }
     const ar = t.closest("[data-mar]"); if (ar){ const k = ar.dataset.mar; if (mos.abertos.has(k)) mos.abertos.delete(k); else mos.abertos.add(k); pintaMos(); return; }
-    if (t.closest("#mosOk") && mos.exp){ expF = mos.F; expCat = ""; d.close(); mos = null; desenhar(); window.scrollTo(0, 0); return; }
+    if (t.closest("#mosOk") && mos.exp){ expF = mos.F; expCat = expArea = ""; d.close(); mos = null; desenhar(); window.scrollTo(0, 0); return; }
     if (t.closest("#mosOk")){
       const nome = $("#mosNome").value.trim();
       if (!nome){ tremer($("#mosNome")); $("#mosNome").focus(); return; }
@@ -3721,6 +3829,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const p = t.closest("[data-prem]"); if (p){ fecharMenu(); abrirPremium(p.dataset.prem); return true; }
     if (t.closest("[data-premfecha]")){ try { localStorage.setItem(LS_FAIXA, String(Date.now())); } catch(e){} pintaFaixa(false); return true; }
     if (t.closest("[data-foco]")){ abrirFoco(); return true; }
+    if (t.closest("[data-estudo]")){ abrirEstudo(); return true; }
+    if (t.closest("[data-pvoff]")){ const o = estudo(); if (o.off) delete o.off; else o.off = 1; try { localStorage.setItem(LS_ESTUDO, JSON.stringify(o)); } catch(e){} pintaAjustes(); $("[data-pvoff]").focus(); if (!$("#principal").hidden) desenhar(); return true; }
     if (t.closest("[data-focofecha]")){ try { localStorage.setItem("qi-site:focoVisto", "1"); } catch(e){} pintaPerguntaFoco(false); return true; }
     if (t.closest("[data-sim]")){ abrirSim(); return true; }
     const pd = t.closest("[data-ped]"); if (pd){ abrirPedido(pd.dataset.ped); return true; }
@@ -3822,7 +3932,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     if (clicouPremium(t)) return;
     if (clicouSocial(t)) return;
     const vexp = t.closest("#expVolta"); if (vexp && perfilAberto()){ history.length > 1 ? history.back() : (location.hash = "explorar"); return; }
-    const ec = t.closest("[data-expcat]"); if (ec){ expCat = ec.dataset.expcat; desenhar(); window.scrollTo(0, 0); return; }
+    const ec = t.closest("[data-expcat]"); if (ec){ const c = ec.dataset.expcat; if (CATS_AREA.includes(c)){ expArea = c; expCat = ""; } else { expCat = c; if (!c) expArea = ""; } desenhar(); window.scrollTo(0, 0); return; }
     const rl = t.closest("[data-rola]"); if (rl){ rolarTrilho(rl.parentNode.querySelector(".trilho"), +rl.dataset.rola); return; }
     const ei = t.closest("[data-expi]"); if (ei){ expIdi = ei.dataset.expi; desenhar(); return; }
     const pa = t.closest("[data-pfaba]"); if (pa){ pfAba = pa.dataset.pfaba; desenharPerfil(); return; }
@@ -3909,7 +4019,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
         <div class="ed-grade">
           <label>${T("Dificuldade")}<select data-k="dificuldade" aria-label="${esc(T("Dificuldade"))}">${opc(q.dificuldade, [["", "—"], ["facil", T("Fácil")], ["media", T("Média")], ["dificil", T("Difícil")]])}</select></label>
           <label>${T("Anulada")}<select data-k="anulada" aria-label="${esc(T("Anulada"))}">${opc(q.anulada, [["", T("Não")], ["anulada", T("Anulada")], ["excluida", T("Excluída do cálculo")]])}</select></label>
-          <label>${T("Área")}<select data-k="area" aria-label="${esc(T("Área"))}">${opc(q.area, [["", "—"], ...Object.keys(A).map(k => [k, T(k)])])}</select></label>
+          <label>${T("Área")}<select data-k="area" aria-label="${esc(T("Área"))}"><option value="">—</option>${QI.agrupar(Object.keys(A)).map(([g, as]) => { const o = opc(q.area, as.map(k => [k, T(k)])); return g ? `<optgroup label="${esc(T(g))}">${o}</optgroup>` : o; }).join("")}</select></label>
           <label class="ed-larga">${T("Assunto")}<input type="text" list="dlAss" data-k="assunto" value="${esc(q.assunto)}" maxlength="160" placeholder="${esc(T("Especialidade › Tema › Subtema"))}" aria-label="${esc(T("Assunto"))}" autocomplete="off"></label>
           <label class="ed-larga">${T("Outros assuntos")}<input type="text" list="dlAss" data-k="outro1" value="${esc(q.outro1)}" maxlength="160" aria-label="${esc(T("Outro assunto"))}" autocomplete="off"><input type="text" list="dlAss" data-k="outro2" value="${esc(q.outro2)}" maxlength="160" aria-label="${esc(T("Outro assunto"))}" autocomplete="off"></label>
         </div>
@@ -4157,6 +4267,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       return `<div class="aj-l"><span>${T(rot)}</span><div class="seg" role="radiogroup" aria-label="${esc(T(rot))}">${ops.map(([o, n, cs]) =>
         `<button type="button" role="radio" aria-checked="${o === v}" data-aj="${k}" data-v="${o}">${(cs = cs || (o === "propria" ? coresMinha() : null)) ? `<span class="sws">${cs.map(c => `<span class="sw" style="background:${c}"></span>`).join("")}</span>` : ""}${T(n)}</button>`).join("")}${k === "paleta" && !ajMais ? `<button type="button" data-aj-mais title="${esc(T("Mais paletas"))}" aria-label="${esc(T("Mais paletas"))}">+</button>` : ""}</div></div>`; }).join("")
       + (NUVEM.usuario() && NUVEM.premium && NUVEM.explorar.admin() ? `<div class="aj-l"><span>${T("Ver como")}</span><div class="seg" role="radiogroup" aria-label="${T("Ver como")}">${[["", "Premium"], ["g", "Grátis"]].map(([v, n]) => `<button type="button" role="radio" aria-checked="${NUVEM.premium.verComo() === v}" data-vercomo="${v}">${T(n)}</button>`).join("")}</div></div>` : "")
+      + `<div class="aj-l"><span>${T("Para você")}</span><div class="aj-conta"><button class="btn" type="button" data-estudo>${T("O que você estuda")}</button><button class="chip" type="button" data-pvoff aria-pressed="${!estudo().off}">${T(estudo().off ? "Desligado" : "Ligado")}</button></div></div>`
       + (publicadas.length ? `<div class="aj-l"><span>${T("Foco")}</span><div class="aj-conta"><button class="btn" type="button" data-foco>${esc(nomeFoco() || T("Escolher provas"))}</button></div></div>` : "")
       + (NUVEM.usuario() && NUVEM.atividade ? `<div class="aj-l"><span>${T("Minha atividade")}</span><div class="aj-conta"><button class="btn" type="button" data-ativ>${T("Abrir")}</button></div></div>` : "")
       + `<div class="aj-l"><span>${T("Cópia de segurança")}</span><div class="aj-conta"><button class="btn" type="button" data-copia-baixar>${T("Baixar")}</button><button class="btn" type="button" data-copia-voltar>${T("Restaurar")}</button></div></div>`
@@ -4311,7 +4422,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   /* primeira vez: apresentação (com o idioma) antes de tudo */
   T.pagina();
   let jaViu = false; try { jaViu = !!localStorage.getItem(LS_BOAS); } catch(e){}
-  if (jaViu) iniciar(); else apresentar().then(iniciar);
+  if (jaViu) iniciar(); else { try { localStorage.setItem(LS_PERG, "1"); } catch(e){} apresentar().then(iniciar); }
 })();
 </script>
 </body>
