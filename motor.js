@@ -2214,7 +2214,23 @@
     if (FICHA){ let ti = 0; mainEl.addEventListener("load", ev => { if (ev.target.tagName === "IMG" && !ev.target.closest(".cd-capa, .cd-tit")){ clearTimeout(ti); ti = setTimeout(() => agenda(), 120); } }, true); }   /* figura chegou: a altura mudou */
     const agenda = () => { cancelAnimationFrame(pend); pend = requestAnimationFrame(() => { if (ligado) paginar(); }); };
     function aplicaCaderno(){ gfTira(); trocaCaderno(); gfPoe(); }   /* sem os grifos enquanto o caso e as figuras mudam de lugar */
+    /* letras livres do site (v5.39): só no modo realista, e o navegador só baixa a que faltar no aparelho. Android e Linux trocam Arial e
+       Times por outra letra sem avisar; ali os dois nomes passam a apontar para Arimo e Tinos, que têm as mesmas larguras */
+    let comLetras = false;
+    function letras(){
+      const P = window.QI && window.QI.letras; if (comLetras || !P) return; comLetras = true;
+      const troca = /Android|Linux|CrOS/.test(navigator.userAgent);
+      const F = [["Carlito", "carlito-400", 400], ["Carlito", "carlito-700", 700], ["Carlito", "carlito-400i", 400, 1], ["Carlito", "carlito-700i", 700, 1],
+        ["Montserrat", "montserrat-400-700", "400 700"], ["Montserrat", "montserrat-400i", 400, 1],
+        ...(troca ? [["Arial", "arimo-400-700", "400 700"], ["Arial", "arimo-400-700i", "400 700", 1],
+          ["Times New Roman", "tinos-400", 400], ["Times New Roman", "tinos-700", 700], ["Times New Roman", "tinos-400i", 400, 1], ["Times New Roman", "tinos-700i", 700, 1]] : [])];
+      const st = document.createElement("style"); st.id = "cdLetras";
+      st.textContent = F.map(([f, a, w, i]) => `@font-face{font-family:"${f}";src:url(${P}${a}.woff2) format("woff2");font-weight:${w};font-style:${i ? "italic" : "normal"};font-display:swap}`).join("\n");
+      document.head.appendChild(st);
+      if (document.fonts) document.fonts.addEventListener("loadingdone", () => { if (ligado) agenda(); });   /* a letra chegou: a altura mudou */
+    }
     function trocaCaderno(){
+      if (ligado) letras();
       body.classList.toggle("caderno", ligado); body.classList.toggle("est-" + CADERNO, ligado); if (FICHA){ body.classList.toggle("cd-ficha", ligado); body.classList.toggle("cd-circ", ligado && FICHA.letra === "circ"); body.classList.toggle("cd-grade", ligado && FICHA.tab !== "lisa"); } pinta();
       if (ligado){ caso(true); figuras(true); paginar(); return; }
       if (obs) obs.disconnect();

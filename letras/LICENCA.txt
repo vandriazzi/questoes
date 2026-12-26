@@ -1,0 +1,6 @@
+Letras livres usadas no modo realista, na forma distribuida pelo Google Fonts (subconjunto latino, sem alteracao).
+Carlito, Arimo, Tinos e Montserrat: autores e texto completo da licenca de cada uma em
+https://fonts.google.com/specimen/Carlito
+https://fonts.google.com/specimen/Arimo
+https://fonts.google.com/specimen/Tinos
+https://fonts.google.com/specimen/Montserrat

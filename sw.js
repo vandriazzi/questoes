@@ -4,9 +4,9 @@
    Só baixa o que mudou (2026-12-23): ARQUIVOS = {nome: SHA-256 do conteúdo}. O que já está guardado com a mesma
    impressão é copiado; o resto vem do servidor e é conferido. Se um arquivo não conferir (servidor ainda com a versão
    velha), a instalação falha, a versão antiga segue valendo e o navegador tenta de novo na próxima abertura. */
-const VERSAO = "f23cc43f2389";
+const VERSAO = "a56a1bd732d5";
 const ARQUIVOS = {
- "./": "d7a1bf784eca5ce767a4cbde01a2d0e8361ecf710547019f3cb81a0bb1cd477d",
+ "./": "3ec654ec4b9bb6d972352c3bbfbe425fbe111db344635e77b1add901e807662f",
  "provas/9eb08a64faf99f174758.bin": "ab365dad00ecf2b713e1a6ebe6850bc25c08c47270e0e9f880d2b9ada1f4aab8",
  "provas/8696a5c40abad4e71484.bin": "5175fe479ac52431558a094619409e80d40dc942380bfdb51473c2bb4fdf8c16",
  "provas/63658174f421b37341de.bin": "99b38fc083a8aafefd887760391b2e83279d52b55874763e3a2c1f1883531aea",
@@ -108,14 +108,14 @@ const ARQUIVOS = {
  "catalogo.bin": "9eeb0392693102797b14356233144a6503503ed6d2f079ab77db56334b512f3b",
  "capas.bin": "c30786392807207a459b6d13e442161863a1ccdb0916709462f7418bddda4ddd",
  "cofre.json": "c79e1d23b18e62386cd41a6c925e1b9dfee6b88aa79c49024c810947570dde82",
- "index.html": "d7a1bf784eca5ce767a4cbde01a2d0e8361ecf710547019f3cb81a0bb1cd477d",
+ "index.html": "3ec654ec4b9bb6d972352c3bbfbe425fbe111db344635e77b1add901e807662f",
  "privacidade.html": "5289ea58f1ab784623f31757e5bad259eb119c42be2ce595c2b467c68d8a3770",
- "prova.html": "bde878a8fa7f02c729f4e451c431101f0726979c311087a34896d0549d82a1cc",
- "motor.js": "c599cb4fb092754fa5847572c329161de64bc13f9bd6f1c50d32e05aa4ba04cf",
+ "prova.html": "8efea0629d6f3edcb1655ac797ff49cb4c31ad957179dc25ffc33d4ac74543ca",
+ "motor.js": "b127760a3b9ec1892d39836bb3b20bbdadd5e78b1ce2cfea652f0d6ed137022a",
  "idioma.js": "f7d9d8a543263e9e2d89446320e453d908597c6d4f7f64fb8cf7a8765d16b92c",
- "site.js": "fab010121a9371016d58b3230872ebc9b6f8f3a45834f0f7253a5b42107bb7e9",
+ "site.js": "ea76e878a347009a02ded8de7a9c7d95a4e685aa7cf06f80e5949b8c933f8c3b",
  "marcas.json": "63633430472040cfcd08ac0be9d515b3d7114c6e71108aba9ddc527b427bc174",
- "carregar.js": "916688ba8d0685db1f276122e88b3d30e60411b8a255822cf9163212d829389d",
+ "carregar.js": "8aae77afb2fa79901444de7d27f0f01b3a03d511d8d2a422789419dd7ef360d9",
  "nuvem.js": "eb3a2d221c2bc33a77940c90b48f1c0bb827d9f387074b7c7b7b144d1b8b4766",
  "copia.js": "ce427527828ae29c8a32f66f41778c5f571a9636517c01ce494eecc8c95646ed",
  "anotar.js": "dbb9f6ad8db82b2441a0d6672291a7d56683fa3cab84615a1d109cf1e10be055",
@@ -165,6 +165,9 @@ self.addEventListener("activate", ev => {
 self.addEventListener("fetch", ev => {
   const req = ev.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  /* letras do modo realista: guardadas só quando usadas, e ficam de uma versão para a outra */
+  if (new URL(req.url).pathname.includes("/letras/")) return ev.respondWith(caches.open("letras-1").then(c => c.match(req).then(r => r || fetch(req).then(n => {
+    if (n.ok) ev.waitUntil(c.put(req, n.clone()).catch(() => {})); return n; }))));
   ev.respondWith(
     caches.open(CACHE).then(c => c.match(req, {ignoreSearch: true}).then(r => r || fetch(req)))
   );

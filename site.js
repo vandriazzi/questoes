@@ -781,7 +781,7 @@
   if ("serviceWorker" in navigator && location.protocol !== "file:")
     navigator.serviceWorker.register("sw.js").catch(() => {});
 
-  window.QI = {chaveValida, entrar, esquecerSenha, catalogo, capas, lerBin, importadas, validar, limpar, ehSimples, deSimples, PROMPT_IA, PROMPT_PROVA, AREAS, GRUPOS, grupoDe, agrupar, naArea, ASSUNTOS, FINALIDADES, BANCAS, acharBanca, acharCaminho, textoCaminho, indiceAssuntos, itensDe,
+  window.QI = {letras: "letras/", chaveValida, entrar, esquecerSenha, catalogo, capas, lerBin, importadas, validar, limpar, ehSimples, deSimples, PROMPT_IA, PROMPT_PROVA, AREAS, GRUPOS, grupoDe, agrupar, naArea, ASSUNTOS, FINALIDADES, BANCAS, acharBanca, acharCaminho, textoCaminho, indiceAssuntos, itensDe,
     progresso, apagarResultados, ocultas, minhas, recentes, chaveTexto, usarChave, org,
     catalogoCache, provaInteira, escolha, pendente, qsDe, blocosDe, situacao, geral, montarVirtual, mosaicos, indiceBusca, semAcento, srs, notas, grifos, assuntos, caminhos, gemeas};
 })();
