@@ -1232,8 +1232,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=f7d9d8a543"></script>
-<script src="site.js?v=6913ba7bf3"></script>
+<script src="idioma.js?v=d79c70fe70"></script>
+<script src="site.js?v=bd15d80762"></script>
 <script src="nuvem-config.js?v=bb7a2fd694"></script>
 <script src="nuvem.js?v=eb3a2d221c"></script>
 <script src="copia.js?v=ce42752782"></script>
@@ -2009,7 +2009,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const L = $("#inL"); L.innerHTML = svgI(BI[D.icone] || BI.livro); L.style.cssText = cor ? "--dc:" + cor : "";
     $("#inT").textContent = nomeDe(e);
     const blocos = e.mosaico ? [] : e.blocos || [];
-    $("#inM").innerHTML = [autorHTML(e.origemLink ? e.origemLink.autor : ehDarcy(e) ? (autorD() || {}).usuario : "", "button"), ...[e.mosaico ? T(e.sim ? "Simulado" : "Mosaico") : e.origem, e.importada && e.disciplina && e.disciplina.nome !== "Autoral" ? e.disciplina.nome : "", e.banca, e.semestre, e.ano, qtdQ(e.n), blocos.length > 1 ? T.n(blocos.length, "tema", "temas") : "", e.pendente && e.pendente.gabarito ? T(QI.pendente.texto(e.pendente)) : ""].filter(Boolean).map(esc)].filter(Boolean).join(" · ");
+    $("#inM").innerHTML = [autorHTML(e.origemLink ? e.origemLink.autor : ehDarcy(e) ? (autorD() || {}).usuario : "", "button"), ...[e.mosaico ? T(e.sim ? "Simulado" : "Mosaico") : e.origem, e.importada && e.disciplina && e.disciplina.nome !== "Autoral" ? e.disciplina.nome : "", e.banca, e.semestre, e.ano, qtdQ(e.n), blocos.length > 1 ? T.n(blocos.length, "tema", "temas") : "", e.pendente && (e.pendente.gabarito || e.pendente.faltam || e.pendente.partes) ? txPend(e.pendente) : ""].filter(Boolean).map(esc)].filter(Boolean).join(" · ");
     let d = e.descricao || "";
     if (e.mosaico){ const k = new Set(e.refs.map(r => r[0])).size; d = k === 1 ? T("Questões reunidas de 1 lista.") : T("Questões reunidas de {n} listas.", {n: k}); }
     $("#inD").textContent = d; $("#inD").hidden = !d;
@@ -2599,10 +2599,11 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   }
 
   /* gabarito definitivo ou microdados que faltam nas listas da pessoa (nas do Darcy, só para o administrador): no Início quando vence, no Perfil sempre */
+  const txPend = x => x.faltam ? T("Faltam {x}", {x: x.faltam}) : x.partes ? T("Faltam as partes: {x}", {x: x.partes}) : T(QI.pendente.texto(x));
   const RELOGIO = '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>';
   function pintaPend(){
     const adm = !!NUVEM.usuario() && NUVEM.explorar && NUVEM.explorar.admin(), L = [...doAparelho.filter(e => !e.origemLink), ...(adm ? publicadas : [])].filter(e => e.pendente && QI.pendente.texto(e.pendente));
-    const linha = (e, dep) => `<div class="l"><button type="button" data-pend="${esc(e.id)}"><b>${esc(nomeDe(e))}</b><small>${esc(T(QI.pendente.texto(e.pendente)))}${e.pendente.em ? " · " + esc(new Date(e.pendente.em + "T12:00:00").toLocaleDateString(T.locale(), {day: "numeric", month: "short", year: "numeric"})) : ""}</small></button>${dep ? `<button class="ib" type="button" data-penddep="${esc(e.id)}" title="${esc(T("Depois"))}" aria-label="${esc(T("Depois"))}">${svgI(RELOGIO)}</button>` : ""}</div>`;
+    const linha = (e, dep) => `<div class="l"><button type="button" data-pend="${esc(e.id)}"><b>${esc(nomeDe(e))}</b><small>${esc(txPend(e.pendente))}${e.pendente.em && !e.pendente.faltam && !e.pendente.partes ? " · " + esc(new Date(e.pendente.em + "T12:00:00").toLocaleDateString(T.locale(), {day: "numeric", month: "short", year: "numeric"})) : ""}</small></button>${dep ? `<button class="ib" type="button" data-penddep="${esc(e.id)}" title="${esc(T("Depois"))}" aria-label="${esc(T("Depois"))}">${svgI(RELOGIO)}</button>` : ""}</div>`;
     const V = L.filter(QI.pendente.vence).slice(0, 2);
     $("#lembra").hidden = !V.length; $("#lembra").innerHTML = V.map(e => linha(e, true)).join("");
     $("#pfPend").hidden = !L.length; $("#pfPend").innerHTML = L.map(e => linha(e)).join("");
@@ -2610,6 +2611,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   document.addEventListener("click", async ev => {
     const d = ev.target.closest("[data-penddep]"); if (d){ const e = acha(d.dataset.penddep); if (e && e.pendente) QI.pendente.depois(e); pintaPend(); return; }
     const b = ev.target.closest("[data-pend]"); if (!b) return; const e = acha(b.dataset.pend); if (!e) return;
+    if (e.pendente && (e.pendente.faltam || e.pendente.partes)){ $("#arq").click(); return; }   /* prova em partes: escolher o arquivo que falta */
     const r = e.editavel ? await QI.importadas.ler(e.id) : null; if (r && r.fonte) abrirEditor(r); else abrirIntro(e.id);
   });
   function desenhar(){
@@ -3047,7 +3049,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const L = $("#inL"); L.innerHTML = svgI(BI[D.icone] || BI.livro); L.style.cssText = cor ? "--dc:" + cor : "";
     $("#inT").textContent = P.titulo || "";
     const blocos = QI.blocosDe(P);
-    $("#inM").innerHTML = [autorHTML(r.meta.autor, "button"), ...[P.origem, D.nome && D.nome !== "Autoral" ? D.nome : "", P.banca, P.semestre, P.ano, qtdQ(P.questoes.length), blocos.length > 1 ? T.n(blocos.length, "tema", "temas") : "", P.pendente && P.pendente.gabarito ? T(QI.pendente.texto(P.pendente)) : ""].filter(Boolean).map(esc)].filter(Boolean).join(" · ");
+    $("#inM").innerHTML = [autorHTML(r.meta.autor, "button"), ...[P.origem, D.nome && D.nome !== "Autoral" ? D.nome : "", P.banca, P.semestre, P.ano, qtdQ(P.questoes.length), blocos.length > 1 ? T.n(blocos.length, "tema", "temas") : "", P.pendente && (P.pendente.gabarito || P.pendente.faltam || P.pendente.partes) ? txPend(P.pendente) : ""].filter(Boolean).map(esc)].filter(Boolean).join(" · ");
     $("#inD").textContent = P.descricao || ""; $("#inD").hidden = !P.descricao;
     $("#inP").innerHTML = ""; $("#inP").hidden = true;
     $("#inTemas").innerHTML = blocos.length > 1 ? blocos.map(([b, n]) => `<li>${esc(b)}<span>${n}</span></li>`).join("") : "";
@@ -4170,7 +4172,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       ...(q.siglas.trim() ? {siglas: q.siglas.trim()} : {}), ...(q.fontes.trim() ? {fontes: q.fontes.split("\n").map(s => s.trim()).filter(Boolean)} : {})});
     const S = {darcy: 1, id: ED.id || (edReg && edReg.id), titulo: ED.titulo, descricao: ED.descricao, ...(ED.banca && ED.banca.trim() ? {banca: ED.banca.trim()} : {}),
       ...(/^\d{4}$/.test(ED.ano || "") ? {ano: +ED.ano} : {}), ...(ED.finalidade ? {finalidade: ED.finalidade} : {}), feitaComIA: !!ED.feitaComIA, ...(ED.provaAntiga ? {provaAntiga: true} : {}), ...(ED.preliminar ? {preliminar: true, ...(ED.definitivoEm ? {definitivoEm: ED.definitivoEm} : {})} : {}), ...(ED.capa ? {capa: ED.capa} : {}),
-      ...Object.fromEntries(["modoProva", "modelo", "tempo", "anexo", "escolha"].filter(k => edReg && edReg.fonte && edReg.fonte[k]).map(k => [k, edReg.fonte[k]])),
+      ...Object.fromEntries(["modoProva", "modelo", "tempo", "anexo", "escolha", "partes"].filter(k => edReg && edReg.fonte && edReg.fonte[k]).map(k => [k, edReg.fonte[k]])),
       ...((ED.disc || "").trim() ? {disciplina: ED.disc.trim()} : {}), ...((ED.semestre || "").trim() ? {semestre: ED.semestre.trim()} : {}),
       questoes: ED.questoes.map(q => {
         if (q.disc) return {id: q.id, tema: q.tema, enunciado: q.enunciado, resposta: q.resposta, ...extra(q)};
@@ -4224,31 +4226,53 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     return M.size ? txt.replace(/data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=]{60000,}/g, s => M.get(s) || s) : txt;
   }
   $("#arq").addEventListener("change", async ev => {
-    const nomes = [], erros = [], aqui = aba() === "inicio" ? atual() : null; let ja = 0;
+    const nomes = [], erros = [], aqui = aba() === "inicio" ? atual() : null, soltas = [], faltam = []; let ja = 0;
+    /* grava a lista pronta (P no formato do motor; fonte no simples, se houver); devolve false se a pessoa desistiu */
+    const gravar = async (P, fonte, nome) => {
+      const prob = QI.validar(P);
+      if (prob){ erros.push(`${nome}: ${prob}`); return false; }
+      delete P.saida;
+      /* questões iguais às que já existem (Vítor, 2026-12-26): comparadas no aparelho; quase tudo igual (80%) pergunta antes, o resto só avisa */
+      let nova = true;   /* importar de novo a mesma lista só atualiza: não pergunta */
+      const c = await QI.importadas.listar().then(L => { nova = !L.some(r => r.id === P.id); return QI.gemeas.existem(P, L.map(r => r.prova)); }).catch(() => null);
+      if (nova && c && c.n){ const o = c.q >= P.questoes.length * .8 && acha(c.lista); if (o && !confirm(T("Já existe: {x}. Importar?", {x: nomeDe(o)}))) return false; ja += c.n; }
+      await QI.importadas.gravar(fonte ? {id: P.id, prova: P, importadaEm: Date.now(), fonte} : {id: P.id, prova: P, importadaEm: Date.now()});
+      NUVEM.listaMudou && NUVEM.listaMudou(P.id);
+      QI.ocultas.mostrar(P.id);
+      if (aqui && !QI.org.pastaDe(P.id)) QI.org.mover(P.id, aqui);   /* importou dentro de uma pasta: fica nela */
+      nomes.push(P.titulo); return true;
+    };
     for (const f of ev.target.files){
       try {
         let P = JSON.parse((await enxugar(await f.text())).replace(/^﻿/, "").replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "")), fonte = null;
         /* prova completa entra inteira em qualquer conta (Vítor, 2026-12-24): dá para compartilhar com caderno, capa e tempo. O Premium vende o
            prompt; USAR o modo prova segue a trava do motor (premOk("prova")), pelo plano de quem abre, inclusive o autor */
-        if (QI.ehSimples(P)){ try { fonte = P; P = QI.deSimples(P); fonte.id = P.id; } catch(e){ erros.push(`${f.name}: ${T(e.message)}`); continue; } }
-        const prob = QI.validar(P);
-        if (prob){ erros.push(`${f.name}: ${prob}`); continue; }
-        delete P.saida;
-        /* questões iguais às que já existem (Vítor, 2026-12-26): comparadas no aparelho; quase tudo igual (80%) pergunta antes, o resto só avisa */
-        let nova = true;   /* importar de novo a mesma lista só atualiza: não pergunta */
-        const c = await QI.importadas.listar().then(L => { nova = !L.some(r => r.id === P.id); return QI.gemeas.existem(P, L.map(r => r.prova)); }).catch(() => null);
-        if (nova && c && c.n){ const o = c.q >= P.questoes.length * .8 && acha(c.lista); if (o && !confirm(T("Já existe: {x}. Importar?", {x: nomeDe(o)}))) continue; ja += c.n; }
-        await QI.importadas.gravar(fonte ? {id: P.id, prova: P, importadaEm: Date.now(), fonte} : {id: P.id, prova: P, importadaEm: Date.now()});
-        NUVEM.listaMudou && NUVEM.listaMudou(P.id);
-        QI.ocultas.mostrar(P.id);
-        if (aqui && !QI.org.pastaDe(P.id)) QI.org.mover(P.id, aqui);   /* importou dentro de uma pasta: fica nela */
-        nomes.push(P.titulo);
+        if (QI.ehSimples(P)){ try { const x = QI.partes.ler(P); fonte = P; P = QI.deSimples(P); if (x){ soltas.push(fonte); continue; } fonte.id = P.id; } catch(e){ erros.push(`${f.name}: ${T(e.message)}`); continue; } }
+        await gravar(P, fonte, f.name);
       } catch(e){ erros.push(f.name + ": " + T("não é um arquivo de lista (.json) válido")); }
+    }
+    /* partes da mesma prova (site.js, QI.partes): juntas, ou completando a que já está no aparelho */
+    while (soltas.length){
+      const p = soltas[0], G = soltas.filter(x => QI.partes.mesma(x, p)), ns = new Set(G.map(x => QI.partes.ler(x).n)), v = QI.partes.ler(p);
+      soltas.splice(0, soltas.length, ...soltas.filter(x => !G.includes(x)));
+      try {
+        const T0 = (await QI.importadas.listar()).filter(r => r.fonte && r.fonte.partes && !r.origemLink); let L = G;
+        let r = T0.find(r => QI.partes.mesma(r.fonte, p));
+        if (!r){   /* a IA mudou o título no meio: pergunta, se falta mesmo essa parte */
+          r = T0.find(r => { const y = r.fonte.partes; return QI.partes.falta(r.fonte) && y.de === v.de && String(y.numeros) === String(v.numeros) && ![...ns].some(n => y.feitas.includes(n)); });
+          if (r && !confirm(T("Juntar com {x}?", {x: r.prova.titulo}))) r = null;
+        }
+        const rep = r ? r.fonte.partes.feitas.filter(n => ns.has(n)) : [];
+        if (rep.length && !confirm(T("{x}: trocar a parte {n}?", {x: r.prova.titulo, n: rep.join(", ")}))) L = G.filter(x => !rep.includes(QI.partes.ler(x).n));
+        if (!L.length) continue;
+        const S = QI.partes.juntar(r ? r.fonte : null, L), P = QI.deSimples(S); S.id = P.id;
+        if (await gravar(P, S, P.titulo) && P.pendente && (P.pendente.faltam || P.pendente.partes)) faltam.push(txPend(P.pendente));
+      } catch(e){ erros.push(p.titulo + ": " + T(e.message)); }
     }
     ev.target.value = "";
     await carregarImportadas(); if (chave || doAparelho.length) desenhar();
     if (erros.length) alert(T("Não importadas:") + "\n\n" + erros.join("\n"));
-    if (nomes.length){ aviso((nomes.length === 1 ? T("Importada") : T("{n} importadas", {n: nomes.length})) + (ja ? " · " + (ja === 1 ? T("1 questão já existe") : T("{n} questões já existem", {n: ja})) : "")); if (aba() !== "inicio") irAba("inicio"); }
+    if (nomes.length){ aviso((nomes.length === 1 ? T("Importada") : T("{n} importadas", {n: nomes.length})) + (ja ? " · " + (ja === 1 ? T("1 questão já existe") : T("{n} questões já existem", {n: ja})) : "") + faltam.map(x => " · " + x).join("")); if (aba() !== "inicio") irAba("inicio"); }
   });
 
   /* ---------- ajustes padrão (valem para todas as provas; cada prova pode mudar os seus) ---------- */
