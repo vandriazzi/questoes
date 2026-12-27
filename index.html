@@ -865,11 +865,10 @@ dialog .marcar input[type=checkbox], #dlgMos input[type=checkbox]{accent-color:v
 .mos-ar{border-bottom:1px solid var(--line)}
 .mos-ar-h{display:flex;align-items:center;gap:10px}.mos-ar-h input{width:18px;height:18px;margin:0;accent-color:var(--accent);flex:none}
 .mos-ar-h button{flex:1;display:flex;align-items:center;gap:10px;border:0;background:transparent;color:var(--ink);padding:12px 0;font-weight:600;font-size:15px;text-align:left}
-.mos-ar-h button svg{width:18px;height:18px;color:var(--muted);transition:transform .2s}.mos-ar.aberto .mos-ar-h button svg{transform:rotate(180deg)}
-.mos-gr.aberto > .mos-ar-h button svg{transform:rotate(180deg)} .mos-gr .mos-ar:not(.aberto) .mos-ar-h button svg{transform:none} .mos-gc{padding-left:28px} .mos-gc .mos-ar:last-child{border-bottom:0} .mos-gc .mos-ar-h button{font-weight:500;padding:10px 0}
-.mos-es>h3 input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
-.mos-es{padding:4px 0 8px}.mos-es>h3{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:10px 0 2px;display:flex;align-items:center;gap:10px}
-.mos-es .mos-op{border:0;padding:6px 0}.mos-es .st{padding-left:28px;font-size:13.5px;color:var(--muted)}
+.mos-ar-h button svg{width:18px;height:18px;color:var(--muted);transition:transform .2s}.mos-ar.aberto > .mos-ar-h button svg{transform:rotate(180deg)}
+.mos-ar.zero > .mos-ar-h{opacity:.45} .mos-gc{padding-left:28px} .mos-gc .mos-ar:last-child{border-bottom:0} .mos-gc .mos-ar-h button{font-weight:500;padding:10px 0;font-size:14.5px}
+.mos-es .mos-gc .mos-ar-h button{font-weight:400;padding:8px 0} .mos-gc .mos-op{border:0;padding:8px 0} .mos-gc .st{font-size:13.5px;color:var(--muted)} .mos-te{border-bottom:0} .mos-te .mos-gc{padding-left:28px}
+@media (max-width:600px){.mos-gc{padding-left:16px}.mos-te .mos-gc{padding-left:20px}}
 .mos-grupo{margin:0 0 16px}.mos-grupo h3{font-size:13px;color:var(--muted);margin:0 0 8px;font-weight:600}
 .mos-max{display:flex;align-items:center;gap:10px}.mos-max input{width:110px;min-height:40px;border:1px solid var(--line);border-radius:var(--r);padding:0 10px;background:var(--surface);color:var(--ink)}
 .mos-ativos{display:flex;flex-wrap:wrap;gap:6px;padding:8px 20px;border-top:1px solid var(--line)}
@@ -1234,7 +1233,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
 <script src="idioma.js?v=f7d9d8a543"></script>
-<script src="site.js?v=ea76e878a3"></script>
+<script src="site.js?v=6913ba7bf3"></script>
 <script src="nuvem-config.js?v=bb7a2fd694"></script>
 <script src="nuvem.js?v=eb3a2d221c"></script>
 <script src="copia.js?v=ce42752782"></script>
@@ -3315,7 +3314,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     if (!mos.L.length && !mos.exp) return `<div class="mos-vazio">${T("Minha lista está vazia")}<button class="btn primary" type="button" data-mexp>${T("Explorar")}</button></div>`;
     const busca = ph => `<input type="search" class="busca" id="mosBusca" placeholder="${esc(T(ph))}" value="${esc(mos.termo || "")}" autocomplete="off">`;
     if (a === "ass"){
-      const N = contaMos("ass", x => [...x.chaves]);
+      const N = contaMos("ass", x => [...x.chaves, ...[...x.chaves].filter(k => k[0] !== "@" && !k.includes("|") && QI.grupoDe(k)).map(k => "@" + QI.grupoDe(k))]);
+      /* linha que abre: especialidade e tema ficam recolhidos (Vítor, 2026-12-26: mais de 2.500 subtemas) */
+      const ramoMos = (k, rot, dentro, cls) => { const ab = termo.length > 1 || mos.abertos.has(k), on = F.ass.includes(k), n = N.get(k) || 0;
+        return `<div class="mos-ar ${cls}${ab ? " aberto" : ""}${n || on ? "" : " zero"}"><div class="mos-ar-h"><input type="checkbox" data-md="ass" data-mv="${esc(k)}"${on ? " checked" : ""} aria-label="${esc(rot)}"><button type="button" data-mar="${esc(k)}" aria-expanded="${!!ab}">${esc(rot)}<span class="n">${n}</span>${svgI(I.seta)}</button></div>${ab ? `<div class="mos-gc">${dentro}</div>` : ""}</div>`; };
       /* árvore com o que existe no universo */
       const A = new Map();
       for (const x of mos.U) for (const c of x.cams){ const [ar, es, te, st] = c; if (!ar) continue;
@@ -3334,17 +3336,18 @@ body.arrasto .card.pasta.proibida{opacity:.4}
             if (!te) continue;
             const kt = [ar, es, te].join("|"), sts = [...A.get(ar).get(es).get(te)].sort(cmp);
             if (termo && !sem([ar, es, te, ...sts].join(" ")).includes(termo)) continue;
-            ls += opMos("ass", kt, te, N.get(kt)) + sts.map(st => opMos("ass", kt + "|" + st, st, N.get(kt + "|" + st), "st")).join("");
+            const ach = termo ? sts.filter(st => sem(st).includes(termo)) : [], ver = ach.length ? ach : sts;
+            ls += sts.length ? ramoMos(kt, te, ver.map(st => opMos("ass", kt + "|" + st, st, N.get(kt + "|" + st), "st")).join(""), "mos-te") : opMos("ass", kt, te, N.get(kt));
           }
           if (!ls) continue; achou = true;
           const ke = ar + "|" + es;
-          corpo += `<div class="mos-es"><h3><input type="checkbox" data-md="ass" data-mv="${esc(ke)}"${F.ass.includes(ke) ? " checked" : ""} aria-label="${esc(es)}">${esc(es)}<span class="n">${N.get(ke) || 0}</span></h3>${ls}</div>`;
+          corpo += ramoMos(ke, es, ls, "mos-es");
         }
         if (!achou) continue;
-        const ab = termo || mos.abertos.has(ar);
-        h += `<div class="mos-ar${ab ? " aberto" : ""}"><div class="mos-ar-h"><input type="checkbox" data-md="ass" data-mv="${esc(ar)}"${F.ass.includes(ar) ? " checked" : ""} aria-label="${esc(ar)}"><button type="button" data-mar="${esc(ar)}" aria-expanded="${!!ab}">${esc(ar)}<span class="n">${N.get(ar) || 0}</span>${svgI(I.seta)}</button></div>${ab ? corpo : ""}</div>`;
+        const ab = termo.length > 1 || mos.abertos.has(ar);
+        h += `<div class="mos-ar${ab ? " aberto" : ""}"><div class="mos-ar-h"><input type="checkbox" data-md="ass" data-mv="${esc(ar)}"${F.ass.includes(ar) ? " checked" : ""} aria-label="${esc(ar)}"><button type="button" data-mar="${esc(ar)}" aria-expanded="${!!ab}">${esc(ar)}<span class="n">${N.get(ar) || 0}</span>${svgI(I.seta)}</button></div>${ab ? `<div class="mos-gc">${corpo}</div>` : ""}</div>`;
       }
-      if (gr){ hg = h; h = marca; const kg = "@" + gr, ab = termo || mos.abertos.has(kg); if (!hg) continue;
+      if (gr){ hg = h; h = marca; const kg = "@" + gr, ab = termo.length > 1 || mos.abertos.has(kg); if (!hg) continue;
         h += `<div class="mos-ar mos-gr${ab ? " aberto" : ""}"><div class="mos-ar-h"><input type="checkbox" data-md="ass" data-mv="${esc(kg)}"${F.ass.includes(kg) ? " checked" : ""} aria-label="${esc(T(gr))}"><button type="button" data-mar="${esc(kg)}" aria-expanded="${!!ab}">${esc(T(gr))}<span class="n">${N.get(kg) || 0}</span>${svgI(I.seta)}</button></div>${ab ? `<div class="mos-gc">${hg}</div>` : ""}</div>`; }
       }
       return h;
