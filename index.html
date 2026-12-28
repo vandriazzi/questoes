@@ -784,6 +784,7 @@ dialog .marcar input[type=checkbox], #dlgMos input[type=checkbox]{accent-color:v
 #dlgMos{width:min(820px,calc(100vw - 24px));height:min(90vh,880px);padding:0;display:none;grid-template-rows:auto minmax(0,1fr) auto auto}
 #dlgMos[open]{display:grid}
 /* Criar: importar (com prompt) e editor de lista */
+.intro-falta{display:flex;flex-wrap:wrap;gap:6px 12px;margin:10px 0 12px;font-size:13.5px;color:var(--muted);align-items:center}.intro-falta[hidden]{display:none}
 #dlgImp .imp-bts{display:grid;gap:8px;margin-top:14px}
 #dlgImp p{margin:6px 0 0;color:var(--muted);font-size:14px}
 #dlgEd{width:min(760px,calc(100vw - 24px));height:min(92vh,960px);padding:0;display:none;grid-template-rows:auto minmax(0,1fr)}
@@ -1120,6 +1121,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 <dialog id="dlgIntro" aria-labelledby="inT">
   <div class="intro-topo"><span class="logo" id="inL" aria-hidden="true"></span><h2 id="inT"></h2><span class="m" id="inM"></span></div>
   <p class="intro-d" id="inD"></p>
+  <div class="intro-falta" id="inFalta" hidden></div>
   <div class="intro-p" id="inP"></div>
   <div class="seg intro-esc" id="inEsc" role="radiogroup" hidden></div>
   <ul class="intro-temas" id="inTemas"></ul>
@@ -1232,10 +1234,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=d79c70fe70"></script>
-<script src="site.js?v=bd15d80762"></script>
+<script src="idioma.js?v=912012ef32"></script>
+<script src="site.js?v=a7df429f75"></script>
 <script src="nuvem-config.js?v=bb7a2fd694"></script>
-<script src="nuvem.js?v=eb3a2d221c"></script>
+<script src="nuvem.js?v=2b3c29e71b"></script>
 <script src="copia.js?v=ce42752782"></script>
 <script src="anotar.js?v=dbb9f6ad8d"></script>
 <script>
@@ -2002,6 +2004,24 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 
   /* ---------- apresentação da lista (antes de abrir) ---------- */
   let introId = null;
+  /* o que falta na lista (sem gabarito, sem assunto) e o que o moderador não conferiu. Dono: tocar abre o editor na primeira que falta */
+  const ol0 = e => e.origemLink ? e.origemLink.c : e.pub ? e.link : "";
+  const SEMC = {gabarito: "Gabarito não conferido", arvore: "Assuntos não conferidos"};
+  function pintaFalta(f, meu, c){
+    const x = c && comunidade ? [...(comunidade.ok || []), ...(comunidade.fila || [])].find(y => y.c === c) : null, b = $("#inFalta"), t = meu || (x && x.status === "fila");
+    const L = [f && f.gab ? ["gab", T("{n} sem gabarito", {n: f.gab})] : 0, t && f && f.arv ? ["arv", T("{n} sem assunto", {n: f.arv})] : 0].filter(Boolean);
+    b.innerHTML = L.map(([k, s]) => meu ? `<button type="button" class="chip" data-falta="${k}">${esc(s)}</button>` : `<span>${esc(s)}</span>`).join("")
+      + ((x && x.semc) || []).filter(k => SEMC[k]).map(k => `<span>${esc(T(SEMC[k]))}</span>`).join("");
+    b.hidden = !b.innerHTML;
+  }
+  $("#inFalta").addEventListener("click", async ev => {
+    const b = ev.target.closest("[data-falta]"), r = b && await QI.importadas.ler(introId); if (!r || !r.fonte) return;
+    const i = r.prova.questoes.findIndex(q => b.dataset.falta === "gab" ? q.anulada === "sem" : QI.semArvore(q));
+    $("#dlgIntro").close(); abrirEditor(r);
+    const s = $("#edQs").children[i]; if (!s) return;
+    if (b.dataset.falta === "arv"){ const d = s.querySelector(".ed-mais"); if (d) d.open = true; }
+    s.scrollIntoView({block: "start"});
+  });
   function abrirIntro(id){
     const e = acha(id); if (!e){ location.href = "prova.html?p=" + encodeURIComponent(id); return; }
     introId = id; const op = QI.escolha.ver(e);
@@ -2013,6 +2033,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     let d = e.descricao || "";
     if (e.mosaico){ const k = new Set(e.refs.map(r => r[0])).size; d = k === 1 ? T("Questões reunidas de 1 lista.") : T("Questões reunidas de {n} listas.", {n: k}); }
     $("#inD").textContent = d; $("#inD").hidden = !d;
+    pintaFalta(e.faltas, e.editavel && !e.origemLink ? e.id : "", ol0(e));
     const pr = e.mosaico ? progressoMos(e) : QI.progresso(e.id, e.itens);
     $("#inP").innerHTML = pr.feitos ? `<span class="barra"><i style="width:${Math.round(100 * pr.feitos / pr.total)}%"></i></span><span>${txtAcerto(pr)}</span>` : "";
     $("#inP").hidden = !pr.feitos;
@@ -2691,7 +2712,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       doAparelho = guardadas.map(r => ({
         id: r.prova.id, titulo: r.prova.titulo, descricao: r.prova.descricao, disciplina: r.prova.disciplina, origem: r.prova.origem,
         banca: r.prova.banca, ano: r.prova.ano, finalidade: r.prova.finalidade, semestre: r.prova.semestre, blocos: QI.blocosDe(r.prova),
-        n: r.prova.questoes.length, itens: QI.itensDe(r.prova), qs: QI.qsDe(r.prova), escolha: QI.escolha.ops(r.prova), pendente: r.prova.pendente && typeof r.prova.pendente === "object" ? r.prova.pendente : null, capa: /^data:image\/(png|jpe?g|webp|gif);base64,/.test(r.prova.capa || "") ? r.prova.capa : "", importadaEm: r.importadaEm, importada: true, editavel: !!r.fonte, link: (r.link && r.link.c) || "", pub: !!(r.link && r.link.pub), origemLink: r.origemLink || null}));
+        n: r.prova.questoes.length, itens: QI.itensDe(r.prova), qs: QI.qsDe(r.prova), escolha: QI.escolha.ops(r.prova), pendente: r.prova.pendente && typeof r.prova.pendente === "object" ? r.prova.pendente : null, capa: /^data:image\/(png|jpe?g|webp|gif);base64,/.test(r.prova.capa || "") ? r.prova.capa : "", importadaEm: r.importadaEm, importada: true, editavel: !!r.fonte, link: (r.link && r.link.c) || "", pub: !!(r.link && r.link.pub), origemLink: r.origemLink || null, faltas: QI.faltas(r.prova)}));
       indice = null;
     } catch(e){ doAparelho = []; }
   }
@@ -3005,6 +3026,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const feito = async (f, msg) => { try { await f(); aviso(T(msg)); comunidade = null; desenhar(); } catch(e){ aviso(T("Sem conexão")); } };
     const itens = [{txt: T("Abrir"), ico: I.link, fazer: () => abrirCom(c)}];
     if (tipo === "fila") itens.push({txt: T("Aprovar"), ico: I.aprovar, fazer: () => feito(() => NUVEM.explorar.decidir(c, "ok"), "Aprovada")},
+      {txt: T("Aprovar por partes"), ico: I.aprovar, fazer: () => acoes(T("Aprovar por partes"), [["Só as questões", ["gabarito", "arvore"]], ["Questões e gabarito", ["arvore"]], ["Questões e assuntos", ["gabarito"]]]
+        .map(([n, s]) => ({txt: T(n), ico: I.aprovar, fazer: () => feito(() => NUVEM.explorar.decidir(c, "ok", "", s), "Aprovada")})))},
       {txt: T("Aprovar e confiar"), ico: I.aprovar, fazer: () => feito(async () => { await NUVEM.explorar.decidir(c, "ok"); await NUVEM.explorar.confiar(x.dono, true); pessoas.clear(); }, "Autor de confiança")},
       {txt: T("Recusar"), ico: I.recusar, perigo: true, fazer: () => acoes(T("Motivo"), RECUSAS.map(([m, n]) => ({txt: T(n), ico: I.recusar, fazer: () => feito(() => NUVEM.explorar.decidir(c, "nao", m), "Recusada")})))});
     else itens.push({txt: T("Tirar do Explorar"), ico: I.despublicar, perigo: true, fazer: () => feito(async () => { await NUVEM.explorar.decidir(c, "nao", x.motivo); await NUVEM.explorar.ignorar(x.id); }, "Fora do Explorar")},
@@ -3050,7 +3073,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     $("#inT").textContent = P.titulo || "";
     const blocos = QI.blocosDe(P);
     $("#inM").innerHTML = [autorHTML(r.meta.autor, "button"), ...[P.origem, D.nome && D.nome !== "Autoral" ? D.nome : "", P.banca, P.semestre, P.ano, qtdQ(P.questoes.length), blocos.length > 1 ? T.n(blocos.length, "tema", "temas") : "", P.pendente && (P.pendente.gabarito || P.pendente.faltam || P.pendente.partes) ? txPend(P.pendente) : ""].filter(Boolean).map(esc)].filter(Boolean).join(" · ");
-    $("#inD").textContent = P.descricao || ""; $("#inD").hidden = !P.descricao;
+    $("#inD").textContent = P.descricao || ""; $("#inD").hidden = !P.descricao; pintaFalta(QI.faltas(P), "", c);
     $("#inP").innerHTML = ""; $("#inP").hidden = true;
     $("#inTemas").innerHTML = blocos.length > 1 ? blocos.map(([b, n]) => `<li>${esc(b)}<span>${n}</span></li>`).join("") : "";
     $("#inTemas").hidden = blocos.length < 2;
@@ -3979,7 +4002,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     edReg = reg;
     if (reg){
       const f = reg.fonte;
-      ED = {id: reg.id, titulo: f.titulo || "", descricao: f.descricao || "", banca: f.banca || "", ano: f.ano ? String(f.ano) : "", finalidade: f.finalidade || "", disc: f.disciplina || "", semestre: f.semestre || "", provaAntiga: !!f.provaAntiga, feitaComIA: !!f.feitaComIA, preliminar: f.preliminar === true, definitivoEm: f.definitivoEm || "", capa: String(f.capa || (reg.prova || {}).capa || ""), questoes: (f.questoes || []).map(edDeFonte)};
+      ED = {id: reg.id, titulo: f.titulo || "", descricao: f.descricao || "", banca: f.banca || "", ano: f.ano ? String(f.ano) : "", finalidade: f.finalidade || "", disc: f.disciplina || "", semestre: f.semestre || "", provaAntiga: !!f.provaAntiga, feitaComIA: !!f.feitaComIA, preliminar: f.preliminar === true, definitivoEm: f.definitivoEm || "", capa: String(f.capa || (reg.prova || {}).capa || ""), questoes: (f.questoes || []).map((q, i) => edDeFonte(q.id ? q : Object.assign({}, q, {id: (((reg.prova || {}).questoes || [])[i] || {}).id})))};   /* arquivo importado não traz id: vale o da prova, senão as respostas se perdem */
     } else {
       let r = null; try { r = JSON.parse(localStorage.getItem(LS_RASC) || "null"); } catch(e){}
       ED = r && Array.isArray(r.questoes) ? {...r, questoes: r.questoes.map(q => { const n = {...novaQ(), ...q}; if (q.imagem && !q.imagens) n.imagens = [q.imagem]; delete n.imagem; return n; })} : {titulo: "", descricao: "", banca: "", ano: "", questoes: [novaQ()]};
@@ -4192,7 +4215,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     if (!edReg) try { localStorage.removeItem(LS_RASC); } catch(e){}
     $("#dlgEd").close();
     await carregarImportadas(); desenhar();
-    aviso(T("Lista salva"));
+    { const g = QI.faltas(P).gab; aviso(T("Lista salva") + (g ? " · " + T("{n} sem gabarito", {n: g}) : "")); }
   };
 
   /* setas do Explorar (computador): rolagem animada, com o ímã dos cartões desligado durante o movimento */
@@ -4240,6 +4263,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       NUVEM.listaMudou && NUVEM.listaMudou(P.id);
       QI.ocultas.mostrar(P.id);
       if (aqui && !QI.org.pastaDe(P.id)) QI.org.mover(P.id, aqui);   /* importou dentro de uma pasta: fica nela */
+      { const g = QI.faltas(P).gab; if (g) faltam.push(T("{n} sem gabarito", {n: g})); }
       nomes.push(P.titulo); return true;
     };
     for (const f of ev.target.files){

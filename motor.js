@@ -16,6 +16,7 @@
   /* v5.21: questão anulada (ou excluída do cálculo) pela banca (q.anulada). Antes de responder, nada indica;
      ao responder, o item fica "anulada": cor neutra, gabarito marcado, fora do acerto, das Erradas e da revisão espaçada. */
   const anul = it => !!(it && it._q && it._q.anulada);
+  const semGab = it => anul(it) && it._q.anulada === "sem";
   const conta = x => !!x && x !== "anulada";   /* status que entra no acerto */
   const ROT = {certa:T("Certa"), parcial:T("Parcial"), errada:T("Errada"), anulada:T("Anulada")};
   const DIF = {facil:T("Fácil"), media:T("Média"), dificil:T("Difícil")};
@@ -55,6 +56,12 @@
 
   const ITENS = [];
   PROVA.questoes.forEach(q => q.itens.forEach(it => { it._q = q; ITENS.push(it); }));
+  /* v5.40: respondida enquanto estava sem gabarito (ou anulada) e agora com ele: corrige com a letra que a pessoa marcou */
+  { let mudou = false; for (const A of [S, R]) for (const it of ITENS){ const s = A[it.id]; if (!s || anul(it) || (s.status !== "anulada" && s.p1 !== "anulada")) continue;
+      if (s.p1 === "anulada") delete s.p1;
+      if (s.status === "anulada"){ if (it.tipo === "objetiva" && s.confirmado && s.escolha) s.status = s.escolha === it.correta ? "certa" : "errada"; else delete s.status; }
+      mudou = true; }
+    if (mudou) save(); }
 
   /* ---------- blocos temáticos ---------- */
   const SEP = /\s+[—–]\s+/;
@@ -1257,7 +1264,7 @@
     el.dataset.st = s.status || "";
     const pill = el.querySelector("[data-pill]");
     pill.className = "pill " + (s.status||"");
-    pill.textContent = s.status === "anulada" && it._q.anulada === "excluida" ? T("Excluída") : s.status ? ROT[s.status] : (s.revelado || s.confirmado ? T("Classifique") : T("Pendente"));
+    pill.textContent = s.status === "anulada" && semGab(it) ? T("Sem gabarito") : s.status === "anulada" && it._q.anulada === "excluida" ? T("Excluída") : s.status ? ROT[s.status] : (s.revelado || s.confirmado ? T("Classifique") : T("Pendente"));
     pill.title = s.status === "anulada" ? T("Não conta no acerto") : "";
     const dot = nav.querySelector(`[data-dot="${it.id}"]`); if (dot) dot.className = "dot " + (s.status||"");
     if (it.tipo === "objetiva"){
@@ -1376,7 +1383,7 @@
       const s = qStatus(q); if (!emRev || inCad) qc[s]++;
       mapGrid.querySelector(`[data-sq="${q.id}"]`).className = "sq " + s + (inCad ? " in-cad" : "") + (q.id===ativo ? " cur" : "") + (marcada(q.id) ? " marc" : "");
     });
-    $("#mapLeg").innerHTML = [["",T("Não respondida")],["certa",ROT.certa],["parcial",ROT.parcial],["errada",ROT.errada],...(qc.anulada ? [["anulada",ROT.anulada]] : []),["marc",T("Marcada")]].map(([k,l])=>`<li><i class="${k}"></i>${l}<b>${k==="marc" ? PROVA.questoes.filter(q=>marcada(q.id)).length : qc[k]}</b></li>`).join("");
+    $("#mapLeg").innerHTML = [["",T("Não respondida")],["certa",ROT.certa],["parcial",ROT.parcial],["errada",ROT.errada],...(qc.anulada ? [["anulada",PROVA.questoes.some(q=>q.anulada && q.anulada !== "sem") ? ROT.anulada : T("Sem gabarito")]] : []),["marc",T("Marcada")]].map(([k,l])=>`<li><i class="${k}"></i>${l}<b>${k==="marc" ? PROVA.questoes.filter(q=>marcada(q.id)).length : qc[k]}</b></li>`).join("");
 
     /* sumário */
     GRUPOS.forEach(g=>{

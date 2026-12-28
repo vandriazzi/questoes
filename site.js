@@ -148,7 +148,7 @@
       if (!q || !q.id || !Array.isArray(q.itens) || !q.itens.length) return `a questão ${q && q.id || "?"} está incompleta`;
       for (const it of q.itens){
         if (!it.id) return `um item da questão ${q.id} está sem "id"`;
-        if (it.tipo === "objetiva" && !(it.alternativas || []).some(a => a.id === it.correta)) return `o gabarito do item ${it.id} não é uma das alternativas`;
+        if (it.tipo === "objetiva" && !(q.anulada === "sem" && !it.correta) && !(it.alternativas || []).some(a => a.id === it.correta)) return `o gabarito do item ${it.id} não é uma das alternativas`;
       }
     }
     return "";
@@ -282,18 +282,18 @@
       const dif = ["facil", "media", "dificil"].includes(q.dificuldade) ? q.dificuldade : "media";
       const passos = lista(q.passos).slice(0, 12);
       const resolucao = (passos.length ? "<ol class='passos'>" + passos.map(p => { const m = p.match(/^([^:]{1,40}):\s+(.+)$/); return "<li>" + (m ? "<b>" + h(m[1]) + ":</b> " + h(m[2]) : h(p)) + "</li>"; }).join("") + "</ol>" : "");
-      let item;
+      let item, sem = false;   /* sem: falta o gabarito ou a resposta; entra assim mesmo (Vítor, 2026-12-28) */
       if (alts.length){
         if (alts.length < 2) throw new Error(`questão ${nq} com uma alternativa só`);
         if (alts.length > L.length) throw new Error(`questão ${nq} com alternativas demais`);
         let c = String(q.correta ?? "").trim().toUpperCase();
         if (/^\d+$/.test(c)) c = L[+c - 1] || "";
-        if (!c || L.indexOf(c) < 0 || L.indexOf(c) >= alts.length) throw new Error(`questão ${nq} sem gabarito`);
+        if (!c || L.indexOf(c) < 0 || L.indexOf(c) >= alts.length){ c = ""; sem = true; }
         const cs = Array.isArray(q.comentarios) ? q.comentarios : q.comentarios && typeof q.comentarios === "object" ? alts.map((_, j) => q.comentarios[L[j]]) : [];
         item = {id: id + "-a", rotulo: "", pontos: 1, tipo: "objetiva", dificuldade: dif,
           tema: bloco, ideia: "", enunciado: "", alternativas: alts.map((a, j) => ({id: L[j], texto: est(a.texto) + (a.imagem ? (a.texto ? "<br>" : "") + imgTag(a.imagem) : ""), comentario: h(cs[j] || "")})), correta: c, resposta: resolucao + par(q.comentario)};
       } else {
-        if (!String(q.resposta || "").trim()) throw new Error(`questão ${nq} sem alternativas nem resposta`);
+        sem = !String(q.resposta || "").trim();
         item = {id: id + "-a", rotulo: "", pontos: 1, tipo: "discursiva", dificuldade: dif,
           tema: bloco, ideia: "", enunciado: "", resposta: resolucao + par(q.resposta), pontosChave: []};
       }
@@ -306,7 +306,7 @@
       const outros = lista(q.outros).map(acharCaminho).filter(Boolean).filter(c => c.join("|") !== [area, ...etiq].join("|")).slice(0, 2);
       const Q = {id, numero: rico && Number.isInteger(+q.numero) && +q.numero > 0 && +q.numero < 1000 ? +q.numero : n, pontos: 1, bloco, tema: bloco, ...(area ? {area} : {}), etiquetas: etiq.length ? etiq : [bloco], ...(outros.length ? {caminhos: outros} : {}), enunciado: par(q.enunciado),
         fontes: lista(q.fontes).slice(0, 10).map(h), itens: [item]};
-      if (q.anulada) Q.anulada = q.anulada === "excluida" ? "excluida" : "anulada";
+      if (sem) Q.anulada = "sem"; else if (q.anulada && q.anulada !== "sem") Q.anulada = q.anulada === "excluida" ? "excluida" : "anulada";
       const sg = {}; (q.siglas && typeof q.siglas === "object" && !Array.isArray(q.siglas) ? Object.entries(q.siglas) : lista(q.siglas).map(l => { const m = l.match(/^(.+?)\s*[:=]\s*(.+)$/) || l.match(/^(\S+)\s+[–-]\s+(.+)$/); return m ? [m[1], m[2]] : []; }))
         .forEach(([k, v]) => { k = String(k || "").trim(); v = String(v || "").trim(); if (k && v && k.length <= 20) sg[h(k)] = h(v); });
       if (Object.keys(sg).length) Q.siglas = sg;
@@ -337,6 +337,10 @@
         return html ? {anexo: {titulo: String(x.titulo || "").trim().slice(0, 80) || "Anexo", html}} : {}; })(S.anexo) : {}),
       disciplina: {nome: String(S.disciplina || "").trim().slice(0, 40) || "Autoral", icone: "caneta", cor: "#26705b"}, ordem: "original", sorteio, icones: {}, questoes};
   }
+
+  /* o que falta numa lista: {gab: questões sem gabarito, arv: questões fora da árvore de assuntos} */
+  const semArvore = q => { const [e, t] = q.etiquetas || [], A = ASSUNTOS[q.area]; return !(A && A[e] && A[e][t]); };
+  const faltas = P => ({gab: P.questoes.filter(q => q.anulada === "sem").length, arv: P.questoes.filter(semArvore).length});
 
   /* ---------- resultados, ocultas e recentes ---------- */
   const itensDe = P => P.questoes.flatMap(q => q.itens.map(i => i.id));
@@ -825,7 +829,7 @@
   if ("serviceWorker" in navigator && location.protocol !== "file:")
     navigator.serviceWorker.register("sw.js").catch(() => {});
 
-  window.QI = {letras: "letras/", chaveValida, entrar, esquecerSenha, catalogo, capas, lerBin, importadas, validar, limpar, ehSimples, deSimples, partes, PROMPT_IA, PROMPT_PROVA, AREAS, GRUPOS, grupoDe, agrupar, naArea, ASSUNTOS, FINALIDADES, BANCAS, acharBanca, acharCaminho, textoCaminho, indiceAssuntos, itensDe,
+  window.QI = {letras: "letras/", chaveValida, entrar, esquecerSenha, catalogo, capas, lerBin, importadas, validar, limpar, ehSimples, deSimples, partes, faltas, semArvore, PROMPT_IA, PROMPT_PROVA, AREAS, GRUPOS, grupoDe, agrupar, naArea, ASSUNTOS, FINALIDADES, BANCAS, acharBanca, acharCaminho, textoCaminho, indiceAssuntos, itensDe,
     progresso, apagarResultados, ocultas, minhas, recentes, chaveTexto, usarChave, org,
     catalogoCache, provaInteira, escolha, pendente, qsDe, blocosDe, situacao, geral, montarVirtual, mosaicos, indiceBusca, semAcento, srs, notas, grifos, assuntos, caminhos, gemeas};
 })();

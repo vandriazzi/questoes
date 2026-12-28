@@ -193,6 +193,8 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    v5.32: Simulado (lista montada com PROVA.simulado e PROVA.tempo: cronômetro regressivo já escolhido) e recurso premium do site:
    window.QI_PREMIUM = {tem(recurso), pode(recurso), usar(recurso), abrir(recurso)}; na página avulsa não existe e nada fica travado.
    v5.33: PROVA.modelo (lista importada com o prompt da prova completa) escolhe o caderno no lugar da banca.
+   v5.40: questão sem gabarito (q.anulada = "sem", posto pelo app em lista importada incompleta): responde-se normalmente, a pílula diz
+   "Sem gabarito" e não conta no acerto. Quando a letra chega, o que já foi respondido é corrigido ao abrir.
    v5.39: letras livres no modo realista (Carlito, Montserrat; no Android também Arimo e Tinos), só no site (QI.letras).
    v5.38: caderno calibrado linha a linha com o PDF (FICHA.fino, cor, entq, ref); FICHA.tit = títulos de matéria recortados do PDF; FICHA.figs = alternativas em
    figura na disposição do papel (c3 = desce 3 e passa à outra coluna; l5 = 5 lado a lado); FICHA.figp = parágrafo antes do qual entra a figura; FICHA.casos = "Texto para as questões 16 e 17" antes do número.
@@ -1414,11 +1416,11 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
 <div class="scrim" id="scrim" hidden></div>
 <div id="tut" hidden><div id="tut-spot" hidden></div><div id="tut-bal" role="dialog" aria-modal="true" aria-label="Tutorial"></div></div>
 
-<script src="idioma.js?v=d79c70fe70"></script>
-<script src="site.js?v=bd15d80762"></script>
+<script src="idioma.js?v=912012ef32"></script>
+<script src="site.js?v=a7df429f75"></script>
 <script src="nuvem-config.js?v=bb7a2fd694"></script>
-<script src="nuvem.js?v=eb3a2d221c"></script>
-<script src="carregar.js?v=8aae77afb2"></script>
+<script src="nuvem.js?v=2b3c29e71b"></script>
+<script src="carregar.js?v=171c891a6f"></script>
 <script src="anotar.js?v=dbb9f6ad8d"></script>
 </body>
 </html>

@@ -567,14 +567,14 @@
       fin: (QI.FINALIDADES || []).includes(P.finalidade) ? P.finalidade : "",
       assuntos, bancas: maisVistos(cB).slice(0, 8), anos: maisVistos(cAno).slice(0, 10),
       ...(Array.isArray(rec.cats) ? {cats: rec.cats.map(x => s(x, 30)).slice(0, 3)} : {}),   /* sem escolha neste aparelho: a gravação junta e mantém a que está na nuvem */
-      em: Date.now(), status: direto ? "ok" : "fila", motivo: ""};   /* mandar de novo limpa o motivo da recusa */
+      em: Date.now(), status: direto ? "ok" : "fila", motivo: "", semc: []};   /* mandar de novo limpa o motivo da recusa */
   }
   const emLista = (docs, chave) => { const r = []; docs.forEach(d => r.push(Object.assign(d.data(), {[chave]: d.id}))); return r; };
   /* vitrine do Explorar (economia): publico/vitrine = {em, itens: [cartões aprovados], autores: {uid: {usuario, nome, foto de 64 px}}}.
      Montada só pelo administrador (ao aprovar, recusar ou confiar, e ao abrir o Explorar com ela velha); os outros leem 1 documento,
      guardado no aparelho por 1 h (qi-sync:vitrine). Sem vitrine (ainda não montada ou sem permissão), cai na consulta antiga. */
   const LS_VIT = "qi-sync:vitrine", LS_VITSUJA = "qi-sync:vitSuja", VIT_VALE = 36e5, VIT_VELHA = 6 * 36e5;
-  const CAMPOS_VIT = ["c", "dono", "titulo", "autor", "n", "area", "disciplina", "banca", "idioma", "em", "estrelas", "adicoes", "fin", "assuntos", "bancas", "anos", "cats", "capa"];
+  const CAMPOS_VIT = ["c", "dono", "titulo", "autor", "n", "area", "disciplina", "banca", "idioma", "em", "estrelas", "adicoes", "fin", "assuntos", "bancas", "anos", "cats", "capa", "semc"];
   function vitrineGuardada(){ const c = lerJ(LS_VIT, null); return c && c.d && Date.now() - (c.lida || 0) < VIT_VALE ? c.d : null; }
   async function lerVitrine(){
     const c = vitrineGuardada(); if (c) return c;
@@ -706,9 +706,10 @@
       return emLista(r, "c");
     },
     /* motivo: por que foi recusada (RECUSAS); o autor vê no aviso e no menu da lista */
-    async decidir(c, status, motivo){
+    /* semc (2026-12-28): aprovação por partes, o que o moderador não conferiu: "gabarito", "arvore" */
+    async decidir(c, status, motivo, semc){
       await carregar(); if (!explorar.admin() || !["ok", "nao"].includes(status)) throw new Error("sem permissão");
-      await emLote([b => b.update(docE(c), {status, motivo: status === "nao" && RECUSAS.includes(motivo) ? motivo : ""})]);
+      await emLote([b => b.update(docE(c), {status, motivo: status === "nao" && RECUSAS.includes(motivo) ? motivo : "", semc: status === "ok" ? ["gabarito", "arvore"].filter(x => (semc || []).includes(x)) : []})]);
       vitrineSuja();
     },
     async denunciar(c, motivo, titulo){
