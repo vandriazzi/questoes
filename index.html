@@ -785,6 +785,7 @@ dialog .marcar input[type=checkbox], #dlgMos input[type=checkbox]{accent-color:v
 #dlgMos[open]{display:grid}
 /* Criar: importar (com prompt) e editor de lista */
 .intro-falta{display:flex;flex-wrap:wrap;gap:6px 12px;margin:10px 0 12px;font-size:13.5px;color:var(--muted);align-items:center}.intro-falta[hidden]{display:none}
+#dlgImp .imp-l{display:flex;gap:8px}#dlgImp .imp-l .btn{flex:1;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:8px}#dlgImp .imp-l .btn > .ico:first-child{width:17px;height:17px;flex:none}
 #dlgImp .imp-bts{display:grid;gap:8px;margin-top:14px}
 #dlgImp p{margin:6px 0 0;color:var(--muted);font-size:14px}
 #dlgEd{width:min(760px,calc(100vw - 24px));height:min(92vh,960px);padding:0;display:none;grid-template-rows:auto minmax(0,1fr)}
@@ -1069,10 +1070,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </dialog>
 <dialog id="dlgImp" aria-labelledby="impT">
   <h2 id="impT" data-t>Fazer upload</h2>
-  <p data-t>Cole o prompt numa IA junto com suas questões e importe o arquivo que ela gerar.</p>
+  <p data-t>Abra o prompt na sua IA, mande suas questões e importe o arquivo que ela gerar.</p>
   <div class="imp-bts">
-    <button class="btn" type="button" id="impPrompt" data-t>Copiar prompt</button>
-    <button class="btn" type="button" id="impProva"></button>
+    <div class="imp-l"><button class="btn" type="button" id="impPrompt"></button><button class="ico-bt" type="button" id="impPromptC"></button></div>
+    <div class="imp-l"><button class="btn" type="button" id="impProva"></button><button class="ico-bt" type="button" id="impProvaC"></button></div>
     <button class="btn primary" type="button" id="impArq" data-t>Escolher arquivo</button>
     <button class="btn" type="button" data-fechar data-t>Cancelar</button>
   </div>
@@ -1234,8 +1235,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=912012ef32"></script>
-<script src="site.js?v=a7df429f75"></script>
+<script src="idioma.js?v=2478ba4c62"></script>
+<script src="site.js?v=47f3d973a0"></script>
 <script src="nuvem-config.js?v=bb7a2fd694"></script>
 <script src="nuvem.js?v=2b3c29e71b"></script>
 <script src="copia.js?v=ce42752782"></script>
@@ -4230,10 +4231,16 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   }
 
   /* ---------- importar ---------- */
-  const escolher = () => { T.pagina($("#dlgImp")); $("#impProva").innerHTML = T("Prompt da prova completa") + seloP(); $("#impProva").title = T("Com caderno, capa e tempo oficial"); $("#dlgImp").showModal(); };
+  const COPIA = '<rect x="8.500" y="8.500" width="11" height="11" rx="2"/><path d="M15.500 8.500v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>';
+  const escolher = () => { T.pagina($("#dlgImp")); $("#impProva").innerHTML = svgI(QI.ia.ICO) + T("Prompt da prova completa") + seloP(); $("#impProva").title = T("Com caderno, capa e tempo oficial");
+    $("#impPrompt").innerHTML = svgI(QI.ia.ICO) + T("Prompt básico"); $("#impPrompt").title = T("Abrir na sua IA"); for (const b of [$("#impPromptC"), $("#impProvaC")]){ b.innerHTML = svgI(COPIA); b.title = T("Copiar prompt"); b.setAttribute("aria-label", b.title); } $("#dlgImp").showModal(); };
   $("#impArq").onclick = () => { $("#dlgImp").close(); $("#arq").click(); };
-  $("#impPrompt").onclick = () => copiarPrompt(QI.PROMPT_IA);
-  $("#impProva").onclick = () => { if (!pode("completo")) $("#dlgImp").close(); if (exige("completo")) copiarPrompt(QI.PROMPT_PROVA); };
+  /* o botão abre a IA da pessoa com o prompt (QI.ia); o ícone só copia */
+  $("#impPrompt").onclick = () => QI.ia.abrir(QI.PROMPT_IA, aviso);
+  $("#impPromptC").onclick = () => copiarPrompt(QI.PROMPT_IA);
+  const daProva = f => { if (!pode("completo")) $("#dlgImp").close(); if (exige("completo")) f(QI.PROMPT_PROVA); };
+  $("#impProva").onclick = () => daProva(t => QI.ia.abrir(t, aviso));
+  $("#impProvaC").onclick = () => daProva(t => copiarPrompt(t));
   const copiarPrompt = async texto => {
     try { await navigator.clipboard.writeText(texto); aviso(T("Prompt copiado")); }
     catch(e){ const t = document.createElement("textarea"); t.value = texto; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); aviso(T("Prompt copiado")); } catch(_){} t.parentNode.removeChild(t); }
@@ -4324,6 +4331,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       + (NUVEM.usuario() && NUVEM.premium && NUVEM.explorar.admin() ? `<div class="aj-l"><span>${T("Ver como")}</span><div class="seg" role="radiogroup" aria-label="${T("Ver como")}">${[["", "Premium"], ["g", "Grátis"]].map(([v, n]) => `<button type="button" role="radio" aria-checked="${NUVEM.premium.verComo() === v}" data-vercomo="${v}">${T(n)}</button>`).join("")}</div></div>` : "")
       + `<div class="aj-l"><span>${T("Para você")}</span><div class="aj-conta"><button class="btn" type="button" data-estudo>${T("O que você estuda")}</button><button class="chip" type="button" data-pvoff aria-pressed="${!estudo().off}">${T(estudo().off ? "Desligado" : "Ligado")}</button></div></div>`
       + (publicadas.length ? `<div class="aj-l"><span>${T("Foco")}</span><div class="aj-conta"><button class="btn" type="button" data-foco>${esc(nomeFoco() || T("Escolher provas"))}</button></div></div>` : "")
+      + (QI.ia.folha() ? "" : `<div class="aj-l"><span>${T("IA")}</span><div class="seg" role="radiogroup" aria-label="${T("IA")}">${Object.entries(QI.ia.OPS).map(([k, x]) => `<button type="button" role="radio" aria-checked="${QI.ia.qual() === k}" data-ajia="${k}">${x[0]}</button>`).join("")}</div></div>`)
       + (NUVEM.usuario() && NUVEM.atividade ? `<div class="aj-l"><span>${T("Minha atividade")}</span><div class="aj-conta"><button class="btn" type="button" data-ativ>${T("Abrir")}</button></div></div>` : "")
       + `<div class="aj-l"><span>${T("Cópia de segurança")}</span><div class="aj-conta"><button class="btn" type="button" data-copia-baixar>${T("Baixar")}</button><button class="btn" type="button" data-copia-voltar>${T("Restaurar")}</button></div></div>`
       + `<div class="aj-l"><span>${T("Conta")}</span><div class="aj-conta"><a class="btn" href="privacidade.html">${T("Privacidade")}</a>${NUVEM.usuario() ? `<button class="btn apagar" type="button" data-apagar-conta>${T("Apagar a conta")}</button>` : ""}</div></div>`;
@@ -4383,6 +4391,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     acoes(T("Restaurar"), [...cs.map(c => ({txt: new Date(c.em).toLocaleDateString(T.idioma ? T.idioma() : "pt-BR", {day: "numeric", month: "short"}) + " · " + T("{n} respostas", {n: c.n}), ico: I.pasta, fazer: () => voltarCopia(c)})), {txt: T("Abrir arquivo"), ico: I.pasta, fazer: abrir}]);
   }
   $("#dlgAjustes").addEventListener("click", ev => {
+    const ai = ev.target.closest("[data-ajia]"); if (ai){ QI.ia.usar(ai.dataset.ajia); pintaAjustes(); return; }
     const vc = ev.target.closest("[data-vercomo]"); if (vc){ NUVEM.premium.verComo(vc.dataset.vercomo); pintaAjustes(); desenhar(); return; }
     if (ev.target.closest("[data-ativ]")){ pintaAtiv(); $("#dlgAtiv").showModal(); return; }
     const d = ev.currentTarget;

@@ -193,6 +193,7 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    v5.32: Simulado (lista montada com PROVA.simulado e PROVA.tempo: cronômetro regressivo já escolhido) e recurso premium do site:
    window.QI_PREMIUM = {tem(recurso), pode(recurso), usar(recurso), abrir(recurso)}; na página avulsa não existe e nada fica travado.
    v5.33: PROVA.modelo (lista importada com o prompt da prova completa) escolhe o caderno no lugar da banca.
+   v5.41: "Abrir na sua IA" no cabeçalho do gabarito (só no site, QI.ia): copia questão, resposta marcada, gabarito e comentário e abre a IA da pessoa.
    v5.40: questão sem gabarito (q.anulada = "sem", posto pelo app em lista importada incompleta): responde-se normalmente, a pílula diz
    "Sem gabarito" e não conta no acerto. Quando a letra chega, o que já foi respondido é corrigido ao abrir.
    v5.39: letras livres no modo realista (Carlito, Montserrat; no Android também Arimo e Tinos), só no site (QI.letras).
@@ -464,6 +465,9 @@ textarea[readonly]{background:var(--surface);color:var(--ink)}
 /* gabarito recolhível: o cabeçalho fica; o corpo (e os comentários das alternativas) somem */
 .ans-h{display:flex;align-items:center;gap:8px}
 .ans-h h4{margin:0;flex:1}
+.ans-ia,.btn.ghost.ans-ia{color:var(--accent,var(--ink))}.ans-ia{display:inline-grid;place-items:center;min-width:32px;min-height:28px;padding:3px 6px}.ans-ia svg{width:18px;height:18px}
+html[data-layout="m"] .ans-ia{min-width:40px;min-height:38px}html[data-layout="m"] .ans-ia svg{width:20px;height:20px}
+body.caderno .ans .ans-ia{color:var(--cd-tinta);min-height:22px;padding:0 4px}
 .ans-t{font-size:13px;padding:3px 6px;display:inline-flex;align-items:center;gap:5px}
 .ans-t .car{display:inline-block;transition:transform .15s}
 .ans.oculto .ans-t .car{transform:rotate(180deg)}
@@ -1416,11 +1420,11 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
 <div class="scrim" id="scrim" hidden></div>
 <div id="tut" hidden><div id="tut-spot" hidden></div><div id="tut-bal" role="dialog" aria-modal="true" aria-label="Tutorial"></div></div>
 
-<script src="idioma.js?v=912012ef32"></script>
-<script src="site.js?v=a7df429f75"></script>
+<script src="idioma.js?v=2478ba4c62"></script>
+<script src="site.js?v=47f3d973a0"></script>
 <script src="nuvem-config.js?v=bb7a2fd694"></script>
 <script src="nuvem.js?v=2b3c29e71b"></script>
-<script src="carregar.js?v=171c891a6f"></script>
+<script src="carregar.js?v=1b9437f117"></script>
 <script src="anotar.js?v=dbb9f6ad8d"></script>
 </body>
 </html>

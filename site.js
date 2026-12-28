@@ -829,7 +829,45 @@
   if ("serviceWorker" in navigator && location.protocol !== "file:")
     navigator.serviceWorker.register("sw.js").catch(() => {});
 
+  /* ---------- IA da pessoa (2026-12-28) ----------
+     O Darcy não paga nem chama IA: copia o texto e abre a que a pessoa usa. No celular, a folha de compartilhar do aparelho (ela escolhe o app);
+     no computador, a escolhida na primeira vez (qi-site:ia, só neste aparelho; troca nos Ajustes). No Claude e no ChatGPT o texto
+     vai pelo endereço (?q=, testado em 2026-12-28: o Claude só escreve, o ChatGPT já envia); no Gemini, que ignora, a pessoa cola. A cópia é feita
+     sempre: serve se o texto se perder no caminho ou passar do limite. Nada da conta vai no texto. */
+  const LS_IA = "qi-site:ia";
+  const ia = {
+    /* nome, endereço, até quantas letras o endereço leva (0 = não aceita texto) */
+    OPS: {claude: ["Claude", "https://claude.ai/new", 14000], chatgpt: ["ChatGPT", "https://chatgpt.com/", 10000], gemini: ["Gemini", "https://gemini.google.com/app", 0]},
+    ICO: '<path d="M10 4.500c.9 4.700 2.300 6.100 7 7-4.700.9-6.100 2.300-7 7-.9-4.700-2.300-6.100-7-7 4.700-.9 6.100-2.300 7-7z"/><path d="M18.500 3.500c.35 1.800.7 2.150 2.500 2.500-1.800.35-2.150.7-2.500 2.500-.35-1.800-.7-2.150-2.500-2.500 1.800-.35 2.150-.7 2.500-2.500z" fill="currentColor"/><path d="M18.500 16c.28 1.450.55 1.720 2 2-1.450.28-1.720.55-2 2-.28-1.450-.55-1.720-2-2 1.450-.28 1.720-.55 2-2z" fill="currentColor"/>',
+    folha: () => !!navigator.share && matchMedia("(pointer: coarse)").matches,
+    qual(){ let v = null; try { v = localStorage.getItem(LS_IA); } catch(e){} return ia.OPS[v] ? v : ""; },
+    usar(k){ if (ia.OPS[k]) try { localStorage.setItem(LS_IA, k); } catch(e){} },
+    /* cópia na hora do toque: a aba nova tira o foco, e a cópia comum falharia */
+    copiar(texto){
+      const t = document.createElement("textarea"), foco = document.activeElement; t.value = texto; t.readOnly = true; t.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+      ([...document.querySelectorAll("dialog[open]")].pop() || document.body).appendChild(t); t.focus({preventScroll: true}); t.select(); t.setSelectionRange(0, texto.length);
+      let ok = false; try { ok = document.execCommand("copy"); } catch(e){} t.remove(); if (foco && foco.focus) foco.focus({preventScroll: true}); return ok;
+    },
+    async abrir(texto, avisar){
+      const T = window.T, folha = ia.folha();
+      if (!folha && !ia.qual()){ ia.escolher(() => ia.abrir(texto, avisar)); return; }
+      let ok = ia.copiar(texto);
+      if (folha){ try { await navigator.share({text: texto}); } catch(e){ if (!e || e.name !== "AbortError") avisar(T(ok ? "Copiado. Cole na IA" : "Não deu certo")); } return; }
+      if (!ok) try { await navigator.clipboard.writeText(texto); ok = true; } catch(e){}
+      const [nome, url, max] = ia.OPS[ia.qual()], q = encodeURIComponent(texto), direto = q.length <= max;
+      if (!ok && !direto){ avisar(T("Não deu certo")); return; }
+      avisar(direto ? T("Abrindo {x}", {x: nome}) : T("Copiado. Cole na IA")); window.open(direto ? url + "?q=" + q : url, "_blank", "noopener");
+    },
+    escolher(depois){
+      const T = window.T, d = document.createElement("dialog"); d.setAttribute("aria-labelledby", "iaT");
+      d.style.cssText = "border:1px solid var(--line);border-radius:16px;padding:20px;width:min(320px,calc(100vw - 24px));background:var(--bg);color:var(--ink)";
+      d.innerHTML = `<h2 id="iaT" style="font-size:18px;margin:0 0 14px">${T("Qual IA?")}</h2><div style="display:grid;gap:8px">${Object.entries(ia.OPS).map(([k, x]) => `<button class="btn" type="button" data-ia="${k}" style="text-align:center">${x[0]}</button>`).join("")}</div>`;
+      d.addEventListener("click", ev => { const b = ev.target.closest("[data-ia]"); if (!b && ev.target !== d) return; d.close(); if (b){ ia.usar(b.dataset.ia); depois(); } });
+      d.addEventListener("close", () => d.remove()); document.body.appendChild(d); d.showModal();
+    }
+  };
+
   window.QI = {letras: "letras/", chaveValida, entrar, esquecerSenha, catalogo, capas, lerBin, importadas, validar, limpar, ehSimples, deSimples, partes, faltas, semArvore, PROMPT_IA, PROMPT_PROVA, AREAS, GRUPOS, grupoDe, agrupar, naArea, ASSUNTOS, FINALIDADES, BANCAS, acharBanca, acharCaminho, textoCaminho, indiceAssuntos, itensDe,
     progresso, apagarResultados, ocultas, minhas, recentes, chaveTexto, usarChave, org,
-    catalogoCache, provaInteira, escolha, pendente, qsDe, blocosDe, situacao, geral, montarVirtual, mosaicos, indiceBusca, semAcento, srs, notas, grifos, assuntos, caminhos, gemeas};
+    catalogoCache, provaInteira, escolha, pendente, qsDe, blocosDe, situacao, geral, montarVirtual, mosaicos, indiceBusca, semAcento, srs, notas, grifos, assuntos, caminhos, gemeas, ia};
 })();

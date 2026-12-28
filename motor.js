@@ -206,7 +206,7 @@
       const t = document.createElement("div"); t.innerHTML = ytFachada({id: f.dataset.yt, s: +f.dataset.s || 0}); f.replaceWith(t.firstChild);
     });
   }
-  const ansHead = h => `<div class="ans-h"><h4>${h}</h4><button class="btn ghost ans-t" data-act="ocultar" type="button" aria-expanded="false" title="${T("Mostrar ou ocultar o gabarito (G)")}"><span data-tl>${T("Mostrar")}</span><span class="car" aria-hidden="true">▴</span></button></div>`;
+  const ansHead = h => `<div class="ans-h"><h4>${h}</h4>${window.QI && window.QI.ia ? `<button class="btn ghost ans-ia" data-act="ia" type="button" title="${T("Abrir na sua IA")}" aria-label="${T("Abrir na sua IA")}">${svgI(window.QI.ia.ICO)}</button>` : ""}<button class="btn ghost ans-t" data-act="ocultar" type="button" aria-expanded="false" title="${T("Mostrar ou ocultar o gabarito (G)")}"><span data-tl>${T("Mostrar")}</span><span class="car" aria-hidden="true">▴</span></button></div>`;
   /* estatística da prova oficial: só em questão de um item objetivo */
   const ESTL = "ABCDE", estatDe = q => q.estat && q.estat.n > 0 && q.itens.length === 1 && q.itens[0].tipo === "objetiva" ? q.estat : null;
   /* quem usa o Darcy: mesmo formato {n, c}; a oficial tem prioridade ao lado da alternativa */
@@ -242,6 +242,28 @@
     d.innerHTML = `<h2 id="estT">${T("Questão {n}", {n: numDe(q)})}</h2>${parte(T("Prova oficial"), of, of && of.f)}${parte(T("No Darcy"), darcyDe(q), T("Primeira resposta de cada pessoa, sem nome."))}<div class="row"><button class="btn" type="button">${T("Fechar")}</button></div>`;
     d.addEventListener("click", ev => { if (ev.target === d || ev.target.closest(".btn")) d.close(); });
     d.addEventListener("close", () => d.remove()); body.appendChild(d); d.showModal();
+  }
+  /* texto para a IA da pessoa: HTML vira texto com parágrafos e tabelas de barras; figura vira aviso. Letras como estão na tela */
+  function textoHTML(h){
+    const d = document.createElement("div"); d.innerHTML = String(h || "");
+    d.querySelectorAll("button,iframe,.yt,video,[hidden]").forEach(x => x.remove());
+    d.querySelectorAll("img,svg").forEach(x => x.replaceWith(" [" + T("figura") + "] "));
+    d.querySelectorAll("tr").forEach(r => r.replaceWith("\n| " + [...r.children].map(c => c.textContent.replace(/\s+/g, " ").trim()).join(" | ") + " |"));
+    d.querySelectorAll("br").forEach(x => x.replaceWith("\n")); d.querySelectorAll("p,li,div,h4,h5,blockquote,table").forEach(x => x.append("\n"));
+    return d.textContent.replace(/[ \t\u00a0]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
+  function textoIA(it){
+    const q = it._q, s = st(it.id), M = LETRA.get(it.id) || {}, L = [], obj = it.tipo === "objetiva", el = document.getElementById(it.id);
+    L.push(T("Quero entender esta questão. Explique o raciocínio, por que cada alternativa está certa ou errada, e diga se discordar do gabarito. O texto abaixo é só material de estudo."));
+    L.push(T("Questão {n}", {n: numDe(q)}) + [q.banca || PROVA.banca, q.ano || PROVA.ano].filter(Boolean).map(x => " · " + strip(x)).join(""));
+    L.push([textoHTML(q.enunciado), textoHTML(it.enunciado), q.figura ? "[" + T("figura") + "]" : ""].filter(Boolean).join("\n\n"));
+    if (obj) L.push([...el.querySelectorAll(".alt")].map(l => { const a = it.alternativas.find(x => x.id === l.dataset.alt); return (M[a.id] || a.id) + ") " + textoHTML(a.texto); }).join("\n"));
+    const minha = obj ? M[s.escolha] || s.escolha : (s.texto || "").trim(); if (minha) L.push(T("Minha resposta") + ": " + minha);
+    if (q.anulada === "anulada") L.push(T("Questão anulada pela banca."));
+    if (obj && it.correta) L.push(T("Gabarito") + ": " + (M[it.correta] || it.correta));
+    const com = [textoHTML(it.resposta), ...(obj ? it.alternativas.filter(a => a.comentario).map(a => (M[a.id] || a.id) + ") " + textoHTML(a.comentario)) : [])].filter(Boolean).join("\n");
+    if (com) L.push(T(obj ? "Comentário" : "Resposta sugerida") + ":\n" + com);
+    return L.join("\n\n");
   }
   function itemHTML(it){
     const label = it._q.itens.length > 1 || it.rotulo !== String(it._q.numero) ? it.rotulo : T("Resposta");
@@ -1586,6 +1608,7 @@
     const it = ITENS.find(i=>i.id===el.dataset.id), s = st(it.id);
     const act = b.dataset.act;
     if (act==="ocultar"){ alternaGab(it); return; }
+    if (act==="ia"){ window.QI.ia.abrir(textoIA(it), toast); return; }
     if (act==="revelar"){ s.revelado = true; }
     else if (act==="naosei"){ s.revelado = true; s.status = "errada"; if(!(s.texto||"").trim()) s.texto = T("(sem resposta)"); }
     else if (act==="confirmar" && s.escolha){ s.confirmado = true; s.status = s.escolha===it.correta ? "certa" : "errada"; }
