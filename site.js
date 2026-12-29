@@ -531,7 +531,7 @@
     /* listas do aparelho: L = [[ref, marca], …]; só busca marcas.json quando elas mudaram */
     async vincular(L){
       const sel = L.map(x => x.join()).join(";"); let h = 5381; for (let i = 0; i < sel.length; i++) h = (h * 33 ^ sel.charCodeAt(i)) >>> 0;
-      const k = "3711fab1" + "." + h; if ((lsLer(LS_GEM + ":k", "") || "") === k) return;
+      const k = "1a4f5260" + "." + h; if ((lsLer(LS_GEM + ":k", "") || "") === k) return;
       const M = L.length ? await gemeas.doSite() : new Map();
       const G = new Map(); for (const [r, m] of L) (G.get(m) || G.set(m, []).get(m)).push(r);
       const out = []; for (const [m, rs] of G){ const g = [...new Set([...rs, ...(M.get(m) || [])])]; if (g.length > 1) out.push(g); }

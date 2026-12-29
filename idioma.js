@@ -1087,7 +1087,8 @@
     ["Conectar", "Connect", "Conectar"],
     ["Carregando…", "Loading…", "Cargando…"],
     ["Lista", "List", "Lista"],
-    ["Se você conectar a sua IA: as listas que você liberar, os rascunhos dela e o histórico ficam na Cloudflare, até você desconectar. O histórico dura 90 dias. O que ela lê vai para a empresa dela.", "If you connect your AI: the lists you allow, its drafts and the history stay on Cloudflare until you disconnect. The history lasts 90 days. What it reads goes to the company behind it.", "Si conectas tu IA: las listas que permitas, sus borradores y el historial quedan en Cloudflare hasta que la desconectes. El historial dura 90 días. Lo que lee va a la empresa de esa IA."]
+    ["Se você conectar a sua IA: as listas que você liberar, os rascunhos dela e o histórico ficam na Cloudflare, até você desconectar. O histórico dura 90 dias. O que ela lê vai para a empresa dela.", "If you connect your AI: the lists you allow, its drafts and the history stay on Cloudflare until you disconnect. The history lasts 90 days. What it reads goes to the company behind it.", "Si conectas tu IA: las listas que permitas, sus borradores y el historial quedan en Cloudflare hasta que la desconectes. El historial dura 90 días. Lo que lee va a la empresa de esa IA."],
+    ["Outras áreas", "Other areas", "Otras áreas"]
   ];
   for (const [pt, en, es] of DIC){ D.en[pt] = en; D.es[pt] = es; }
   const preencher = (s, v) => v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m) : s;

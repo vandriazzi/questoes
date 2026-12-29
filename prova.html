@@ -193,6 +193,7 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    v5.32: Simulado (lista montada com PROVA.simulado e PROVA.tempo: cronômetro regressivo já escolhido) e recurso premium do site:
    window.QI_PREMIUM = {tem(recurso), pode(recurso), usar(recurso), abrir(recurso)}; na página avulsa não existe e nada fica travado.
    v5.33: PROVA.modelo (lista importada com o prompt da prova completa) escolhe o caderno no lugar da banca.
+   v5.43: folha que ainda passa da altura aperta espaços, figuras e letra (só ela); C e E sempre redondos; no celular, o papel vai de borda a borda e o ✕ tem margem própria.
    v5.42: modo realista: respiro mínimo de 10 px entre o texto e o fio das colunas; no Enem, questão que ficaria sozinha usa a largura toda e a folha volta às duas colunas.
    v5.41: "Abrir na sua IA" no cabeçalho do gabarito (só no site, QI.ia): copia questão, resposta marcada, gabarito e comentário e abre a IA da pessoa.
    v5.40: questão sem gabarito (q.anulada = "sem", posto pelo app em lista importada incompleta): responde-se normalmente, a pílula diz
@@ -868,6 +869,14 @@ body.caderno.cd-estreito .anexo{margin-inline:-6px;border:0;border-radius:0;back
 /* celular: folha única, uma coluna, letra maior (a página A4 encolhida fica ilegível) */
 body.caderno.cd-estreito main#prova:not(:empty){background:var(--cd-papel);color:#111;padding:14px 18px 22px;margin-inline:-6px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 body.caderno.cd-estreito{--cd-tam:15px;--cd-num-tam:21px;--cd-justif:left}
+/* celular: o papel vai de borda a borda, com o fundo do app atrás, e o ✕ de riscar tem lugar próprio na margem direita */
+html[data-layout="m"] body.caderno.cd-estreito{background:var(--bg)}
+html[data-layout="m"] body.caderno.cd-estreito .col{margin-inline:-16px;padding-inline:16px}
+html[data-layout="m"] body.caderno.cd-estreito main#prova:not(:empty){margin-inline:-16px;padding:14px 36px 22px 20px;box-shadow:none}
+html[data-layout="m"] body.caderno.cd-estreito .anexo{margin-inline:-16px;box-shadow:none}
+html[data-layout="m"] body.cd-estreito .cd-capa{margin:-14px -36px 18px -20px}
+html[data-layout="m"] body.caderno.cd-ficha.cd-estreito .risca{width:30px;height:30px;right:-33px;top:-4px;font-size:14px}
+@media (hover:none){html[data-layout="m"] body.caderno.cd-estreito .alts:not(.locked) .risca{color:#a8a8a8}}
 
 /* questão: número, enunciado, alternativas, fio pontilhado */
 body.caderno .q{display:block;font:var(--cd-peso) var(--cd-tam)/var(--cd-entre) var(--cd-fonte);color:#111;padding:2px 0 0}
@@ -1011,7 +1020,7 @@ body.cd-ficha .folha-cols > .folha-col:nth-child(2){grid-column:3}
 body.cd-ficha .folha-cols{position:relative}
 body.cd-ficha .folha-cols.ult{flex:1}
 body.cd-ficha .folha-cols.flui > .folha-col{display:block;columns:2;column-gap:var(--cd-vao,20px)}   /* questão mais longa que a coluna: o texto corre nas duas */
-body.cd-ficha .folha-cols.flui .q-head{break-after:avoid} body.cd-ficha .folha-cols.flui .alts li{break-inside:avoid}
+body.cd-ficha .folha-cols.flui .q-head{break-after:avoid} body.cd-ficha .folha-cols.flui .alts li{break-inside:avoid} body.cd-ficha .folha-cols.flui :is(.fontes,.item-b > .row){break-before:avoid;break-inside:avoid}
 body.cd-folhas.cd-ficha :is(.stem,.cd-ctx) > .cd-ja{display:none}   /* texto-base que já saiu na questão de cima, como no caderno */
 body.cd-ficha .folha-cols:not(.uma)::after{content:"";position:absolute;top:0;bottom:0;left:var(--cd-fio-x,50%);width:var(--cd-fio-l,0);background:var(--cd-fio,none) 0 0/100% 4px repeat-y}
 body.caderno.cd-ficha .q{padding:0;color:var(--cd-cor,#000);font-variant-ligatures:none}
@@ -1067,7 +1076,7 @@ body.caderno:not(.est-usp-sp) .alt .L{margin-left:calc(-1 * var(--cd-recuo));min
 body.caderno:not(.est-usp-sp) .alt.sel .L, body.caderno:not(.est-usp-sp) .alt.right.sel .L, body.caderno:not(.est-usp-sp) .alt.wrong .L{
   padding:3px 4px;margin:-3px calc(.28em - 3px) -3px calc(-1 * var(--cd-recuo) - 3px);background-size:1.9em 100%;background-position:left center}
 body.caderno:not(.est-usp-sp) .alt .cm{margin-left:0}
-body.caderno.cd-ficha:not(.cd-circ) .alt:not(.sel):not(.wrong) .L{width:var(--cd-recuo);min-width:0;margin-right:0;padding:0;white-space:nowrap}
+body.caderno.cd-ficha:not(.cd-circ) .q:not(.cd-ce) .alt:not(.sel):not(.wrong) .L{width:var(--cd-recuo);min-width:0;margin-right:0;padding:0;white-space:nowrap}
 /* alternativa em imagem: no tamanho do caderno */
 body.caderno .alt img{max-height:150px;width:auto;border-radius:0}
 body.caderno.cd-ficha .alt img{vertical-align:middle;border-radius:0!important;margin:2px 0}
@@ -1421,11 +1430,11 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
 <div class="scrim" id="scrim" hidden></div>
 <div id="tut" hidden><div id="tut-spot" hidden></div><div id="tut-bal" role="dialog" aria-modal="true" aria-label="Tutorial"></div></div>
 
-<script src="idioma.js?v=701ab1c44a"></script>
-<script src="site.js?v=47f3d973a0"></script>
+<script src="idioma.js?v=4fe03d9868"></script>
+<script src="site.js?v=0bb0c939a8"></script>
 <script src="nuvem-config.js?v=19a6db14cc"></script>
 <script src="nuvem.js?v=3c9b026607"></script>
-<script src="carregar.js?v=6a10a54130"></script>
+<script src="carregar.js?v=7aae29d108"></script>
 <script src="anotar.js?v=dbb9f6ad8d"></script>
 </body>
 </html>

@@ -2159,7 +2159,7 @@
         ant = T_; }
     }
     function paginaFicha(qs){
-      qs.forEach(q => { q.style.removeProperty("--cd-fig"); q.classList.remove("cd-aperta"); }); textoComum(qs); if (FICHA.num.corre) qs.forEach(q => { const p = q.querySelector(".stem > p:last-of-type"); if (p && /[A-ZÀ-Ú]{3}/.test(p.textContent) && !/[a-zà-ú]{3}/.test(p.textContent.replace(/\(.*?\)/g, ""))) p.classList.add("cd-cmd"); });
+      qs.forEach(q => { q.style.removeProperty("--cd-fig"); q.style.removeProperty("--cd-tam"); q.classList.remove("cd-aperta"); }); textoComum(qs); if (FICHA.num.corre) qs.forEach(q => { const p = q.querySelector(".stem > p:last-of-type"); if (p && /[A-ZÀ-Ú]{3}/.test(p.textContent) && !/[a-zà-ú]{3}/.test(p.textContent.replace(/\(.*?\)/g, ""))) p.classList.add("cd-cmd"); });
       qs.forEach(q => q.querySelectorAll(".stem img, figure img, .alt img").forEach(i => { if (i.loading === "lazy" && !i.closest(".yt")) i.loading = "eager"; if (i.naturalHeight && i.naturalHeight < 90 && i.parentNode.tagName === "P" && i.parentNode.textContent.trim().length > 8) i.classList.add("cd-inl"); }));   /* a altura da figura decide a página */
       const F = FICHA, C = F.col, lar = new Set(F.larga || []), uma = C.length < 2, ALT = F.alt - F.marg[0] - F.marg[2] - 2; let pg = F.pg0 || 0, corpo, usado, fx = null;
       const nova = () => { const f = document.createElement("div"); f.className = "folha"; f.innerHTML = '<div class="folha-cab"></div><div class="folha-corpo"></div><div class="folha-rod"></div>'; mainEl.appendChild(f); moldura(f, ++pg); corpo = f.children[1]; usado = 0; fx = null; };
@@ -2214,8 +2214,21 @@
         if ((!fx.l || !l) && !cabe() && so()){ fx.el.className = "folha-cols ult uma flui"; fx.el.style.gridTemplateColumns = "minmax(0,1fr)"; fx.el.style.setProperty("--cd-vao", C[1] + "px"); if (fx.cs[1]) fx.cs[1].remove(); fx.cs = [fx.cs[0]]; usado += fx.cs[0].offsetHeight + 14; fx.el.style.marginBottom = "14px"; fx = null; if (ALT - usado < 170) usado = ALT; }
       }
       abre();
+      /* folha que ainda passa da altura do papel: só nela, aperta os espaços, depois as figuras e, por fim, a letra (até 88%) */
+      for (const f of mainEl.querySelectorAll(".folha:not(.cd-capa)")){
+        const alta = () => f.offsetHeight > F.alt + 1; if (!alta()) continue;
+        const Q = [...f.querySelectorAll("section.q")].filter(x => x.offsetHeight), fig = Q.filter(q => q.querySelector(".stem img, .figbox img")).map(q => [q, Math.max(...[...q.querySelectorAll(".stem img, .figbox img")].map(i => i.offsetHeight))]);
+        Q.forEach(q => q.classList.add("cd-aperta"));
+        for (const k of [.92, .84, .76]){ if (!alta()) break; fig.forEach(([q, h]) => { if (h * k >= 120) q.style.setProperty("--cd-fig", Math.round(h * k) + "px"); }); }
+        for (const k of [.97, .94, .91, .88]){ if (!alta()) break; Q.forEach(q => q.style.setProperty("--cd-tam", (F.tam * k).toFixed(2) + "px")); }
+      }
       if (/\{p\}\s*\/\s*\d/.test(((F.mold[0] || {}).n || {}).t || "")) mainEl.querySelectorAll(".folha:not(.cd-capa) > .folha-rod").forEach(x => { x.textContent = x.textContent.replace(/(\d+\s*\/\s*)\d+/, "$1" + pg); });   /* "Página 7/15": o total é o das folhas daqui */
     }
+    /* texto que corre entre as colunas: responder ou abrir o comentário muda a altura; a tela acompanha a questão tocada */
+    mainEl.addEventListener("click", ev => {
+      const q = ev.target.closest(".folha-cols.flui section.q"), el = q && (ev.target.closest(".alt, .ans, .row") || q); if (!el) return; const y = el.getBoundingClientRect().top;
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (el.isConnected && el.offsetHeight){ const d = el.getBoundingClientRect().top - y; if (Math.abs(d) > 8) window.scrollBy({top: d, behavior: "instant"}); } }));
+    }, true);
     const largo = () => !isMobile() && mainEl.clientWidth >= 640;
     function desfazer(){
       mainEl.querySelectorAll(".cd-capa, .cd-tit").forEach(x => x.remove());
@@ -2258,6 +2271,7 @@
           ax.innerHTML = `<div class="folha-cab"></div><h3 class="ax-t"></h3><div class="ax-c">${PROVA.anexo.html}</div><div class="folha-rod">${++pg}</div>`;
           if (FICHA) moldura(ax, pg);
           ax.firstChild.textContent = PROVA.titulo; ax.querySelector(".ax-t").textContent = PROVA.anexo.titulo || T("Anexo"); mainEl.appendChild(ax);
+          if (FICHA) for (const k of [11.1, 10.7, 10.3, 9.9]){ if (ax.offsetHeight <= FICHA.alt + 1) break; ax.querySelector(".ax-c").style.fontSize = k + "px"; }
         }
         body.classList.remove("cd-medindo");
         mainEl.style.setProperty("--cd-z", Math.min(1.2, mainEl.clientWidth / 794).toFixed(3)); mainEl.classList.add("cd-zoom");

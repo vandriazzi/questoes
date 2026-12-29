@@ -412,6 +412,8 @@ b.nm{display:flex;align-items:center;max-width:100%;min-width:0}.pessoa-c b.nm{j
 .bt-caixa i{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;box-sizing:border-box;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-size:11.5px;font-weight:700;line-height:19px;font-style:normal;text-align:center}
 #dlgGente,#dlgMandar,#dlgCaixa,#dlgAtiv,#dlgCnx{width:min(480px,calc(100vw - 24px));padding:0;flex-direction:column;max-height:min(680px,calc(100dvh - 24px))}
 #dlgGente[open],#dlgMandar[open],#dlgCaixa[open],#dlgAtiv[open],#dlgCnx[open]{display:flex}
+#dlgEst .es-b > span{color:var(--muted);font-size:13px}
+#dlgEst .es-b .chips + .chips{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
 #dlgCnx h3{font-size:13px;font-weight:600;color:var(--muted);margin:18px 0 4px}
 #dlgCnx h3:first-child{margin-top:4px}
 #dlgCnx .ass-lista{padding-bottom:16px}
@@ -501,7 +503,7 @@ b.nm{display:flex;align-items:center;max-width:100%;min-width:0}.pessoa-c b.nm{j
 .trava > :not(.painel-h):not(.trava-b){filter:blur(5px);opacity:.55;user-select:none}
 .trava-b{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid #f2b01e;background:var(--bg);color:var(--ink);font:inherit;font-weight:650;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.25)}
 .trava-b:hover{background:color-mix(in srgb,#f2b01e 14%,var(--bg))}
-#dlgPrem,#dlgSim,#dlgFoco,#dlgCats,#dlgEst{width:min(440px,calc(100vw - 24px))}
+#dlgPrem,#dlgSim,#dlgCats,#dlgEst{width:min(440px,calc(100vw - 24px))}
 #dlgAcesso{width:min(560px,calc(100vw - 24px))}
 #dlgAcesso .pv-l{padding:7px 0}
 @media (max-width:520px){#dlgAcesso .pv-l{display:grid;gap:6px}}
@@ -1183,11 +1185,6 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <div class="aj" id="simL"></div>
   <div class="dlg-acoes"><span class="sim-n" id="simN"></span><button class="btn" type="button" data-fechar data-t>Cancelar</button><button class="btn primary" type="button" id="simOk" data-t>Começar</button></div>
 </dialog>
-<dialog id="dlgFoco" aria-labelledby="fcT">
-  <h2 id="fcT" data-t>Qual prova você vai fazer?</h2>
-  <div class="aj" id="fcL"></div>
-  <div class="dlg-acoes"><button class="btn primary" type="button" data-fechar data-t>Pronto</button></div>
-</dialog>
 <dialog id="dlgEst" aria-labelledby="esT">
   <h2 id="esT" data-t>O que você estuda?</h2>
   <div class="aj" id="esL"></div>
@@ -1255,8 +1252,8 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=701ab1c44a"></script>
-<script src="site.js?v=47f3d973a0"></script>
+<script src="idioma.js?v=4fe03d9868"></script>
+<script src="site.js?v=0bb0c939a8"></script>
 <script src="nuvem-config.js?v=19a6db14cc"></script>
 <script src="nuvem.js?v=3c9b026607"></script>
 <script src="copia.js?v=ce42752782"></script>
@@ -1810,17 +1807,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   function foco(){ let s = ""; try { s = localStorage.getItem(LS_FOCO) || ""; } catch(e){} if (s !== focoC[0]) focoC = [s, new Set(Object.keys(lsJ(LS_FOCO) || {}))]; return focoC[1]; }
   const conta = (e, q) => { const F = foco(); return F.size && publicadas.some(x => F.has(x.banca)) ? F.has(e.banca) : ehResid(e, q); };
   const nomeFoco = () => { const L = [...foco()].map(nomeBanca).sort(cmp); return L.length > 2 ? L.slice(0, 2).join(", ") + " +" + (L.length - 2) : L.join(", "); };
-  function pintaFoco(){
-    const g = {}; for (const e of publicadas) if (e.banca) (g[finCat(e) === "Concurso" ? "Concurso" : "Residência"] ||= new Set()).add(e.banca);
-    $("#fcL").innerHTML = ["Residência", "Concurso"].filter(k => g[k]).map(k => `<div class="aj-l"><span>${T(k)}</span><div class="chips">${[...g[k]].sort((a, b) => cmp(nomeBanca(a), nomeBanca(b))).map(b => `<button class="chip" type="button" data-fc="${esc(b)}" aria-pressed="${foco().has(b)}">${esc(nomeBanca(b))}</button>`).join("")}</div></div>`).join("");
-  }
-  function abrirFoco(){ pintaFoco(); $("#dlgFoco").showModal(); }
-  $("#dlgFoco").addEventListener("click", ev => {
-    const d = ev.currentTarget; if (ev.target === d || ev.target.closest("[data-fechar]")){ d.close(); return; }
-    const b = ev.target.closest("[data-fc]"); if (!b) return; const o = lsJ(LS_FOCO) || {}, k = b.dataset.fc; if (o[k]) delete o[k]; else o[k] = 1;
-    try { localStorage.setItem(LS_FOCO, JSON.stringify(o)); } catch(e){} caiArea = ""; caiEsp = null; caiTudo = false; pintaFoco(); $(`[data-fc="${CSS.escape(k)}"]`).focus();
-  });
-  $("#dlgFoco").addEventListener("close", () => { if (!$("#principal").hidden) desenhar(); if ($("#dlgAjustes").open) pintaAjustes(); });
+  const abrirFoco = () => abrirEstudo();   /* as provas são escolhidas junto com o que a pessoa estuda (Vítor, 2026-12-29) */
   function caiPor(){
     const M = new Map();
     for (const e of publicadas) for (const q of e.qs || []) if (conta(e, q))
@@ -2331,7 +2318,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const D = dadosDes(), feitas = D.filter(x => x.st.some(Boolean)), n = feitas.length, F = foco(), tipos = CATS_TIPO.filter(c => E["t:" + c]), usa = n >= 20, parte = {}, tipoDe = {};
     if (!tipos.length && !E.c && !E.f && !F.size && !usa) return null;
     if (usa) for (const x of feitas){ const e = acha(x.ref[0]), t = tipoDe[x.ref[0]] ||= e ? finCat(e) : ""; for (const k of new Set([t, x.area])) if (k) parte[k] = (parte[k] || 0) + 1 / n; }
-    const cur = E.c ? (CURSOS.find(([c]) => sem(E.c).startsWith(sem(c))) || [, []])[1] : [], fim = cur === CURSOS[0][1] && +E.s >= 9 ? ["Residência", "Enamed"] : cur === CURSOS[0][1] && +E.s ? ["Faculdade"] : [];
+    const med = CURSOS[0][1], cur = E.c ? (CURSOS.find(([c]) => sem(E.c).startsWith(sem(c))) || [, []])[1] : E["a:Medicina"] || tipos.some(t => ["Residência", "Enamed", "Revalida"].includes(t)) ? med : E["a:Direito"] ? ["Direito"] : [], fim = cur === CURSOS[0][1] && +E.s >= 9 ? ["Residência", "Enamed"] : cur === CURSOS[0][1] && +E.s ? ["Faculdade"] : [];
     /* quanto a pessoa quer cada categoria: ordena também as fileiras */
     const cat = c => (tipos.includes(c) ? 4 : 0) + 3 * (CATS_TIPO.includes(c) ? 1 : 2 / 3) * (parte[c] || 0) + (cur.includes(c) ? 1.5 : 0) + (fim.includes(c) ? 1.5 : 0);
     return {cat, foco: F, fac: sem(E.f || "").trim(), fracos: new Set(pontosFracos(D).slice(0, 12).map(o => o.k))};
@@ -2351,20 +2338,47 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     const r = L.filter(o => !o.banca || (por[o.banca] = (por[o.banca] || 0) + 1) <= 3).slice(0, POR_VEZ).map(o => o.i);
     return r.length >= 3 ? r : [];
   }
-  function pintaEstudo(E){
-    $("#esL").innerHTML = `<div class="aj-l"><div class="chips" role="group" aria-labelledby="esT">${CATS_TIPO.map(c => `<button class="chip" type="button" data-es="${esc(c)}" aria-pressed="${!!E["t:" + c]}">${T(c)}</button>`).join("")}</div></div>
-      <div class="aj-l"><input type="text" id="esC" list="dlCurso" maxlength="40" placeholder="${T("Curso")}" aria-label="${T("Curso")}" autocomplete="off" value="${esc(E.c || "")}"><input type="text" id="esF" maxlength="60" placeholder="${T("Faculdade")}" aria-label="${T("Faculdade")}" autocomplete="off" value="${esc(E.f || "")}"><input type="text" id="esS" inputmode="numeric" maxlength="2" placeholder="${T("Semestre")}" aria-label="${T("Semestre")}" autocomplete="off" value="${esc(E.s || "")}"></div>`;
-    $("#dlCurso").innerHTML = CURSOS.map(([c]) => `<option value="${esc(T(c))}">`).join("");
+  /* "O que você estuda?" (refeito em 2026-12-29): primeiro o objetivo; embaixo, só o detalhe do que foi marcado. Enamed é uma das provas da
+     residência. As provas escolhidas são o foco (qi:_foco); o resto fica em qi:_estudo: t:<tipo>, a:<área do concurso>, c, f, s */
+  const OBJ = ["Residência", "Revalida", "Concurso", "Enem", "Faculdade"]; let es = null;
+  const provasObj = () => { const g = {}; for (const e of publicadas){ if (!e.banca) continue; const c = finCat(e), o = c === "Enamed" ? (/ENADE/.test(e.banca) ? "Faculdade" : "Residência") : c; if (!OBJ.includes(o)) continue;
+      const x = (g[o] ||= new Map()), y = x.get(e.banca) || {}; x.set(e.banca, y); for (const q of e.qs || []) if (q[3]) y[q[3]] = (y[q[3]] || 0) + 1; } return g; };
+  /* área do concurso: pelo que mais cai nas provas daquela banca */
+  const areaProva = y => { let med = 0, dir = 0, n = 0; for (const [a, k] of Object.entries(y)){ n += k; if (CATS_AREA.slice(0, 5).includes(a)) med += k; if (a === "Direito") dir += k; } return n && med / n >= .3 ? "Medicina" : n && dir / n >= .4 ? "Direito" : "Outras áreas"; };
+  function pintaEstudo(){
+    const G = provasObj(), ch = (at, v, on, t) => `<button class="chip" type="button" data-${at}="${esc(v)}" aria-pressed="${on}">${esc(t)}</button>`, ord = L => L.sort((a, b) => cmp(nomeBanca(a), nomeBanca(b)));
+    const linha = L => L.length ? `<div class="chips">${ord(L).map(b => ch("esp", b, es.p.has(b), nomeBanca(b))).join("")}</div>` : "", bloco = (t, x) => x ? `<div class="aj-l es-b"><span>${T(t)}</span>${x}</div>` : "";
+    let h = `<div class="aj-l"><div class="chips" role="group" aria-labelledby="esT">${OBJ.map(c => ch("es", c, es.t.has(c), T(c))).join("")}</div></div>`;
+    if (es.t.has("Residência")) h += bloco("Residência", linha([...(G["Residência"] || new Map()).keys()]));
+    if (es.t.has("Concurso")){ const M = G.Concurso || new Map(), A = {}; for (const [b, y] of M) (A[areaProva(y)] ||= []).push(b); const as = ["Medicina", "Direito", "Outras áreas"].filter(a => A[a]);
+      if (as.length) h += bloco("Concurso", `<div class="chips">${as.map(a => ch("esa", a, es.a.has(a), T(a))).join("")}</div>` + as.filter(a => es.a.has(a)).map(a => linha(A[a])).join("")); }
+    if (es.t.has("Faculdade")) h += bloco("Faculdade", `<input type="text" id="esC" list="dlCurso" maxlength="40" placeholder="${T("Curso")}" aria-label="${T("Curso")}" autocomplete="off" value="${esc(es.c)}"><input type="text" id="esF" maxlength="60" placeholder="${T("Faculdade")}" aria-label="${T("Faculdade")}" autocomplete="off" value="${esc(es.f)}"><input type="text" id="esS" inputmode="numeric" maxlength="2" placeholder="${T("Semestre")}" aria-label="${T("Semestre")}" autocomplete="off" value="${esc(es.s)}">` + linha([...(G.Faculdade || new Map()).keys()]));
+    $("#esL").innerHTML = h; $("#dlCurso").innerHTML = CURSOS.map(([c]) => `<option value="${esc(T(c))}">`).join("");
   }
-  function abrirEstudo(){ pintaEstudo(estudo()); $("#dlgEst [data-fechar]").textContent = T(Object.keys(estudo()).length ? "Cancelar" : "Pular"); $("#dlgEst").showModal(); }
+  const lerEstudo = () => { if ($("#esC")) Object.assign(es, {c: $("#esC").value.trim(), f: $("#esF").value.trim(), s: $("#esS").value.replace(/\D/g, "")}); };
+  function abrirEstudo(){
+    const E = estudo(), G = provasObj(), F = foco(); es = {t: new Set(OBJ.filter(o => E["t:" + o])), p: new Set(F), a: new Set(["Medicina", "Direito", "Outras áreas"].filter(a => E["a:" + a])), c: E.c ? T(E.c) : "", f: E.f || "", s: E.s || ""};
+    /* respostas de antes desta versão */
+    if (E["t:Enamed"]){ es.t.add("Residência"); if (![...F].some(b => (G["Residência"] || new Map()).has(b))) for (const b of (G["Residência"] || new Map()).keys()) if (/Enamed/.test(b)) es.p.add(b); }
+    for (const [o, M] of Object.entries(G)) for (const [b, y] of M) if (es.p.has(b)){ es.t.add(o); if (o === "Concurso") es.a.add(areaProva(y)); }
+    if (!OBJ.some(o => E["t:" + o]) && (E.c || E.f)) es.t.add("Faculdade");
+    pintaEstudo(); $("#dlgEst [data-fechar]").textContent = T(Object.keys(E).length || F.size ? "Cancelar" : "Pular"); $("#dlgEst").showModal();
+  }
   $("#dlgEst").addEventListener("click", ev => {
     const d = ev.currentTarget; if (ev.target === d || ev.target.closest("[data-fechar]")){ d.close(); return; }
-    const b = ev.target.closest("[data-es]"); if (b){ b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); return; }
+    const b = ev.target.closest("[data-es],[data-esp],[data-esa]");
+    if (b){ lerEstudo(); const [k, S] = b.dataset.es ? ["es", es.t] : b.dataset.esp ? ["esp", es.p] : ["esa", es.a], v = b.dataset[k]; if (S.has(v)) S.delete(v); else S.add(v); pintaEstudo(); const n = $(`#dlgEst [data-${k}="${CSS.escape(v)}"]`); if (n) n.focus({preventScroll: true}); return; }
     if (!ev.target.closest("#esOk")) return;
-    const o = {}, c = $("#esC").value.trim(), s = $("#esS").value.replace(/\D/g, ""), pt = CURSOS.find(([x]) => T(x) === c);
-    $$("#dlgEst [data-es]").forEach(x => { if (x.getAttribute("aria-pressed") === "true") o["t:" + x.dataset.es] = 1; });
-    if (c) o.c = pt ? pt[0] : c; if ($("#esF").value.trim()) o.f = $("#esF").value.trim(); if (+s) o.s = String(+s); if (estudo().off) o.off = 1;
-    try { localStorage.setItem(LS_ESTUDO, JSON.stringify(o)); } catch(e){}
+    lerEstudo(); const G = provasObj(), o = {}, fo = {}, pt = CURSOS.find(([x]) => T(x) === es.c);
+    for (const t of es.t){ o["t:" + t] = 1; for (const [b, y] of G[t] || []) if (es.p.has(b) && (t !== "Concurso" || es.a.has(areaProva(y)))) fo[b] = 1; }
+    if (es.t.has("Residência") && Object.keys(fo).some(b => /^Enamed/.test(nomeBanca(b)))) o["t:Enamed"] = 1;
+    if (es.t.has("Concurso")) for (const a of es.a) o["a:" + a] = 1;
+    /* Revalida e Enem são uma prova só: entram no foco, a não ser que reste um objetivo sem prova escolhida */
+    const falta = ["Residência", "Concurso"].some(t => es.t.has(t) && ![...(G[t] || new Map()).keys()].some(b => fo[b]));
+    if (!falta) for (const t of ["Revalida", "Enem"]) if (es.t.has(t)) for (const b of (G[t] || new Map()).keys()) fo[b] = 1;
+    if (es.t.has("Faculdade")){ if (es.c) o.c = pt ? pt[0] : es.c; if (es.f) o.f = es.f; if (+es.s) o.s = String(+es.s); } if (estudo().off) o.off = 1;
+    try { localStorage.setItem(LS_ESTUDO, JSON.stringify(o)); if (Object.keys(fo).length || localStorage.getItem(LS_FOCO)) localStorage.setItem(LS_FOCO, JSON.stringify(fo)); localStorage.setItem("qi-site:focoVisto", "1"); } catch(e){}
+    caiArea = ""; caiEsp = null; caiTudo = false;
     d.close(); if (!$("#principal").hidden) desenhar(); if ($("#dlgAjustes").open) pintaAjustes();
   });
   /* primeira vez: depois da apresentação e de entrar; quem já respondeu em outro aparelho não vê (espera a sincronização) */
@@ -4353,7 +4367,6 @@ body.arrasto .card.pasta.proibida{opacity:.4}
         `<button type="button" role="radio" aria-checked="${o === v}" data-aj="${k}" data-v="${o}">${(cs = cs || (o === "propria" ? coresMinha() : null)) ? `<span class="sws">${cs.map(c => `<span class="sw" style="background:${c}"></span>`).join("")}</span>` : ""}${T(n)}</button>`).join("")}${k === "paleta" && !ajMais ? `<button type="button" data-aj-mais title="${esc(T("Mais paletas"))}" aria-label="${esc(T("Mais paletas"))}">+</button>` : ""}</div></div>`; }).join("")
       + (NUVEM.usuario() && NUVEM.premium && NUVEM.explorar.admin() ? `<div class="aj-l"><span>${T("Ver como")}</span><div class="seg" role="radiogroup" aria-label="${T("Ver como")}">${[["", "Premium"], ["g", "Grátis"]].map(([v, n]) => `<button type="button" role="radio" aria-checked="${NUVEM.premium.verComo() === v}" data-vercomo="${v}">${T(n)}</button>`).join("")}</div></div>` : "")
       + `<div class="aj-l"><span>${T("Para você")}</span><div class="aj-conta"><button class="btn" type="button" data-estudo>${T("O que você estuda")}</button><button class="chip" type="button" data-pvoff aria-pressed="${!estudo().off}">${T(estudo().off ? "Desligado" : "Ligado")}</button></div></div>`
-      + (publicadas.length ? `<div class="aj-l"><span>${T("Foco")}</span><div class="aj-conta"><button class="btn" type="button" data-foco>${esc(nomeFoco() || T("Escolher provas"))}</button></div></div>` : "")
       + (QI.ia.folha() ? "" : `<div class="aj-l"><span>${T("IA")}</span><div class="seg" role="radiogroup" aria-label="${T("IA")}">${Object.entries(QI.ia.OPS).map(([k, x]) => `<button type="button" role="radio" aria-checked="${QI.ia.qual() === k}" data-ajia="${k}">${x[0]}</button>`).join("")}</div></div>`)
       + (NUVEM.conexao && NUVEM.conexao.pode() ? `<div class="aj-l"><span>${T("Conectar sua IA")}</span><div class="aj-conta"><button class="btn" type="button" data-cnx>${T("Abrir")}</button></div></div>` : "")
       + (NUVEM.usuario() && NUVEM.atividade ? `<div class="aj-l"><span>${T("Minha atividade")}</span><div class="aj-conta"><button class="btn" type="button" data-ativ>${T("Abrir")}</button></div></div>` : "")
