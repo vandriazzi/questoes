@@ -410,8 +410,22 @@ b.nm{display:flex;align-items:center;max-width:100%;min-width:0}.pessoa-c b.nm{j
 @media (max-width:560px){ .top{position:relative} .top .bt-caixa{position:absolute;right:0;top:0;margin:0;width:38px;border-color:transparent} #vPerfil .bt-caixa{display:none}
   .top:has(> #expFiltro:not([hidden])) .bt-caixa{position:relative;margin-right:-6px} }
 .bt-caixa i{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;box-sizing:border-box;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-size:11.5px;font-weight:700;line-height:19px;font-style:normal;text-align:center}
-#dlgGente,#dlgMandar,#dlgCaixa,#dlgAtiv{width:min(480px,calc(100vw - 24px));padding:0;flex-direction:column;max-height:min(680px,calc(100dvh - 24px))}
-#dlgGente[open],#dlgMandar[open],#dlgCaixa[open],#dlgAtiv[open]{display:flex}
+#dlgGente,#dlgMandar,#dlgCaixa,#dlgAtiv,#dlgCnx{width:min(480px,calc(100vw - 24px));padding:0;flex-direction:column;max-height:min(680px,calc(100dvh - 24px))}
+#dlgGente[open],#dlgMandar[open],#dlgCaixa[open],#dlgAtiv[open],#dlgCnx[open]{display:flex}
+#dlgCnx h3{font-size:13px;font-weight:600;color:var(--muted);margin:18px 0 4px}
+#dlgCnx h3:first-child{margin-top:4px}
+#dlgCnx .ass-lista{padding-bottom:16px}
+#dlgCnx .cx-pre{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 8px;font-size:14px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-line}
+#dlgCnx .cx-pre > div + div{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+#dlgCnx .cx-pre del{color:var(--muted)}
+#dlgCnx .cx-pre ins{text-decoration:none;color:var(--accent)}
+#dlgCnx .cx-perm{list-style:none;padding:0;margin:0;display:grid;gap:12px;font-size:15px}
+#dlgCnx .cx-perm li{display:flex;gap:10px;align-items:center}
+#dlgCnx .cx-perm svg{width:20px;height:20px;flex:none;color:var(--accent)}
+#dlgCnx .cx-perm .nao{color:var(--muted)}
+#dlgCnx .cx-perm .nao svg{color:var(--muted)}
+#dlgCnx input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent);flex:none}
+#dlgCnx label.gente-l{cursor:pointer;justify-content:space-between}
 .gente-l{display:flex;align-items:center;gap:6px;min-height:54px}
 .gente-l > button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:7px 0;cursor:pointer}
 .gente-l > button:first-child:hover b{color:var(--accent)}
@@ -977,6 +991,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
    <div id="vListas">
     <div class="lembra" id="lembra" hidden></div>
     <div class="seq" id="seq" hidden></div>
+    <div class="prem-faixa neutra" id="cnxFaixa" hidden></div>
     <div class="prem-faixa neutra" id="focoFaixa" hidden></div>
     <div class="prem-faixa" id="premFaixa" hidden></div>
     <section class="secao" id="secTreino" hidden><h2 data-t>Treinos</h2><div class="treinos" id="gTreino"></div></section>
@@ -1195,6 +1210,11 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   <div class="ass-lista" id="atLista"></div>
   <div class="ass-pe"><span class="n"></span><button class="btn" type="button" data-fechar data-t>Fechar</button></div>
 </dialog>
+<dialog id="dlgCnx" aria-labelledby="cnT">
+  <div class="ass-topo"><h2 id="cnT"></h2></div>
+  <div class="ass-lista" id="cnL"></div>
+  <div class="ass-pe" id="cnP"></div>
+</dialog>
 <dialog id="dlgPriv" aria-labelledby="pvT">
   <h2 id="pvT" data-t>Privacidade</h2>
   <div id="pvLista"></div>
@@ -1235,10 +1255,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=2478ba4c62"></script>
+<script src="idioma.js?v=701ab1c44a"></script>
 <script src="site.js?v=47f3d973a0"></script>
-<script src="nuvem-config.js?v=bb7a2fd694"></script>
-<script src="nuvem.js?v=2b3c29e71b"></script>
+<script src="nuvem-config.js?v=19a6db14cc"></script>
+<script src="nuvem.js?v=3c9b026607"></script>
 <script src="copia.js?v=ce42752782"></script>
 <script src="anotar.js?v=dbb9f6ad8d"></script>
 <script>
@@ -2670,7 +2690,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       if (ab === "explorar") desenharExplorar(termo); else if (ab === "revisao") desenharRevisao(); else desenharPerfil();
       entra(ab); return;
     }
-    lerCapas(); desenharSeq(!termo && !aqui); pintaPerguntaFoco(!termo && !aqui); pintaFaixa(!termo && !aqui && $("#focoFaixa").hidden); desenharTreinos(!termo && !aqui);
+    lerCapas(); desenharSeq(!termo && !aqui); pintaCnxFaixa(!termo && !aqui); pintaPerguntaFoco(!termo && !aqui); pintaFaixa(!termo && !aqui && $("#focoFaixa").hidden); desenharTreinos(!termo && !aqui);
     if (termo){ resultados(termo, visiveis); return; }
 
     /* trilha */
@@ -2782,7 +2802,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       await NUVEM.trocarChave();
       await sincronizarAgora(true);
       if (!chave) iniciar();
-      conferirExplorar(); iniciarSocial();
+      conferirExplorar(); iniciarSocial(); cnxPend();
     } catch(e){ if (NUVEM.barrado()) return; aviso(e && e.code === "auth/unauthorized-domain" ? T("Domínio não autorizado no Firebase") : T("Sem conexão")); }
   }
   $("#btGoogle").onclick = entrarGoogle;
@@ -2826,8 +2846,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       if (fora){ if ($("#entrada").hidden){ aviso(T(FORA[fora])); conferirChave(); } else mostrarEntrada(); }
     });   /* saiu da conta: o perfil dela sai do aparelho */
     NUVEM.carregar().then(async () => {
-      contaNoMenu();
+      contaNoMenu(); cnxPend();
       if (!NUVEM.usuario()) return;
+      setTimeout(() => cnxVer(), 6000);   /* depois da sincronização da abertura */
       const tinha = !!chave;
       try { await NUVEM.trocarChave(); } catch(e){}
       await sincronizarAgora(true);
@@ -3166,7 +3187,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     d.onclose = async () => {
       if (d.returnValue !== "sim") return;
       if (e.importada && e.link) try { await NUVEM.link.desligar(e.id); } catch(_){}
-      if (e.importada){ await QI.importadas.apagar(e.id); NUVEM.listaMudou && NUVEM.listaMudou(e.id, true); } else QI.minhas.tirar(e.id);
+      if (e.importada){ await QI.importadas.apagar(e.id); NUVEM.listaMudou && NUVEM.listaMudou(e.id, true); if (cx.e && cx.e.listas.some(l => l.id === e.id)) NUVEM.conexao.chamar("lista-tirar", {id: e.id}).catch(() => {}); } else QI.minhas.tirar(e.id);
       if ($("#dlgRes").checked){ QI.apagarResultados(e.id); QI.recentes.tirar(e.id); }
       if (e.importada) QI.org.esquecerProva(e.id);
       await carregarImportadas(); desenhar();
@@ -4255,7 +4276,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       const d = c.toDataURL("image/webp", .75); if (d.startsWith("data:image/webp") && d.length < s.length * .9) M.set(s, d); } catch(_){} ok(); }; im.src = s; });
     return M.size ? txt.replace(/data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=]{60000,}/g, s => M.get(s) || s) : txt;
   }
-  $("#arq").addEventListener("change", async ev => {
+  $("#arq").addEventListener("change", async ev => { const fs = [...ev.target.files]; ev.target.value = ""; await importarArq(fs); });
+  /* devolve quantas listas entraram */
+  async function importarArq(arquivos){
     const nomes = [], erros = [], aqui = aba() === "inicio" ? atual() : null, soltas = [], faltam = []; let ja = 0;
     /* grava a lista pronta (P no formato do motor; fonte no simples, se houver); devolve false se a pessoa desistiu */
     const gravar = async (P, fonte, nome) => {
@@ -4273,7 +4296,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       { const g = QI.faltas(P).gab; if (g) faltam.push(T("{n} sem gabarito", {n: g})); }
       nomes.push(P.titulo); return true;
     };
-    for (const f of ev.target.files){
+    for (const f of arquivos){
       try {
         let P = JSON.parse((await enxugar(await f.text())).replace(/^﻿/, "").replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "")), fonte = null;
         /* prova completa entra inteira em qualquer conta (Vítor, 2026-12-24): dá para compartilhar com caderno, capa e tempo. O Premium vende o
@@ -4300,11 +4323,11 @@ body.arrasto .card.pasta.proibida{opacity:.4}
         if (await gravar(P, S, P.titulo) && P.pendente && (P.pendente.faltam || P.pendente.partes)) faltam.push(txPend(P.pendente));
       } catch(e){ erros.push(p.titulo + ": " + T(e.message)); }
     }
-    ev.target.value = "";
     await carregarImportadas(); if (chave || doAparelho.length) desenhar();
     if (erros.length) alert(T("Não importadas:") + "\n\n" + erros.join("\n"));
     if (nomes.length){ aviso((nomes.length === 1 ? T("Importada") : T("{n} importadas", {n: nomes.length})) + (ja ? " · " + (ja === 1 ? T("1 questão já existe") : T("{n} questões já existem", {n: ja})) : "") + faltam.map(x => " · " + x).join("")); if (aba() !== "inicio") irAba("inicio"); }
-  });
+    return nomes.length;
+  }
 
   /* ---------- ajustes padrão (valem para todas as provas; cada prova pode mudar os seus) ---------- */
   const AJ = [
@@ -4332,6 +4355,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       + `<div class="aj-l"><span>${T("Para você")}</span><div class="aj-conta"><button class="btn" type="button" data-estudo>${T("O que você estuda")}</button><button class="chip" type="button" data-pvoff aria-pressed="${!estudo().off}">${T(estudo().off ? "Desligado" : "Ligado")}</button></div></div>`
       + (publicadas.length ? `<div class="aj-l"><span>${T("Foco")}</span><div class="aj-conta"><button class="btn" type="button" data-foco>${esc(nomeFoco() || T("Escolher provas"))}</button></div></div>` : "")
       + (QI.ia.folha() ? "" : `<div class="aj-l"><span>${T("IA")}</span><div class="seg" role="radiogroup" aria-label="${T("IA")}">${Object.entries(QI.ia.OPS).map(([k, x]) => `<button type="button" role="radio" aria-checked="${QI.ia.qual() === k}" data-ajia="${k}">${x[0]}</button>`).join("")}</div></div>`)
+      + (NUVEM.conexao && NUVEM.conexao.pode() ? `<div class="aj-l"><span>${T("Conectar sua IA")}</span><div class="aj-conta"><button class="btn" type="button" data-cnx>${T("Abrir")}</button></div></div>` : "")
       + (NUVEM.usuario() && NUVEM.atividade ? `<div class="aj-l"><span>${T("Minha atividade")}</span><div class="aj-conta"><button class="btn" type="button" data-ativ>${T("Abrir")}</button></div></div>` : "")
       + `<div class="aj-l"><span>${T("Cópia de segurança")}</span><div class="aj-conta"><button class="btn" type="button" data-copia-baixar>${T("Baixar")}</button><button class="btn" type="button" data-copia-voltar>${T("Restaurar")}</button></div></div>`
       + `<div class="aj-l"><span>${T("Conta")}</span><div class="aj-conta"><a class="btn" href="privacidade.html">${T("Privacidade")}</a>${NUVEM.usuario() ? `<button class="btn apagar" type="button" data-apagar-conta>${T("Apagar a conta")}</button>` : ""}</div></div>`;
@@ -4393,6 +4417,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   $("#dlgAjustes").addEventListener("click", ev => {
     const ai = ev.target.closest("[data-ajia]"); if (ai){ QI.ia.usar(ai.dataset.ajia); pintaAjustes(); return; }
     const vc = ev.target.closest("[data-vercomo]"); if (vc){ NUVEM.premium.verComo(vc.dataset.vercomo); pintaAjustes(); desenhar(); return; }
+    if (ev.target.closest("[data-cnx]")){ ev.currentTarget.close(); abrirCnx(); return; }
     if (ev.target.closest("[data-ativ]")){ pintaAtiv(); $("#dlgAtiv").showModal(); return; }
     const d = ev.currentTarget;
     if (ev.target.closest("[data-copia-baixar]")){ d.close(); return baixarCopia(); }
@@ -4459,6 +4484,136 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   $("#btIdioma").onclick = () => { fecharMenu(); acoes(T("Idioma"), T.idiomas.map(([l, n]) => ({txt: n, ico: "", atual: l === T.idioma(), fazer: () => mudarIdioma(l)}))); };
   $("#btBoas").onclick = () => { fecharMenu(); apresentar(); slides(); };
 
+  /* ---------- conexão externa (2026-12-28): a IA da pessoa usa o Darcy pelo servidor em conexao/ ----------
+     Caixa de correio: a IA deixa rascunhos no servidor; só entram na conta quando a pessoa toca em aceitar, aqui.
+     O que chega do servidor é conferido de novo: mosaico só com questão que existe, lista pelo mesmo caminho do Importar (deSimples). */
+  const LS_CNX = "qi-site:conexao", SS_CNX = "qi-site:cnxPed", ICO_CNX = '<path d="M9 7V3M15 7V3"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v4"/>';
+  const cx = {e: null, pre: "", ped: null, ocup: false};
+  const jaCnx = () => { const u = NUVEM.usuario(); return (o => u && o && o.uid === u.uid ? o : null)(lsJ(LS_CNX)); };
+  const cnxGuarda = () => { const u = NUVEM.usuario(); if (u) try { localStorage.setItem(LS_CNX, JSON.stringify({uid: u.uid, on: !!(cx.e && cx.e.conexoes.length), em: Date.now()})); } catch(e){} };
+  const cnxErro = e => aviso(T(e && e.status && e.status < 500 ? e.message : "Sem conexão"));
+  /* pedido que veio da IA (#conectar=…): sai do endereço na hora e espera o login */
+  { const m = /^#conectar=([\w%-]{20,200})$/.exec(location.hash); if (m){ try { sessionStorage.setItem(SS_CNX, JSON.stringify({p: decodeURIComponent(m[1]), em: Date.now()})); } catch(e){} history.replaceState(null, "", location.pathname + location.search); } }
+  async function cnxPend(){
+    let o = null; try { o = JSON.parse(sessionStorage.getItem(SS_CNX) || "null"); } catch(e){}
+    if (!o || $("#dlgCnx").open) return; if (Date.now() - o.em > 9 * 6e4){ sessionStorage.removeItem(SS_CNX); return; }
+    if (!NUVEM.usuario()){ acoes(T("Conectar sua IA"), [{txt: T("Entrar com Google"), ico: I.pessoa, fazer: () => entrarGoogle()}]); return; }
+    sessionStorage.removeItem(SS_CNX);
+    if (!NUVEM.conexao.pode()){ aviso(T("Ainda não disponível")); return; }
+    try { const q = await NUVEM.conexao.chamar("pedido", {pedido: o.p}); cx.ped = {p: o.p, nome: q.nome, dominio: q.dominio}; pintaCnx(); if (!$("#dlgCnx").open) $("#dlgCnx").showModal(); } catch(e){ cnxErro(e); }
+  }
+  /* estado no servidor: na abertura, em quem já conectou neste aparelho; nos outros, uma vez por dia */
+  async function cnxVer(ja){
+    if (!NUVEM.conexao || !NUVEM.conexao.pode()) return; const o = jaCnx();
+    if (!ja && o && Date.now() - o.em < (o.on ? 5 * 6e4 : 864e5)) return;
+    try { cx.e = await NUVEM.conexao.chamar("estado"); cnxGuarda(); } catch(e){ if (ja) throw e; return; }
+    if (!$("#principal").hidden) pintaCnxFaixa(aba() === "inicio" && !atual());
+    if ($("#dlgCnx").open && !cx.ped) pintaCnx();
+    for (const l of cx.e.listas) try { await cnxCopiar(l.id, l.v); } catch(e){ break; }   /* lista liberada que mudou aqui: atualiza a cópia */
+  }
+  function pintaCnxFaixa(mostra){
+    const el = $("#cnxFaixa"), n = cx.e && NUVEM.conexao && NUVEM.conexao.pode() ? cx.e.rascunhos.length : 0; el.hidden = !mostra || !n; if (el.hidden) return;
+    el.innerHTML = `<button type="button" data-cnxir>${svgI(QI.ia.ICO)}<span><b>${T.n(n, T("rascunho da sua IA"), T("rascunhos da sua IA"))}</b></span></button>`;
+  }
+  $("#cnxFaixa").addEventListener("click", ev => { if (ev.target.closest("[data-cnxir]")) abrirCnx(); });
+  /* cópia de uma lista própria: texto e gabarito, sem imagens; em partes de 20 */
+  async function cnxCopiar(id, vAtual){
+    const r = await QI.importadas.ler(id); if (!r || !r.fonte || r.origemLink) return false;
+    const tx = a => a && typeof a === "object" ? [String(a.texto || ""), a.imagem ? "[imagem]" : ""].filter(Boolean).join(" ") : String(a ?? ""), alt = q => Array.isArray(q.alternativas) ? q.alternativas : q.alternativas && typeof q.alternativas === "object" ? Object.keys(q.alternativas).sort().map(k => q.alternativas[k]) : [];
+    const L = r.fonte.questoes.map((q, i) => { const o = {id: r.prova.questoes[i].id, enunciado: q.enunciado, ...(alt(q).length ? {alternativas: alt(q).map(tx)} : {})};
+      for (const k of ["correta", "comentario", "comentarios", "resposta", "tema", "area", "subarea", "assunto", "subtema", "dificuldade", "fontes"]) if (q[k] !== undefined && q[k] !== "") o[k] = q[k];
+      if (q.imagem || (q.imagens && q.imagens.length)) o.tem_imagem = true; return o; });
+    let h = 2166136261; for (const c of r.prova.titulo + JSON.stringify(L)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; const v = h.toString(16);
+    if (v === vAtual) return true;
+    const partes = Math.ceil(L.length / 20); for (let k = 0; k < partes; k++) await NUVEM.conexao.chamar("lista", {id, titulo: r.prova.titulo.slice(0, 120), n: L.length, v, parte: k + 1, partes, questoes: L.slice(k * 20, k * 20 + 20)});
+    return true;
+  }
+  const cnxRotulo = {mosaico: "Mosaico", lista: "Lista", mudanca: "Mudança"};
+  const cnxLer = r => { try { const o = JSON.parse(r.json); return o && typeof o === "object" ? o : {}; } catch(e){ return {}; } };
+  /* só os campos que a IA pode mandar; imagem e link não entram por aqui */
+  const cnxQ = q => { const o = {}; for (const k of ["id", "enunciado", "correta", "comentario", "resposta", "tema", "area", "subarea", "assunto", "subtema", "dificuldade"]) if (typeof (q || {})[k] === "string") o[k] = q[k];
+    for (const k of ["alternativas", "comentarios", "fontes"]) if (Array.isArray((q || {})[k])) o[k] = q[k].map(x => String(x ?? "")); return o; };
+  const cnxRefs = o => { const M = new Map(todas().filter(e => !e.mosaico).map(e => [e.id, new Set((e.qs || []).map(q => q[0]))])); return (Array.isArray(o.refs) ? o.refs : []).filter(x => Array.isArray(x) && M.has(x[0]) && M.get(x[0]).has(x[1])).map(x => [x[0], x[1]]); };
+  /* mudança: a questão nova por cima da antiga; imagens e o que a IA não mandou ficam */
+  function cnxMudar(S, qs, ids){
+    const N = new Map(qs.map(q => [q.id, q]));
+    return Object.assign({}, S, {questoes: S.questoes.map((q, i) => { const n = N.get(ids[i]); if (!n) return q; const o = Object.assign({}, q, n, {id: ids[i]}), a = Array.isArray(q.alternativas) ? q.alternativas : [];
+      if (n.alternativas) o.alternativas = n.alternativas.map((t, j) => { const im = a[j] && typeof a[j] === "object" ? a[j].imagem : ""; return im ? {texto: t.replace(/\s*\[imagem\]\s*$/, ""), imagem: im} : t; });
+      return o; })});
+  }
+  async function cnxPrevia(r){
+    const o = cnxLer(r), alt = q => (q.alternativas || []).map((a, j) => { const l = "ABCDEFGH"[j], t = a && typeof a === "object" ? a.texto || "[imagem]" : a; return `${l}) ${esc(t)}${String(q.correta || "").toUpperCase() === l ? " ✓" : ""}`; }).join("\n");
+    const um = q => [esc(q.enunciado || ""), alt(q), q.resposta ? esc(q.resposta) : "", q.comentario ? esc(q.comentario) : ""].filter(Boolean).join("\n\n");
+    if (r.tipo === "mosaico"){ const R = cnxRefs(o), M = new Map(todas().map(e => [e.id, e])), C = {}; for (const [p, q] of R){ const x = (M.get(p).qs || []).find(y => y[0] === q), k = x && Array.isArray(x[4]) && x[4].length ? x[4].slice(0, 2).join(" › ") : nomeDe(M.get(p)); C[k] = (C[k] || 0) + 1; }
+      return Object.entries(C).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${esc(k)} · ${n}`).join("\n"); }
+    if (r.tipo === "lista") return (Array.isArray(o.questoes) ? o.questoes : []).map(q => `<div>${um(cnxQ(q))}</div>`).join("");
+    const g = await QI.importadas.ler(String(o.id || "")); if (!g || !g.fonte) return esc(T("Lista não está neste aparelho")); const ids = g.prova.questoes.map(q => q.id);
+    return (o.motivo ? `<div>${esc(o.motivo)}</div>` : "") + (Array.isArray(o.questoes) ? o.questoes : []).map(cnxQ).map(q => { const i = ids.indexOf(q.id); if (i < 0) return ""; const S = cnxMudar(g.fonte, [q], ids).questoes[i]; return `<div><b>${T("Questão")} ${i + 1}</b>\n<del>${um(g.fonte.questoes[i])}</del>\n\n<ins>${um(S)}</ins></div>`; }).join("");
+  }
+  async function cnxAceitar(r){
+    const o = cnxLer(r);
+    if (r.tipo === "mosaico"){
+      if (cheioMos()){ $("#dlgCnx").close(); abrirPremium("mosaicos"); return false; }
+      const R = cnxRefs(o); if (!R.length) throw Object.assign(new Error(T("Nenhuma questão encontrada")), {status: 1});
+      const id = QI.mosaicos.gravar(null, String(o.nome || T("Mosaico")).slice(0, 80), R); if (NUVEM.premium) NUVEM.premium.gastar("mosaicos", id); desenhar(); return true;
+    }
+    if (r.tipo === "lista"){
+      const S = {titulo: String(o.titulo || "").slice(0, 100), descricao: String(o.descricao || "").slice(0, 300), feitaComIA: o.feitaComIA !== false, ...(Array.isArray(o.parte) ? {parte: o.parte.map(Number)} : {}), questoes: (Array.isArray(o.questoes) ? o.questoes : []).map(q => { const x = cnxQ(q); delete x.id; return x; })};
+      return !!await importarArq([new File([JSON.stringify(S)], (S.titulo || "lista") + ".json", {type: "application/json"})]);
+    }
+    const g = await QI.importadas.ler(String(o.id || "")); if (!g || !g.fonte || g.origemLink) throw Object.assign(new Error(T("Lista não está neste aparelho")), {status: 1});
+    const S = cnxMudar(g.fonte, (Array.isArray(o.questoes) ? o.questoes : []).map(cnxQ), g.prova.questoes.map(q => q.id)), P = QI.deSimples(Object.assign({}, S, {id: g.id})); S.id = P.id;
+    await QI.importadas.gravar(Object.assign({}, g, {prova: P, fonte: S})); NUVEM.listaMudou && NUVEM.listaMudou(P.id); await carregarImportadas(); desenhar(); return true;
+  }
+  async function abrirCnx(){ cx.ped = null; cx.pre = ""; pintaCnx(); $("#dlgCnx").showModal(); try { await cnxVer(true); } catch(e){ $("#dlgCnx").close(); cnxErro(e); } }
+  function pintaCnx(){
+    const L = $("#cnL"), P = $("#cnP"), e = cx.e, dia = t => new Date(t).toLocaleDateString(T.locale(), {day: "numeric", month: "short"}), hora = t => new Date(t).toLocaleString(T.locale(), {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
+    if (cx.ped){
+      const u = NUVEM.usuario(), li = (n, t) => `<li${n ? "" : ' class="nao"'}>${svgI(n ? I.aprovar : I.recusar)}<span>${T(t)}</span></li>`;
+      $("#cnT").textContent = T("Conectar {x}?", {x: cx.ped.nome});
+      L.innerHTML = `<ul class="cx-perm"><li>${svgI(I.pessoa)}<span>${esc(u.email || u.displayName || u.nome || "")}</span></li><li>${svgI(ICO_CNX)}<span>${esc(cx.ped.dominio)}</span></li>${li(1, "Buscar e ler questões")}${li(1, "Ver as listas que você liberar")}${li(1, "Criar rascunhos para você aceitar")}${li(0, "Publicar, apagar ou mandar mensagem")}</ul>`;
+      P.innerHTML = `<button class="btn" type="button" data-cn="nao">${T("Recusar")}</button><button class="btn primary" type="button" data-cn="sim">${T("Conectar")}</button>`; return;
+    }
+    $("#cnT").textContent = T("Conectar sua IA"); P.innerHTML = `<span class="n"></span><button class="btn" type="button" data-fechar>${T("Fechar")}</button>`;
+    if (!e){ L.innerHTML = `<div class="gente-v">${T("Carregando…")}</div>`; return; }
+    const minhas = doAparelho.filter(x => x.editavel && !x.origemLink), lib = new Set(e.listas.map(x => x.id)), OP = {conectou: "Conectou", leu: "Leu", "leu lista": "Leu a lista", mosaico: "Mosaico", lista: "Lista", mudanca: "Mudança", aceito: "Aceito", recusado: "Recusado"};
+    L.innerHTML = (e.rascunhos.length ? `<h3>${T("Rascunhos")}</h3>` + e.rascunhos.map(r => `<div class="gente-l"><button type="button" data-cn="pre" data-id="${esc(r.id)}" aria-expanded="${cx.pre === r.id}"><span class="tx"><b>${esc(r.titulo)}</b><span class="m">${T(cnxRotulo[r.tipo] || "")} · ${dia(r.em)}</span></span></button>${botao(`data-cn="aceito" data-id="${esc(r.id)}"`, "Aceitar", I.aprovar)}${botao(`data-cn="recusado" data-id="${esc(r.id)}"`, "Recusar", I.recusar)}</div><div class="cx-pre" data-prede="${esc(r.id)}" hidden></div>`).join("") : "")
+      + `<h3>${T("Conexão")}</h3>` + (e.conexoes.map(c => `<div class="gente-l"><button type="button" disabled><span class="tx"><b>${esc(c.nome)}</b><span class="m">${esc(c.dominio)} · ${c.usado ? hora(c.usado) : dia(c.em)}</span></span></button>${botao(`data-cn="cortar" data-id="${esc(c.id)}"`, "Desconectar", I.lixo)}</div>`).join("")
+        || `<div class="aj-conta" style="padding:6px 0"><button class="btn primary" type="button" data-cn="copiar">${T("1. Copiar endereço")}</button><button class="btn" type="button" data-cn="ir">${T("2. Abrir o Claude")}</button></div>`)
+      + (e.conexoes.length && minhas.length ? `<h3>${T("Listas que ela vê")}</h3>` + minhas.map(x => `<label class="gente-l"><span class="tx"><b>${esc(nomeDe(x))}</b><span class="m">${qtdQ(x.n)}</span></span><input type="checkbox" data-cnl="${esc(x.id)}"${lib.has(x.id) ? " checked" : ""}></label>`).join("") : "")
+      + (e.historico.length ? `<h3>${T("Histórico")}</h3>` + e.historico.map(h => `<div class="gente-l" style="min-height:42px"><span class="tx"><b>${T(OP[h.op] || h.op)}</b><span class="m">${esc([h.info, hora(h.em)].filter(Boolean).join(" · "))}</span></span></div>`).join("") : "")
+      + (NUVEM.explorar.admin() && e.ligada !== undefined ? `<h3>${T("Servidor")}</h3><div class="aj-conta" style="padding:6px 0"><button class="chip" type="button" data-cn="geral" aria-pressed="${e.ligada}">${T(e.ligada ? "Ligado" : "Desligado")}</button></div>` : "");
+    if (cx.pre) cnxAbrePre();
+  }
+  async function cnxAbrePre(){ const r = cx.e && cx.e.rascunhos.find(x => x.id === cx.pre), el = r && $$("#cnL [data-prede]").find(x => x.dataset.prede === r.id); if (el){ el.innerHTML = await cnxPrevia(r); el.hidden = false; } }
+  $("#dlgCnx").addEventListener("change", async ev => {
+    const i = ev.target.closest("[data-cnl]"); if (!i) return; i.disabled = true;
+    try { if (i.checked){ if (!await cnxCopiar(i.dataset.cnl)) throw new Error(); } else await NUVEM.conexao.chamar("lista-tirar", {id: i.dataset.cnl}); await cnxVer(true); } catch(e){ i.checked = !i.checked; cnxErro(e); } i.disabled = false;
+  });
+  $("#dlgCnx").addEventListener("cancel", ev => { if (cx.ped){ ev.preventDefault(); $('[data-cn="nao"]').click(); } });
+  $("#dlgCnx").addEventListener("click", async ev => {
+    const d = $("#dlgCnx"); if ((ev.target === d && !cx.ped) || ev.target.closest("[data-fechar]")){ d.close(); return; }
+    const b = ev.target.closest("[data-cn]"); if (!b || cx.ocup) return; const k = b.dataset.cn, id = b.dataset.id, C = NUVEM.conexao;
+    if (k === "pre"){ cx.pre = cx.pre === id ? "" : id; pintaCnx(); return; }
+    if (k === "copiar"){ aviso(T(QI.ia.copiar(C.url() + "/mcp") ? "Endereço copiado" : "Não deu certo")); return; }
+    if (k === "ir"){ window.open("https://claude.ai/customize/connectors", "_blank", "noopener"); return; }
+    if (k === "cortar" && !confirm(T("Desconectar?"))) return;
+    if (k === "geral" && !confirm(T(cx.e.ligada ? "Desligar para todos?" : "Ligar para todos?"))) return;
+    cx.ocup = true;
+    try {
+      if (k === "sim" || k === "nao"){ const r = await C.chamar(k === "sim" ? "autorizar" : "recusar", {pedido: cx.ped.p}); if (!String(r.ir).startsWith(C.url() + "/voltar?")) throw new Error(); if (k === "sim") try { localStorage.removeItem(LS_CNX); } catch(e){} location.href = r.ir; return; }
+      if (k === "geral"){ await C.chamar("geral", {ligada: !cx.e.ligada}); }
+      if (k === "cortar"){ await C.chamar("desconectar", {con: id}); aviso(T("Desconectada")); }
+      if (k === "aceito" || k === "recusado"){
+        const r = cx.e.rascunhos.find(x => x.id === id); if (!r) return;
+        if (k === "aceito" && !await cnxAceitar(r)) return;
+        await C.chamar("rascunho", {id, fim: k}); if (k === "aceito") aviso(T("Aceito"));
+      }
+      await cnxVer(true);
+    } catch(e){ if (cx.ped && k !== "nao"){ cx.ped = null; d.close(); } else if (k === "nao"){ cx.ped = null; d.close(); return; } cnxErro(e); }
+    finally { cx.ocup = false; }
+  });
+
   /* ---------- menu ---------- */
   function fecharMenu(){ $("#menuPop").hidden = true; $("#btMenu").setAttribute("aria-expanded", "false"); }
   $("#btMenu").onclick = () => { const p = $("#menuPop"); p.hidden = !p.hidden; $("#btMenu").setAttribute("aria-expanded", String(!p.hidden)); };
@@ -4478,7 +4633,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     });
   }
   /* volta à lista: atualiza o progresso (e traz o que mudou em outro aparelho) */
-  window.addEventListener("pageshow", ev => { if (ev.persisted && !$("#principal").hidden){ desenhar(); sincronizarAgora(true); conferirExplorar(); } });
+  window.addEventListener("pageshow", ev => { if (ev.persisted && !$("#principal").hidden){ cnxVer(); desenhar(); sincronizarAgora(true); conferirExplorar(); } });
   /* a nuvem trouxe algo ao voltar para o app */
   /* chegou (ou saiu) uma lista criada em outro aparelho */
   window.addEventListener("qi-listas", async () => { await carregarImportadas(); if (!$("#principal").hidden) desenhar(); });

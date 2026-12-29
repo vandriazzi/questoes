@@ -20,5 +20,7 @@ window.DARCY_PRECOS = {ano: "teste", mes: "teste"};
 window.DARCY_TESTE_PREMIUM = false;
 /* Teste fechado: true = botão de anotações sempre visível para quem entrou com a conta (anotar.js). Desligar ao abrir para todos. */
 window.DARCY_TESTE = true;
-/* App Check: chave de site do reCAPTCHA Enterprise (não é segredo). Vazio = desligado. Passo a passo: planos/app-check.md */
+/* App Check: chave de site do reCAPTCHA Enterprise (não é segredo). Vazio = desligado. Passo a passo: documentos/app-check.md */
 window.DARCY_APPCHECK = "";
+/* Conexão externa (2026-12-28): a IA da pessoa usa o Darcy pelo servidor em conexao/ (Cloudflare). todos: false = só o administrador vê a opção. "" em url = desligada */
+window.DARCY_CONEXAO = {url: "https://darcy.plataformadarcy.workers.dev", todos: false};

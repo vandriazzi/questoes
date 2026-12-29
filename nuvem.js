@@ -162,7 +162,7 @@
       const [app, auth, fs] = await Promise.all([
         import(SDK + "firebase-app.js"), import(SDK + "firebase-auth.js"), import(SDK + "firebase-firestore-lite.js")]);
       const a = app.initializeApp(CFG);
-      /* App Check (2026-12-23): desligado enquanto DARCY_APPCHECK (nuvem-config.js) estiver vazio. Passo a passo em planos/app-check.md */
+      /* App Check (2026-12-23): desligado enquanto DARCY_APPCHECK (nuvem-config.js) estiver vazio. Passo a passo em documentos/app-check.md */
       if (window.DARCY_APPCHECK) try {
         const ac = await import(SDK + "firebase-app-check.js");
         ac.initializeAppCheck(a, {provider: new ac.ReCaptchaEnterpriseProvider(window.DARCY_APPCHECK), isTokenAutoRefreshEnabled: true});
@@ -1177,6 +1177,7 @@
     await sincronizar();                       /* traz as listas e as marcas dos outros aparelhos */
     if (!usuario) throw new Error("sem conta");
     apagando = true; clearTimeout(espera); await correndo;
+    if (conexao.url()) try { await conexao.chamar("apagar", {}); } catch(_){}   /* cópias no servidor da conexão; se ele não responder, elas vencem sozinhas */
     try {
       /* estrelas e adições nas listas dos outros */
       const imp = window.QI.importadas, alvos = new Set(Object.keys(lerJ(LS_MARCAS, {})));
@@ -1470,10 +1471,23 @@
   };
   /* ===== fim do SOCIAL ===== */
 
+  /* ---------- conexão externa (2026-12-28): o servidor em conexao/ confere o login da pessoa a cada chamada; ele não entra na conta ---------- */
+  const conexao = {
+    url: () => { const u = String((window.DARCY_CONEXAO || {}).url || ""); return /^https:\/\/[a-z0-9.-]+$|^http:\/\/localhost:\d+$/.test(u) ? u : ""; },
+    pode: () => !!(conexao.url() && window.QI_NUVEM.usuario() && (window.DARCY_CONEXAO.todos || explorar.admin())),
+    async chamar(rota, corpo){
+      const u = window.QI_NUVEM.usuario(); if (!u || !conexao.url()) throw new Error("sem conta");
+      const r = await fetch(conexao.url() + "/app/" + rota, {method: corpo === undefined ? "GET" : "POST", credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(20000),
+        headers: {Authorization: "Bearer " + await u.getIdToken(), ...(corpo === undefined ? {} : {"Content-Type": "application/json"})}, ...(corpo === undefined ? {} : {body: JSON.stringify(corpo)})});
+      const j = await r.json().catch(() => null);
+      if (!r.ok) throw Object.assign(new Error((j && j.erro) || "Sem conexão"), {status: r.status});
+      return j;
+    }
+  };
   window.QI_NUVEM = {
     configurada: !!CFG,
     carregar, entrar, sair, sincronizar, trocarChave, perfil, listaMudou, link, avisos, explorar, estat, social,
-    usuario: () => usuario, apagarConta,
+    usuario: () => usuario, apagarConta, conexao,
     atividade, selos, estrelasD, premium, anotacoes,
     barrado: () => motivo,   /* "convidado", "apagada" ou null */
     chaveDaConta: () => getOrig.call(ls, LS_CHV) !== null,
