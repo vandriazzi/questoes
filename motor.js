@@ -2083,6 +2083,8 @@
       if (F.num.corre || F.num.lado){ v["num-w"] = (F.num.corre || F.num.lado) + "px"; body.classList.add(F.num.corre ? "cd-corre" : "cd-lado"); }
       if (F.ce){ const e = F.ce, f = e.fio || [0, 0, 0]; Object.assign(v, {"ce-n": e.n + "px", "ce-gap": (e.gap || 0) + "px", "ce-fio": f[0] + "px solid " + (f[3] || "#000"), "ce-antes": f[1] + "px", "ce-depois": f[2] + "px", "ce-rec": (e.rec || 0) + "px"}, e.d2 ? {"ce-depois2": e.d2 + "px"} : {}); body.classList.toggle("cd-cima", !!e.cima); body.classList.toggle("cd-neg", !!e.neg); }
       if (F.sep) Object.assign(v, {sep: `url(${F.sep.i})`, "sep-h": F.sep.h + "px"}, F.enf ? {} : {fe: F.sep.fora[0] + "px", fd: F.sep.fora[1] + "px", "num-x": (F.num.x || 0) + F.sep.fora[0] + "px"});
+      /* respiro mínimo entre o texto e o fio (Vítor, 2026-12-28): no papel do Enem e da Cebraspe é de 1 mm, e na tela parece cortado */
+      if (F.fio && F.col.length > 2 && !F.vao0){ const [a, b, c] = F.vao0 = F.col, e = F.fio.x - a, d = a + b - F.fio.x - F.fio.l, x = e < 8 ? 10 - e : 0, y = d < 9 ? 10 - d : 0; F.col = [a - x, b + x + y, c - y]; }
       if (F.fio) Object.assign(v, {fio: `url(${F.fio.i})`, "fio-l": F.fio.l + "px", "fio-x": F.fio.x + "px"});
       for (const k in v) body.style.setProperty("--cd-" + k, v[k]);
       if (/^[a-e]/.test(F.letra) && F.letra !== "circ") body.classList.add("cd-min");
@@ -2167,10 +2169,16 @@
       };
       /* título da matéria, recortado do PDF: anda junto com a questão que vem depois dele */
       const poe = (c, x) => { if (x.cdTit) c.appendChild(x.cdTit); c.appendChild(x); }, TIT = view === "q" && ordem === "original" && F.tit || {};
-      const titulo = v => { const d = document.createElement("div"), i = new Image(); d.className = "cd-tit"; i.src = v.i; i.alt = v.t; i.style.cssText = `width:${v.w}px;height:${v.h}px`; d.appendChild(i); return d; };
+      const titulo = v => { const d = document.createElement("div"), i = new Image(); d.className = "cd-tit"; i.src = v.i; i.alt = v.t; i.style.cssText = `width:${v.w}px;aspect-ratio:${v.w}/${v.h};max-width:100%`; d.appendChild(i); return d; };
       /* antes de uma questão larga, as da faixa de duas colunas se dividem entre as duas, para sobrar papel embaixo */
+      /* Enem: questão que ficaria sozinha numa faixa de duas colunas usa a largura toda, e a folha volta às duas colunas depois dela */
+      const SOLTA = /^enem-/.test(PROVA.id), vis = c => [...c.children].filter(x => !x.classList.contains("cd-tit") && x.offsetHeight);
+      const abre = () => { if (!SOLTA || !fx || fx.l || fx.f || vis(fx.cs[0]).length !== 1 || vis(fx.cs[1]).length) return false; const q = vis(fx.cs[0])[0], H = Math.max(0, ...[...q.querySelectorAll("img")].map(x => x.offsetHeight)); fx.el.classList.add("uma"); fx.el.style.gridTemplateColumns = "minmax(0,1fr)"; fx.cs[1].remove(); fx.cs = [fx.cs[0]]; fx.c = 0; fx.l = true;
+        if (fx.cs[0].offsetHeight > fx.alt) q.classList.add("cd-aperta"); if (H) for (const h of [340, 270, 210].filter(h => h > H).concat(H)){ if (fx.cs[0].offsetHeight <= fx.alt) break; q.style.setProperty("--cd-fig", h + "px"); }   /* aberta, a figura cresce: não pode passar da folha */
+        if (fx.cs[0].offsetHeight > fx.alt){ q.classList.remove("cd-aperta"); q.style.removeProperty("--cd-fig"); fx.el.classList.remove("uma"); fx.el.style.gridTemplateColumns = `${C[0]}px ${C[1]}px ${C[2]}px`; const d = document.createElement("div"); d.className = "folha-col"; fx.el.appendChild(d); fx.cs.push(d); fx.l = false; return false; }   /* ainda assim não coube: fica na coluna */
+        return true; };
       const fecha = () => {
-        if (!fx) return; if (!fx.l){ const L = [...fx.cs[0].children, ...fx.cs[1].children].filter(x => x.offsetHeight && !x.classList.contains("cd-tit")), h = L.map(x => x.offsetHeight + 14 + (x.cdTit ? x.cdTit.offsetHeight + 24 : 0)); let m = 1e9, k = 0, a = 0; const tot = h.reduce((x, y) => x + y, 0);
+        if (!fx) return; abre(); if (!fx.l && !fx.f){ const L = [...fx.cs[0].children, ...fx.cs[1].children].filter(x => x.offsetHeight && !x.classList.contains("cd-tit")), h = L.map(x => x.offsetHeight + 14 + (x.cdTit ? x.cdTit.offsetHeight + 24 : 0)); let m = 1e9, k = 0, a = 0; const tot = h.reduce((x, y) => x + y, 0);
           for (let i = 1; i <= L.length; i++){ a += h[i - 1]; const g = Math.max(a, tot - a); if (g < m){ m = g; k = i; } } L.forEach((x, i) => poe(fx.cs[i < k ? 0 : 1], x)); }
         usado += Math.max(...fx.cs.map(x => x.offsetHeight)) + 14; fx.el.style.marginBottom = "14px"; fx = null;
       };
@@ -2184,12 +2192,28 @@
         if (getComputedStyle(s).display === "none") continue;
         const cabe = () => fx.cs[fx.c].offsetHeight <= fx.alt, so = () => ![...fx.cs[fx.c].children].some(x => x !== s && x !== s.cdTit && x.offsetHeight);
         if (cabe()) continue;
-        if (!fx.l && fx.c === 0 && !so()){ fx.c = 1; poe(fx.cs[1], s); if (cabe()) continue; }
+        if (!fx.l && !fx.f && fx.c === 0 && !so()){ fx.c = 1; poe(fx.cs[1], s); if (cabe()) continue; }
+        if (SOLTA && !l && !fx.f && vis(fx.cs[fx.c]).length === 1){   /* falta pouco: aperta os espaços e a figura antes de mudar de folha */
+          s.classList.add("cd-aperta"); if (cabe()) continue;
+          if (s.querySelector("figure img, .stem img")) for (const h of [340, 290]){ s.style.setProperty("--cd-fig", h + "px"); if (cabe()) break; }
+          if (cabe()) continue; s.classList.remove("cd-aperta"); s.style.removeProperty("--cd-fig"); }
+        if (SOLTA && !l && !fx.f && fx.c === 1 && vis(fx.cs[1]).length === 1){   /* não coube na segunda coluna */
+          const resto = [...fx.cs[1].childNodes], n0 = vis(fx.cs[0]).length, c1 = fx.cs[1]; resto.forEach(x => x.remove());
+          /* 1º: como no papel, o texto continua na coluna seguinte */
+          fx.el.classList.add("flui"); fx.el.style.gridTemplateColumns = "minmax(0,1fr)"; fx.el.style.setProperty("--cd-vao", C[1] + "px"); c1.remove(); fx.cs = [fx.cs[0]]; fx.c = 0; fx.f = true; fx.cs[0].append(...resto); if (cabe()) continue;
+          resto.forEach(x => x.remove()); fx.el.classList.remove("flui"); fx.el.style.gridTemplateColumns = `${C[0]}px ${C[1]}px ${C[2]}px`; fx.el.appendChild(c1); fx.cs.push(c1); fx.f = false;
+          /* 2º: embaixo de uma larga, a de antes ficaria sozinha: o par vai junto para a folha seguinte */
+          if (n0 === 1 && usado){ const par = [...fx.cs[0].childNodes], h = fx.el.previousElementSibling; par.forEach(x => x.remove()); fx.el.remove(); if (h && h.className.startsWith("cd-faixa-fio")) h.remove(); nova(); faixa(false); fx.cs[0].append(...par, ...resto); if (cabe()) continue; fx.c = 1; fx.cs[1].append(...resto); if (cabe()) continue; resto.forEach(x => x.remove()); }
+          /* 3º: a de antes, sozinha, abre; esta vai embaixo ou para outra folha */
+          fecha(); if (n0 > 1 || ALT - usado < 170) nova(); faixa(false); fx.cs[0].append(...resto); if (cabe()) continue; }
+        if (SOLTA && !l && !fx.f && fx.c === 0 && so() && !cabe()){ const el = fx.el; el.classList.add("uma"); el.style.gridTemplateColumns = "minmax(0,1fr)"; if (fx.cs[1]) fx.cs[1].remove(); fx.cs = [fx.cs[0]]; poe(fx.cs[0], s); fx.c = 0; fx.l = true; if (cabe()){ fecha(); continue; } }   /* mais longa que a coluna: largura toda */
         if (!so() || usado || (fx.c === 1 && !fx.l)){ const v = fx.el; nova(); faixa(l); poe(fx.cs[0], s); if (!v.querySelector("section.q")){ const h = v.previousElementSibling; if (h && h.className.startsWith("cd-faixa-fio")) h.remove(); v.remove(); } }
+        if (SOLTA && !fx.l && !cabe() && so()){ fx.el.classList.add("uma"); fx.el.style.gridTemplateColumns = "minmax(0,1fr)"; fx.cs[1].remove(); fx.cs = [fx.cs[0]]; fx.l = true; if (cabe()){ fecha(); continue; } }
         if (!cabe() && so()) s.classList.add("cd-aperta");   /* sozinha na folha e ainda maior: primeiro os espaços diminuem */
         if (!cabe() && so() && s.querySelector("img")) for (const h of [340, 270, 210, 160]){ s.style.setProperty("--cd-fig", h + "px"); if (cabe()) break; }   /* sozinha na folha e ainda maior: a figura encolhe */
-        if (!fx.l && !cabe() && so()){ fx.el.className = "folha-cols ult uma flui"; fx.el.style.gridTemplateColumns = "minmax(0,1fr)"; fx.el.style.setProperty("--cd-vao", C[1] + "px"); fx.cs[1].remove(); fx.cs = [fx.cs[0]]; usado += fx.cs[0].offsetHeight + 14; fx.el.style.marginBottom = "14px"; fx = null; if (ALT - usado < 170) usado = ALT; }
+        if ((!fx.l || !l) && !cabe() && so()){ fx.el.className = "folha-cols ult uma flui"; fx.el.style.gridTemplateColumns = "minmax(0,1fr)"; fx.el.style.setProperty("--cd-vao", C[1] + "px"); if (fx.cs[1]) fx.cs[1].remove(); fx.cs = [fx.cs[0]]; usado += fx.cs[0].offsetHeight + 14; fx.el.style.marginBottom = "14px"; fx = null; if (ALT - usado < 170) usado = ALT; }
       }
+      abre();
       if (/\{p\}\s*\/\s*\d/.test(((F.mold[0] || {}).n || {}).t || "")) mainEl.querySelectorAll(".folha:not(.cd-capa) > .folha-rod").forEach(x => { x.textContent = x.textContent.replace(/(\d+\s*\/\s*)\d+/, "$1" + pg); });   /* "Página 7/15": o total é o das folhas daqui */
     }
     const largo = () => !isMobile() && mainEl.clientWidth >= 640;

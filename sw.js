@@ -4,7 +4,7 @@
    Só baixa o que mudou (2026-12-23): ARQUIVOS = {nome: SHA-256 do conteúdo}. O que já está guardado com a mesma
    impressão é copiado; o resto vem do servidor e é conferido. Se um arquivo não conferir (servidor ainda com a versão
    velha), a instalação falha, a versão antiga segue valendo e o navegador tenta de novo na próxima abertura. */
-const VERSAO = "fde058414070";
+const VERSAO = "934031e307e5";
 const ARQUIVOS = {
  "./": "53763d090d01f368c881455df60595b444339e518f446209c6a28cabc9bf7550",
  "provas/9eb08a64faf99f174758.bin": "e82b4aa5992b58bc06fbf728c711fab89cdf1482fce1296ab1bfc212b8cdd545",
@@ -110,12 +110,12 @@ const ARQUIVOS = {
  "cofre.json": "c79e1d23b18e62386cd41a6c925e1b9dfee6b88aa79c49024c810947570dde82",
  "index.html": "53763d090d01f368c881455df60595b444339e518f446209c6a28cabc9bf7550",
  "privacidade.html": "051e82c8436e81bd0a5148bb383cedb32adc5b66e467593e3b4704a1d3f4aa14",
- "prova.html": "a1dfe071d22ef0dec16e87c72e72193a80049d619dd84cbab116796acf4c6760",
- "motor.js": "facd440f8e435fbcfaaa75467a7832c0f57f407805a0ef9c01cd6b098e7b525b",
+ "prova.html": "97b8acf98304a5cc07ec9d2aa23885ef969182206218028b655b610d635de4a6",
+ "motor.js": "960363cf14b7685281e3b78bb123c6c5117913ab3febb17726a402a32eb73513",
  "idioma.js": "701ab1c44aaca49ca3c1d14e57298448037bf96c584e3b17188599b2ac72c171",
  "site.js": "47f3d973a032151f02b48083b7ca928f8944fe5cf64823f943425c6b52da48ef",
  "marcas.json": "63633430472040cfcd08ac0be9d515b3d7114c6e71108aba9ddc527b427bc174",
- "carregar.js": "1b9437f117d9e3e35f61fa0a41afee494ed6ee4d4d211b2959bf091ba0c6bc3b",
+ "carregar.js": "6a10a54130a68096d0d19011395d4b3dda5df9193e395b0a747b4019d2f60df5",
  "nuvem.js": "3c9b0266076bce017b5453da5c81760664ff6b5ef62d418cbfb6afb8983b86ef",
  "copia.js": "ce427527828ae29c8a32f66f41778c5f571a9636517c01ce494eecc8c95646ed",
  "anotar.js": "dbb9f6ad8db82b2441a0d6672291a7d56683fa3cab84615a1d109cf1e10be055",

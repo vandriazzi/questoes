@@ -193,6 +193,7 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    v5.32: Simulado (lista montada com PROVA.simulado e PROVA.tempo: cronômetro regressivo já escolhido) e recurso premium do site:
    window.QI_PREMIUM = {tem(recurso), pode(recurso), usar(recurso), abrir(recurso)}; na página avulsa não existe e nada fica travado.
    v5.33: PROVA.modelo (lista importada com o prompt da prova completa) escolhe o caderno no lugar da banca.
+   v5.42: modo realista: respiro mínimo de 10 px entre o texto e o fio das colunas; no Enem, questão que ficaria sozinha usa a largura toda e a folha volta às duas colunas.
    v5.41: "Abrir na sua IA" no cabeçalho do gabarito (só no site, QI.ia): copia questão, resposta marcada, gabarito e comentário e abre a IA da pessoa.
    v5.40: questão sem gabarito (q.anulada = "sem", posto pelo app em lista importada incompleta): responde-se normalmente, a pílula diz
    "Sem gabarito" e não conta no acerto. Quando a letra chega, o que já foi respondido é corrigido ao abrir.
@@ -1424,7 +1425,7 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
 <script src="site.js?v=47f3d973a0"></script>
 <script src="nuvem-config.js?v=19a6db14cc"></script>
 <script src="nuvem.js?v=3c9b026607"></script>
-<script src="carregar.js?v=1b9437f117"></script>
+<script src="carregar.js?v=6a10a54130"></script>
 <script src="anotar.js?v=dbb9f6ad8d"></script>
 </body>
 </html>
