@@ -2075,9 +2075,12 @@
       if (!F.enf && F.num.x) v["num-x"] = F.num.x + "px";
       if (F.num.ff){ const st = document.createElement("style"); st.textContent = `@font-face{font-family:CdNum;src:url(data:font/ttf;base64,${F.num.ff})}`; document.head.appendChild(st); v["num-fonte"] = "CdNum," + F.num.f; v["num-peso"] = 400; }
       if (F.aind) v.aind = F.aind + "px"; if (/^"Calibri Light"/.test(F.fonte)) v["b-fonte"] = 'Calibri,Carlito,"Segoe UI",sans-serif'; body.classList.toggle("cd-som", !!F.num.som);
+      if (/^enem-/.test(PROVA.id)) for (const p of document.querySelectorAll(".stem p")) if (/^TEXTO [IVX\d]{1,3}$/i.test(p.textContent.trim())) p.classList.add("cd-txt");   /* no Enem, "TEXTO I" não tem recuo */
       for (const p of document.querySelectorAll(".stem p, .ask p")) if (p.querySelectorAll("br").length > 2 && !/[•:]|\d.*\d.*\d/s.test(p.textContent) && !p.querySelector("img,table") && !/center|right/.test(p.getAttribute("style") || "") && !p.classList.contains("muted")) p.classList.add("cd-verso");
       for (const p of document.querySelectorAll(".stem p")) if (/^\(?(Adaptado de|Fonte:)|Dispon[ií]vel em:|Acesso em:|\((com )?adapta(do|ções)\)\.?$/.test(p.textContent.trim()) && p.textContent.length < 300 && !p.querySelector("img")) p.classList.add("cd-ref");
       if (F.entq) for (const s of secoes()){ const e = F.entq[qById.get(s.id).numero]; if (e) s.style.setProperty("--cd-entre", (e / F.tam).toFixed(3)); }   /* entrelinha que muda no mesmo caderno */
+      if (F.figl) for (const s of secoes()){ const a = F.figl[qById.get(s.id).numero]; if (a){ s.classList.add("cd-figl"); s.style.setProperty("--cd-figl", a + "px"); } }   /* largura da figura do enunciado no papel */
+      if (F.figa) for (const s of secoes()){ const a = F.figa[qById.get(s.id).numero]; if (a) s.style.setProperty("--cd-figa", a + "px"); }   /* mapa ou figura que no papel passa de 150 px de altura */
       if (F.figs) for (const s of secoes()){ const g = F.figs[qById.get(s.id).numero]; if (g){ s.classList.add("cd-figs", "cd-f" + g[0]); s.style.setProperty("--cd-fn", g.slice(1)); } }
       if (F.num.sc) v["num-var"] = "small-caps";
       if (F.num.corre || F.num.lado){ v["num-w"] = (F.num.corre || F.num.lado) + "px"; body.classList.add(F.num.corre ? "cd-corre" : "cd-lado"); }
@@ -2159,7 +2162,7 @@
         ant = T_; }
     }
     function paginaFicha(qs){
-      qs.forEach(q => { q.style.removeProperty("--cd-fig"); q.style.removeProperty("--cd-tam"); q.classList.remove("cd-aperta"); }); textoComum(qs); if (FICHA.num.corre) qs.forEach(q => { const p = q.querySelector(".stem > p:last-of-type"); if (p && /[A-ZÀ-Ú]{3}/.test(p.textContent) && !/[a-zà-ú]{3}/.test(p.textContent.replace(/\(.*?\)/g, ""))) p.classList.add("cd-cmd"); });
+      qs.forEach(q => { q.style.removeProperty("--cd-fig"); q.style.removeProperty("--cd-tam"); q.classList.remove("cd-aperta"); q.querySelectorAll("table.cd-tabj").forEach(x => { x.classList.remove("cd-tabj", "cd-tabq"); x.style.removeProperty("--cd-tabt"); }); q.querySelectorAll("math.cd-matj").forEach(x => { x.classList.remove("cd-matj"); x.style.removeProperty("font-size"); }); }); textoComum(qs); if (FICHA.num.corre) qs.forEach(q => { const p = q.querySelector(".stem > p:last-of-type"); if (p && /[A-ZÀ-Ú]{3}/.test(p.textContent) && !/[a-zà-ú]{3}/.test(p.textContent.replace(/\(.*?\)/g, ""))) p.classList.add("cd-cmd"); });
       qs.forEach(q => q.querySelectorAll(".stem img, figure img, .alt img").forEach(i => { if (i.loading === "lazy" && !i.closest(".yt")) i.loading = "eager"; if (i.naturalHeight && i.naturalHeight < 90 && i.parentNode.tagName === "P" && i.parentNode.textContent.trim().length > 8) i.classList.add("cd-inl"); }));   /* a altura da figura decide a página */
       const F = FICHA, C = F.col, lar = new Set(F.larga || []), uma = C.length < 2, ALT = F.alt - F.marg[0] - F.marg[2] - 2; let pg = F.pg0 || 0, corpo, usado, fx = null;
       const nova = () => { const f = document.createElement("div"); f.className = "folha"; f.innerHTML = '<div class="folha-cab"></div><div class="folha-corpo"></div><div class="folha-rod"></div>'; mainEl.appendChild(f); moldura(f, ++pg); corpo = f.children[1]; usado = 0; fx = null; };
@@ -2214,6 +2217,14 @@
         if ((!fx.l || !l) && !cabe() && so()){ fx.el.className = "folha-cols ult uma flui"; fx.el.style.gridTemplateColumns = "minmax(0,1fr)"; fx.el.style.setProperty("--cd-vao", C[1] + "px"); if (fx.cs[1]) fx.cs[1].remove(); fx.cs = [fx.cs[0]]; usado += fx.cs[0].offsetHeight + 14; fx.el.style.marginBottom = "14px"; fx = null; if (ALT - usado < 170) usado = ALT; }
       }
       abre();
+      /* tabela mais larga que a coluna: aperta as células e depois a letra, para não passar por cima do fio do meio (v5.44) */
+      const LC = parseFloat(C[0]) || 0;
+      if (LC) for (const tb of mainEl.querySelectorAll(".folha-cols:not(.uma) section.q table")){
+        const passa = () => tb.offsetWidth > LC + 1; if (!tb.offsetWidth || !passa()) continue; tb.classList.add("cd-tabj");
+        for (const k of [96, 92, 88, 84, 80, 76, 72]){ if (!passa()) break; tb.style.setProperty("--cd-tabt", k + "%"); }
+        if (passa()) tb.classList.add("cd-tabq");
+      }
+      if (LC) for (const m of mainEl.querySelectorAll(".folha-cols:not(.uma) section.q math")){ const f = m.closest(".folha"), z = f.getBoundingClientRect().width / f.offsetWidth || 1; const larg = () => { const e = m.getBoundingClientRect().left; return Math.max(0, ...[...m.querySelectorAll("*")].map(x => x.getBoundingClientRect().right - e)); }; for (const k of [92, 85, 78, 72]){ if (larg() <= (LC + 1) * z) break; m.style.fontSize = k + "%"; m.classList.add("cd-matj"); } }   /* fórmula mais larga que a coluna */
       /* folha que ainda passa da altura do papel: só nela, aperta os espaços, depois as figuras e, por fim, a letra (até 88%) */
       for (const f of mainEl.querySelectorAll(".folha:not(.cd-capa)")){
         const alta = () => f.offsetHeight > F.alt + 1; if (!alta()) continue;
