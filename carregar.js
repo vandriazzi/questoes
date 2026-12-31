@@ -7,7 +7,22 @@
   const T = window.T || (s => s);   /* idioma.js (vem antes); sem ele, português */
   const pars = new URLSearchParams(location.search), id = pars.get("p");
   const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+  /* esqueleto enquanto a prova chega (2026-12-30): cobre a página ainda vazia; os blocos só aparecem depois de 150 ms */
+  const esq = document.createElement("div"); esq.className = "esq-p"; esq.setAttribute("role", "status"); esq.setAttribute("aria-busy", "true");
+  esq.innerHTML = `<div class="esq"><span class="lei">${esc(T("Carregando…"))}</span><div class="tp"><i></i><i></i></div><i class="br"></i><i></i><i></i><i style="width:65%"></i>${'<div class="al"><i></i><i></i></div>'.repeat(5)}</div>`;
+  { const st = document.createElement("style");
+    st.textContent = `.esq-p{position:fixed;inset:0;z-index:16;background:var(--bg);overflow:hidden;padding:calc(18px + env(safe-area-inset-top,0px)) 16px}
+.esq{max-width:640px;margin:0 auto;display:grid;gap:12px;animation:esqVem .25s .15s both}
+.esq i{display:block;height:14px;border-radius:7px;background:var(--surface-2);animation:esqPulsa 1.1s ease-in-out infinite alternate}
+.esq .lei{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.esq .tp{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center}.esq .tp i:first-child{height:44px;border-radius:12px}.esq .tp i+i{width:60%}
+.esq .br{height:40px;border-radius:10px;margin:4px 0 14px}
+.esq .al{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:center;margin-top:12px}.esq .al i:first-child{height:28px;border-radius:50%}.esq .al:nth-of-type(odd) i+i{width:80%}
+@keyframes esqVem{from{opacity:0}} @keyframes esqPulsa{to{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.esq{animation-duration:1ms}.esq i{animation:none}}`;
+    document.head.appendChild(st); document.body.appendChild(esq); }
   function falha(msg){
+    esq.remove();
     document.title = T("Prova não encontrada");
     const w = document.querySelector(".wrap") || document.body;
     w.innerHTML = `<div class="falha"><h1>${esc(msg)}</h1>
@@ -158,7 +173,8 @@
 .erro-tipos span{display:grid;place-items:center;min-height:44px;border:1px solid var(--line);border-radius:var(--r);font-size:14.5px}
 .erro-tipos input:checked+span{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}.erro-tipos input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
 .erro-dlg textarea{width:100%;box-sizing:border-box;min-height:0;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;background:var(--surface);color:var(--ink);font:inherit;font-size:16px;resize:vertical}
-.erro-pe{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}`;
+.erro-pe{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+html.tec dialog[open]{position:fixed;inset:calc(var(--vvt) + 6px) 0 auto;margin:0 auto;max-height:calc(var(--vvh) - 12px)}`;
     document.head.appendChild(st); }
 
   /* ---------- estatística de quem usa o Darcy (2026-12-23): o total guardado no aparelho vale na hora; o novo chega por trás ---------- */
@@ -203,6 +219,6 @@
     barra.prepend(b);
   }
   const s = document.createElement("script");
-  s.src = "motor.js?v=bfc395d745";
+  s.src = "motor.js?v=bfc395d745"; s.onload = s.onerror = () => esq.remove();
   document.body.appendChild(s);
 })();

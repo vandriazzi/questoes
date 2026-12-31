@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-n6UPbO9hoiGP3/iEO2WMiN90kNUIbmzPiN+H1GZM1l0=' 'sha256-zhPGYa2BmE6gOaKh9rcO5FfJ67cAFt0Odf/y2fP8DGI=' 'sha256-ZflbIRM82UBIFl9RZC4KrjpxWcTHAPLVkwC8kP0/WJQ=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://darcy.plataformadarcy.workers.dev; frame-src https://www.youtube.com https://gabarito-a9293.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-n6UPbO9hoiGP3/iEO2WMiN90kNUIbmzPiN+H1GZM1l0=' 'sha256-zhPGYa2BmE6gOaKh9rcO5FfJ67cAFt0Odf/y2fP8DGI=' 'sha256-8w4nx2YwrKAMiYEGA5Dir0oL1a6Tfax26cEGKz6ENm4=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://darcy.plataformadarcy.workers.dev; frame-src https://www.youtube.com https://gabarito-a9293.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Darcy</title>
 <meta name="robots" content="noindex, nofollow">
@@ -471,7 +471,7 @@ b.nm{display:flex;align-items:center;max-width:100%;min-width:0}.pessoa-c b.nm{j
 .cap .etq.idi{position:absolute;top:10px;left:8px;margin:0}
 .trilho > .cap,.trilho > .ver-mais{flex:0 0 148px;scroll-snap-align:start}
 .exp-grade:has(> .cap){grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:20px 14px}
-@media (max-width:560px){.trilho > .cap,.trilho > .ver-mais{flex-basis:136px}.exp-grade:has(> .cap){grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}}
+@media (max-width:560px){.trilho > .cap,.trilho > .ver-mais{flex-basis:136px}.exp-grade:has(> .cap){grid-template-columns:repeat(auto-fill,minmax(min(136px,calc(50% - 7px)),1fr))}}
 .ver-mais{align-self:start;aspect-ratio:3/4;display:grid;place-content:center;justify-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-weight:650;cursor:pointer}
 .ver-mais:hover{border-color:var(--accent);color:var(--accent)}
 .ver-mais small{color:var(--muted);font-weight:500}
@@ -926,10 +926,11 @@ dialog .marcar input[type=checkbox], #dlgMos input[type=checkbox]{accent-color:v
 .lista-acoes .bola{width:20px;height:20px;border-radius:50%;flex:none;border:1px solid var(--line)}
 
 /* aviso rápido */
-.aviso{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;z-index:30;
+.aviso{position:fixed;inset:auto auto calc(20px + env(safe-area-inset-bottom,0px)) 50%;display:block;border:0;margin:0;overflow:visible;transform:translate(-50%,20px);opacity:0;z-index:30;
   background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:12px;font-size:14.5px;max-width:calc(100vw - 32px);
   transition:opacity .2s,transform .2s;pointer-events:none}
 .aviso.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:700px),(pointer:coarse){body:has(dialog[open]) .aviso{bottom:auto;top:calc(var(--vvt,0px) + 12px + env(safe-area-inset-top,0px))}}   /* com caixa aberta, em cima: não tapa os botões nem some atrás do teclado */
 /* sem desligar o movimento por "reduzir movimento": o Windows desliga os efeitos de animação em muitos notebooks */
 /* segurar e arrastar: prova ou pasta para dentro de outra pasta (ou para a trilha, para subir) */
 .card,.cap-b{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -949,6 +950,34 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 .card.pasta{transition:border-color .15s,transform .2s,box-shadow .15s,background-color .2s}
 .card.caiu{animation:caiu .5s ease}
 @keyframes caiu{30%{transform:scale(1.07)}}
+/* celular (2026-12-30): campo com 16 px (abaixo disso o iPhone dá zoom ao tocar) e botões da caixa sempre à vista */
+@media (max-width:700px),(pointer:coarse){
+  input:not([type=checkbox],[type=radio],[type=range]),textarea,select{font-size:16px!important}
+  dialog .dlg-acoes{position:sticky;bottom:0;z-index:2;background:var(--bg);box-shadow:0 -10px 10px -4px var(--bg);padding-top:10px;margin-top:0}
+  dialog{scroll-padding-bottom:72px}
+  /* alvo de toque: 40 px */
+  .chip,.mos-ativos .chip,.seg button,.foco-b,.priv,.cai-area,#expArea,.fila-t,.btn.ativar,.exp-volta,.treinar.com-n,.ed-mais summary,.cai-t .ir,.cai-t th button{min-height:40px}
+  .fila-t{margin-bottom:0} .ed-mais summary{display:flex;align-items:center}
+  .card-w.cap .mais,.card-w.cap .add,.treinar:not(.com-n),.busca .limpa{width:40px;height:40px} .cai-t .c4{width:46px} .perfil-nums button{min-width:40px}
+  .ed-alt{grid-template-columns:auto auto minmax(0,1fr) 36px 36px} .ed-x{width:36px;height:40px}
+  .mos-ar-h input,.ass-sub h3 input,.esc-p > summary input{width:24px;height:24px}
+}
+/* teclado aberto (classe e medidas postas por site.js): a caixa cabe no que sobra da tela; o recado sobe */
+html.tec dialog[open]{position:fixed;inset:calc(var(--vvt) + 6px) 0 auto;margin:0 auto;max-height:calc(var(--vvh) - 12px)}
+/* esqueleto de carregamento: só aparece depois de 150 ms */
+.esq{animation:esqVem .25s .15s both}
+.esq i{display:block;height:13px;border-radius:7px;background:var(--surface-2)}
+.esq i,.capa.espera{animation:esqPulsa 1.1s ease-in-out infinite alternate}
+.esq .lei{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@keyframes esqVem{from{opacity:0}} @keyframes esqPulsa{to{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.esq{animation-duration:1ms} .esq i,.capa.espera{animation:none}}
+.esq-busca{height:44px!important;border-radius:var(--r)!important;margin:0 0 18px} @media (min-width:701px){.esq-busca{display:none!important}}
+.esq-f{display:flex;gap:12px;overflow:hidden;margin:12px 0 28px}
+.esq-f > div{flex:0 0 148px;display:grid;gap:7px} @media (max-width:560px){.esq-f > div{flex-basis:136px}}
+.esq-f .c{height:auto;aspect-ratio:3/4;border-radius:10px}
+.esq-l{display:flex;align-items:center;gap:12px;padding:10px 0} .esq-l > div{flex:1;display:grid;gap:8px}
+.esq-l .r{width:44px;height:44px;border-radius:12px;flex:none} .esq-pf .r{width:76px;height:76px;border-radius:50%}
+.esq-n{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 24px} .esq-n i{height:46px;border-radius:12px}
 </style>
 </head>
 <body>
@@ -990,6 +1019,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     <a class="ent-priv" href="privacidade.html" data-t>Privacidade</a>
   </section>
 
+  <div id="esq" hidden></div>
   <main id="principal" hidden>
    <div id="vListas">
     <div class="lembra" id="lembra" hidden></div>
@@ -1251,10 +1281,10 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     <div class="boas-pe"><div class="boas-pontos" id="boasPontos"></div><button class="btn primary" type="button" id="boasIr" data-t>Continuar</button></div>
   </div>
 </section>
-<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+<div class="aviso" id="aviso" popover="manual" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=1d6de9070a"></script>
-<script src="site.js?v=f43958884d"></script>
+<script src="idioma.js?v=3ececde8a6"></script>
+<script src="site.js?v=411531bee6"></script>
 <script src="nuvem-config.js?v=19a6db14cc"></script>
 <script src="nuvem.js?v=81f0b623bb"></script>
 <script src="copia.js?v=ce42752782"></script>
@@ -1346,7 +1376,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   });
 
   function aviso(txt){
-    const a = $("#aviso"); a.textContent = txt; a.classList.add("on");
+    const a = $("#aviso"); a.textContent = txt;
+    if (a.showPopover) try { if (a.matches(":popover-open")) a.hidePopover(); a.showPopover(); } catch(e){}   /* por cima da caixa aberta */
+    a.classList.add("on");
     clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove("on"), 3200);
   }
 
@@ -2255,7 +2287,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     if (!pessoas.has(u)) carregarPessoa(u);
     const v = pessoas.get(u);
     if (!v || !v.p){
-      $("#expL").innerHTML = v && v.lendo ? "" : v && v.sem ? `<div class="vazio"><button class="btn primary" type="button" id="tpEntrar">${esc(T("Entrar com Google"))}</button></div>`
+      $("#expL").innerHTML = v && v.lendo ? esqHTML("perfil") : v && v.sem ? `<div class="vazio"><button class="btn primary" type="button" id="tpEntrar">${esc(T("Entrar com Google"))}</button></div>`
         : `<div class="vazio"><p>${esc(T(v && v.erro ? "Sem conexão" : "Perfil não encontrado"))}</p></div>`;
       const b = $("#tpEntrar"); if (b) b.onclick = async () => { await entrarGoogle(); pessoas.delete(u); desenhar(); };
       return;
@@ -2287,7 +2319,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   const POR_VEZ = 12;
   /* Categorias (2026-12-24): tipo de prova e grande área. Lista da comunidade: as que o autor escolheu (até 3); sem escolha, tipo e área dela.
      Na abertura, a lista da faculdade aparece em Faculdade e também na área dela (Vítor, 2026-12-24); as outras, em uma fileira só; os botões do alto mostram a categoria inteira */
-  const CATS_TIPO = ["Residência", "Enamed", "Revalida", "Concurso", "Enem", "Faculdade"], CATS_AREA = Object.keys(QI.AREAS || {}), CATS_MAX = 3;
+  const CATS_TIPO = ["Residência", "Enamed", "Revalida", "Concurso", "Enem", "Vestibular", "Faculdade"], CATS_AREA = Object.keys(QI.AREAS || {}), CATS_MAX = 3;
   const finCat = e => { const f = finDe(e.finalidade, e.banca || "", e.origem); return f === "Outra" ? "Faculdade" : f; };
   const catsCom = x => { const L = (Array.isArray(x.cats) ? x.cats : []).filter(c => CATS_TIPO.includes(c) || CATS_AREA.includes(c)); if (L.length) return L;
     const f = finDe(x.fin, x.banca || "", ""); return [f === "Outra" ? "" : f, CATS_AREA.includes(x.area) ? x.area : ""].filter(Boolean); };
@@ -2341,7 +2373,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   }
   /* "O que você estuda?" (refeito em 2026-12-29): primeiro o objetivo; embaixo, só o detalhe do que foi marcado. Enamed é uma das provas da
      residência. As provas escolhidas são o foco (qi:_foco); o resto fica em qi:_estudo: t:<tipo>, a:<área do concurso>, c, f, s */
-  const OBJ = ["Residência", "Revalida", "Concurso", "Enem", "Faculdade"]; let es = null;
+  const OBJ = ["Residência", "Revalida", "Concurso", "Enem", "Vestibular", "Faculdade"]; let es = null;
   const provasObj = () => { const g = {}; for (const e of publicadas){ if (!e.banca) continue; const c = finCat(e), o = c === "Enamed" ? (/ENADE/.test(e.banca) ? "Faculdade" : "Residência") : c; if (!OBJ.includes(o)) continue;
       const x = (g[o] ||= new Map()), y = x.get(e.banca) || {}; x.set(e.banca, y); for (const q of e.qs || []) if (q[3]) y[q[3]] = (y[q[3]] || 0) + 1; } return g; };
   /* área do concurso: pelo que mais cai nas provas daquela banca */
@@ -2353,6 +2385,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     if (es.t.has("Residência")) h += bloco("Residência", linha([...(G["Residência"] || new Map()).keys()]));
     if (es.t.has("Concurso")){ const M = G.Concurso || new Map(), A = {}; for (const [b, y] of M) (A[areaProva(y)] ||= []).push(b); const as = ["Medicina", "Direito", "Outras áreas"].filter(a => A[a]);
       if (as.length) h += bloco("Concurso", `<div class="chips">${as.map(a => ch("esa", a, es.a.has(a), T(a))).join("")}</div>` + as.filter(a => es.a.has(a)).map(a => linha(A[a])).join("")); }
+    if (es.t.has("Vestibular")) h += bloco("Vestibular", linha([...(G.Vestibular || new Map()).keys()]));
     if (es.t.has("Faculdade")) h += bloco("Faculdade", `<input type="text" id="esC" list="dlCurso" maxlength="40" placeholder="${T("Curso")}" aria-label="${T("Curso")}" autocomplete="off" value="${esc(es.c)}"><input type="text" id="esF" maxlength="60" placeholder="${T("Faculdade")}" aria-label="${T("Faculdade")}" autocomplete="off" value="${esc(es.f)}"><input type="text" id="esS" inputmode="numeric" maxlength="2" placeholder="${T("Semestre")}" aria-label="${T("Semestre")}" autocomplete="off" value="${esc(es.s)}">` + linha([...(G.Faculdade || new Map()).keys()]));
     $("#esL").innerHTML = h; $("#dlCurso").innerHTML = CURSOS.map(([c]) => `<option value="${esc(T(c))}">`).join("");
   }
@@ -2375,7 +2408,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     if (es.t.has("Residência") && Object.keys(fo).some(b => /^Enamed/.test(nomeBanca(b)))) o["t:Enamed"] = 1;
     if (es.t.has("Concurso")) for (const a of es.a) o["a:" + a] = 1;
     /* Revalida e Enem são uma prova só: entram no foco, a não ser que reste um objetivo sem prova escolhida */
-    const falta = ["Residência", "Concurso"].some(t => es.t.has(t) && ![...(G[t] || new Map()).keys()].some(b => fo[b]));
+    const falta = ["Residência", "Concurso", "Vestibular"].some(t => es.t.has(t) && ![...(G[t] || new Map()).keys()].some(b => fo[b]));
     if (!falta) for (const t of ["Revalida", "Enem"]) if (es.t.has(t)) for (const b of (G[t] || new Map()).keys()) fo[b] = 1;
     if (es.t.has("Faculdade")){ if (es.c) o.c = pt ? pt[0] : es.c; if (es.f) o.f = es.f; if (+es.s) o.s = String(+es.s); } if (estudo().off) o.off = 1;
     try { localStorage.setItem(LS_ESTUDO, JSON.stringify(o)); if (Object.keys(fo).length || localStorage.getItem(LS_FOCO)) localStorage.setItem(LS_FOCO, JSON.stringify(fo)); localStorage.setItem("qi-site:focoVisto", "1"); } catch(e){}
@@ -2441,7 +2474,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
         + (pv.length ? `<section class="fila"><button class="fila-t pv" type="button" data-estudo title="${esc(T("Com base no que você estuda"))}">${T("Para você")}${svgI(I.lapis)}</button><div class="fila-c"><div class="trilho">${pv.map(i => i.html()).join("")}</div>${setas}</div></section>` : "")
         + filasSociais(C.ok || []).map(([n, xs]) => filaCom(T(n), xs)).join("") + html;
     }
-    $("#expL").innerHTML = html || `<div class="vazio"><p>${L.length ? T("Nada encontrado") : T("Nenhuma lista publicada")}</p></div>`;
+    $("#expL").innerHTML = html || (!comunidade && NUVEM.configurada && !termo && !filtra ? esqHTML("capas") : "") || `<div class="vazio"><p>${L.length ? T("Nada encontrado") : T("Nenhuma lista publicada")}</p></div>`;
     /* setas (só com mouse) */
     $$("#expL .fila").forEach(f => {
       const tr = f.querySelector(".trilho"), a = f.querySelector(".ant"); if (!a) return;
@@ -2689,9 +2722,9 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     $("#vListas").hidden = ab !== "inicio"; $("#vExp").hidden = ab !== "explorar"; $("#vRev").hidden = ab !== "revisao"; $("#vPerfil").hidden = ab !== "perfil";
     $("#busca").hidden = ab !== "inicio" && ab !== "explorar"; if (ab !== "explorar") $("#expFiltro").hidden = true;
     const ph = ab === "explorar" ? "Buscar no Explorar" : "Buscar questão ou lista";
-    $("#buscaTxt").placeholder = T(ph); $("#buscaTxt").setAttribute("aria-label", T(ph));
+    $("#buscaTxt").placeholder = T(ab === "explorar" ? "Buscar" : ph); $("#buscaTxt").setAttribute("aria-label", T(ph));
     $("#buscaLimpa").hidden = !termo;
-    $("#principal").hidden = false;
+    esperar(false); $("#principal").hidden = false;
     const entra = k => {   /* mudou de aba ou de pasta: cartões entram em sequência */
       if (k === desenhar.antes) return;
       desenhar.antes = k;
@@ -2753,10 +2786,24 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     } catch(e){ doAparelho = []; }
   }
 
+  /* esqueleto: blocos no formato do que vem (capas, perfil ou linhas) */
+  const esqHTML = t => { const l = (a, b) => `<div><i style="width:${a}%"></i><i style="width:${b}%"></i></div>`;
+    const fila = `<i style="width:110px"></i><div class="esq-f">${"<div><i class=\"c\"></i><i></i><i style=\"width:60%\"></i></div>".repeat(6)}</div>`;
+    return `<div class="esq" role="status" aria-busy="true"><span class="lei">${T("Carregando…")}</span>${t === "capas" ? '<i class="esq-busca"></i>' + fila + fila
+      : t === "perfil" ? `<div class="esq-l esq-pf"><i class="r"></i>${l(55, 35)}</div><div class="esq-n"><i></i><i></i><i></i></div>${fila}`
+      : `<div class="esq-l"><i class="r"></i>${l(70, 40)}</div>`.repeat(4)}</div>`; };
+  function esperar(on){
+    const e = $("#esq"); if (on === !e.hidden) return;
+    e.hidden = !on; e.innerHTML = on ? esqHTML({revisao: "linhas", perfil: "perfil"}[aba()] || (location.hash.startsWith("#u=") ? "perfil" : "capas")) : "";
+    if (on){ $("#entrada").hidden = true; document.body.classList.add("com-nav"); }
+  }
+
   async function iniciar(){
+    let tem = false; try { tem = !!localStorage.getItem("qi-site:chave"); } catch(e){}
+    if ($("#principal").hidden && $("#entrada").hidden && (tem || NUVEM.usuario())) esperar(true);
     await carregarImportadas();
     try { chave = await QI.chaveValida(); }
-    catch(e){ chave = null; if (doAparelho.length) desenhar(); aviso(T(e.message)); return; }
+    catch(e){ chave = null; if (doAparelho.length) desenhar(); else esperar(false); aviso(T(e.message)); return; }
     if (!chave && NUVEM.usuario()){ try { if (await NUVEM.trocarChave()) chave = await QI.chaveValida(); } catch(e){} }
     if (!chave){ mostrarEntrada(); return; }
     $("#entrada").hidden = true;
@@ -2769,6 +2816,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 
   /* ---------- entrada: Google ou senha ---------- */
   function mostrarEntrada(){
+    esperar(false);
     $("#principal").hidden = true; $("#nav").hidden = true; document.body.classList.remove("com-nav"); $("#busca").hidden = $("#expFiltro").hidden = true; $("#trilha").hidden = true;
     /* convidado entra com Google e as provas abrem sozinhas (NUVEM.trocarChave); a senha fica atrás de um botão, para o administrador */
     const nuvem = NUVEM.configurada, u = NUVEM.usuario(), adm = !!u && NUVEM.explorar.admin(), fora = NUVEM.barrado && NUVEM.barrado(), tx = $("#entradaTxt");
@@ -2813,12 +2861,12 @@ body.arrasto .card.pasta.proibida{opacity:.4}
     if (NO_APP){ abrirFora(); return; }
     try {
       const u = await NUVEM.entrar(); if (!u) return;
-      aviso(T("Conectado"));
+      aviso(T("Conectado")); if (!chave && $("#principal").hidden) esperar(true);
       await NUVEM.trocarChave();
       await sincronizarAgora(true);
       if (!chave) iniciar();
       conferirExplorar(); iniciarSocial(); cnxPend();
-    } catch(e){ if (NUVEM.barrado()) return; aviso(e && e.code === "auth/unauthorized-domain" ? T("Domínio não autorizado no Firebase") : T("Sem conexão")); }
+    } catch(e){ if (!$("#esq").hidden) mostrarEntrada(); if (NUVEM.barrado()) return; aviso(e && e.code === "auth/unauthorized-domain" ? T("Domínio não autorizado no Firebase") : T("Sem conexão")); }
   }
   $("#btGoogle").onclick = entrarGoogle;
   $("#btEntrarG").onclick = entrarGoogle;
@@ -3245,7 +3293,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   const regDe = b => /INEP|Enamed|Revalida|ENARE|^Nacional\b/i.test(b) ? "Nacional" : MOS_UF[(/^([A-Z]{2})\s+[–-]\s/.exec(b) || [])[1]] || "";
   const finDe = (f, b, origem) => QI.FINALIDADES.includes(f) ? f : /Revalida/i.test(b) ? "Revalida" : /Enamed/i.test(b) ? "Enamed" : /Enem\b/i.test(b) ? "Enem" : b || /Resid/i.test(origem || "") ? "Residência" : "Faculdade";
   const MOS_REG = ["Nacional", "Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"];
-  const MOS_FIN = ["Residência", "Enamed", "Revalida", "Concurso", "Enem", "Faculdade", "Outra"];
+  const MOS_FIN = ["Residência", "Enamed", "Revalida", "Concurso", "Enem", "Vestibular", "Faculdade", "Outra"];
   const MOS_ABAS = [["ass", "Assunto"], ["banca", "Banca"], ["ano", "Ano"], ["reg", "Região"], ["fin", "Tipo"], ["lista", "Listas"], ["av", "Avançados"], ["qs", "Questões"]];
   const MOS_DIMS = ["ass", "banca", "ano", "reg", "fin", "lista", "sit", "dif"];
   let mos = null, mosRasc = null;
@@ -4589,7 +4637,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
       P.innerHTML = `<button class="btn" type="button" data-cn="nao">${T("Recusar")}</button><button class="btn primary" type="button" data-cn="sim">${T("Conectar")}</button>`; return;
     }
     $("#cnT").textContent = T("Conectar sua IA"); P.innerHTML = `<span class="n"></span><button class="btn" type="button" data-fechar>${T("Fechar")}</button>`;
-    if (!e){ L.innerHTML = `<div class="gente-v">${T("Carregando…")}</div>`; return; }
+    if (!e){ L.innerHTML = esqHTML("linhas"); return; }
     const minhas = doAparelho.filter(x => x.editavel && !x.origemLink), lib = new Set(e.listas.map(x => x.id)), OP = {conectou: "Conectou", leu: "Leu", "leu lista": "Leu a lista", mosaico: "Mosaico", lista: "Lista", mudanca: "Mudança", aceito: "Aceito", recusado: "Recusado"};
     L.innerHTML = (e.rascunhos.length ? `<h3>${T("Rascunhos")}</h3>` + e.rascunhos.map(r => `<div class="gente-l"><button type="button" data-cn="pre" data-id="${esc(r.id)}" aria-expanded="${cx.pre === r.id}"><span class="tx"><b>${esc(r.titulo)}</b><span class="m">${T(cnxRotulo[r.tipo] || "")} · ${dia(r.em)}</span></span></button>${botao(`data-cn="aceito" data-id="${esc(r.id)}"`, "Aceitar", I.aprovar)}${botao(`data-cn="recusado" data-id="${esc(r.id)}"`, "Recusar", I.recusar)}</div><div class="cx-pre" data-prede="${esc(r.id)}" hidden></div>`).join("") : "")
       + `<h3>${T("Conexão")}</h3>` + (e.conexoes.map(c => `<div class="gente-l"><button type="button" disabled><span class="tx"><b>${esc(c.nome)}</b><span class="m">${esc(c.dominio)} · ${c.usado ? hora(c.usado) : dia(c.em)}</span></span></button>${botao(`data-cn="cortar" data-id="${esc(c.id)}"`, "Desconectar", I.lixo)}</div>`).join("")

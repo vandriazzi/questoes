@@ -195,6 +195,7 @@ window.qiLayout(); window.qiTema(); window.qiPaleta();
    window.QI_PREMIUM = {tem(recurso), pode(recurso), usar(recurso), abrir(recurso)}; na página avulsa não existe e nada fica travado.
    v5.33: PROVA.modelo (lista importada com o prompt da prova completa) escolhe o caderno no lugar da banca.
    v5.43: folha que ainda passa da altura aperta espaços, figuras e letra (só ela); C e E sempre redondos; no celular, o papel vai de borda a borda e o ✕ tem margem própria.
+   v5.46: no celular, campo com letra de 16 px (o iPhone não dá mais zoom ao tocar) e, no toque, botões com pelo menos 40 px fora da folha do caderno.
    v5.45: dificuldade e número entram nos atributos só com valor conhecido ou escapado; HTML vira texto num documento inerte (strip, textoHTML).
    v5.44: figura de alternativa nunca achata no caderno; "TEXTO I" do Enem sem recuo; tabela ou fórmula mais larga que a coluna aperta até caber; FICHA.figa = altura das alternativas em figura grande; FICHA.figl = largura da figura do enunciado.
    v5.42: modo realista: respiro mínimo de 10 px entre o texto e o fio das colunas; no Enem, questão que ficaria sozinha usa a largura toda e a folha volta às duas colunas.
@@ -463,6 +464,7 @@ figure .note{font-size:12.5px;color:var(--muted)}
 textarea{width:100%;min-height:120px;resize:vertical;font:400 15px/1.55 var(--f-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
 textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 textarea[readonly]{background:var(--surface);color:var(--ink)}
+@media (max-width:700px),(pointer:coarse){input:not([type=checkbox],[type=radio],[type=range]),textarea,select{font-size:16px!important}}   /* v5.46: abaixo de 16 px o iPhone dá zoom ao tocar */
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .hint{font-size:13px;color:var(--muted)}
 .ans{border-left:3px solid var(--accent);background:var(--surface);padding:14px 16px;border-radius:0 var(--r) var(--r) 0;display:grid;gap:4px;min-width:0}
@@ -874,6 +876,7 @@ body.caderno.cd-estreito main#prova:not(:empty){background:var(--cd-papel);color
 body.caderno.cd-estreito{--cd-tam:15px;--cd-num-tam:21px;--cd-justif:left}
 /* celular: o papel vai de borda a borda, com o fundo do app atrás, e o ✕ de riscar tem lugar próprio na margem direita */
 html[data-layout="m"] body.caderno.cd-estreito{background:var(--bg)}
+html[data-layout="m"] body.caderno.cd-estreito .bar{box-shadow:-16px 0 0 var(--bg),16px 0 0 var(--bg)}   /* v5.46: o papel não aparece dos lados da barra */
 html[data-layout="m"] body.caderno.cd-estreito .col{margin-inline:-16px;padding-inline:16px}
 html[data-layout="m"] body.caderno.cd-estreito main#prova:not(:empty){margin-inline:-16px;padding:14px 36px 22px 20px;box-shadow:none}
 html[data-layout="m"] body.caderno.cd-estreito .anexo{margin-inline:-16px;box-shadow:none}
@@ -1295,6 +1298,21 @@ body.caderno.est-ibest .q-head .qbts{order:2}
 body.caderno.est-ibest .q:not(:last-child)::after{height:16px;background:none}
 body.caderno.est-ibest .folha-cab{text-align:right;margin:0;padding:26px 0 0;color:#7f7f7f;border-bottom:4px solid #7f7f7f}
 body.caderno.est-ibest .folha-rod{margin:14px 0 0;text-align:right;border-top:4px solid #7f7f7f}
+
+/* ===== v5.46: no toque, alvo de 40 px (a folha do caderno fica como está) ===== */
+@media (pointer:coarse){
+  html[data-layout="m"] :is(.tab,.map-link,.ct-t,.pal-pop button,.cr-modo button,.cr-sv){min-height:40px}
+  html[data-layout="m"] :is(.ib,.cr-sb){width:40px;height:40px}
+  html[data-layout="m"] .strip button{height:40px;min-width:40px}
+  html[data-layout="m"] .cr-show{padding:0}
+  html[data-layout="m"] body:not(.caderno) .qflag{min-width:40px;min-height:40px;justify-content:center}
+  html[data-layout="m"] body:not(.caderno) .q .risca{width:40px;height:40px;margin-top:2px}
+  html[data-layout="m"] :is(body:not(.caderno) .btn,#resultado .btn,#resRev .btn,dialog .btn){padding-block:10px}
+  html[data-layout="m"] body.caderno.cd-estreito .qflag{position:relative}   /* mesmo tamanho no papel, área de toque maior */
+  html[data-layout="m"] body.caderno.cd-estreito .qflag::after{content:"";position:absolute;inset:-11px -4px}
+  html[data-layout="m"] body:not(.caderno) :is(.ideia,.fontes,.fold) > summary{padding-block:9px}
+}
+@media (max-width:350px){html[data-layout="m"] .tab{padding-inline:6px;gap:5px}}
 .casa{flex:0 0 auto;width:40px;height:40px}
 .casa svg{width:20px;height:20px}
 html[data-layout="m"] .bar .tabs{flex:1 1 0}
@@ -1436,11 +1454,11 @@ html[data-layout="m"] .bar .tabs{flex:1 1 0}
 <div class="scrim" id="scrim" hidden></div>
 <div id="tut" hidden><div id="tut-spot" hidden></div><div id="tut-bal" role="dialog" aria-modal="true" aria-label="Tutorial"></div></div>
 
-<script src="idioma.js?v=1d6de9070a"></script>
-<script src="site.js?v=f43958884d"></script>
+<script src="idioma.js?v=3ececde8a6"></script>
+<script src="site.js?v=411531bee6"></script>
 <script src="nuvem-config.js?v=19a6db14cc"></script>
 <script src="nuvem.js?v=81f0b623bb"></script>
-<script src="carregar.js?v=3abd97c0db"></script>
+<script src="carregar.js?v=8e08fd1a14"></script>
 <script src="anotar.js?v=acb30e8355"></script>
 </body>
 </html>
