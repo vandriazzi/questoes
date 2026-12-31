@@ -714,6 +714,7 @@
     ["Rosa", "Pink", "Rosa"],
     ["Roxo", "Purple", "Morado"],
     ["Sair", "Sign out", "Cerrar sesión"],
+    ["Sem conexão. Apagar respostas e listas deste aparelho?", "Offline. Delete answers and lists from this device?", "Sin conexión. ¿Borrar respuestas y listas de este dispositivo?"],
     ["Sair da conta?", "Sign out?", "¿Cerrar sesión?"],
     ["Salvar", "Save", "Guardar"],
     ["Sem banca", "No exam", "Sin examen"],

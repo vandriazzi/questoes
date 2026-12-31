@@ -44,7 +44,8 @@
   const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
   const esc = t => String(t).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const num = (n,d=1)=> n.toLocaleString(T.locale(),{minimumFractionDigits:d,maximumFractionDigits:2});
-  const strip = h => { const d=document.createElement("div"); d.innerHTML=h; return d.textContent.replace(/\s+/g," ").trim(); };
+  const INERTE = document.implementation.createHTMLDocument("");   /* aqui o HTML vira texto sem carregar imagem nem rodar nada */
+  const strip = h => { const d=INERTE.createElement("div"); d.innerHTML=h; return d.textContent.replace(/\s+/g," ").trim(); };
   /* item de certo ou errado (ou verdadeiro ou falso): bolinhas com a inicial, sempre na mesma ordem */
   const ehCE = it => it.tipo === "objetiva" && it.alternativas.length === 2 && it.alternativas.every(a => /^\s*(certo|errado|verdadeiro|falso)\.?\s*$/i.test(a.texto));
   /* modelo do caderno desta prova (modo caderno), pela banca (sem modelo próprio: o da FGV); sem banca e listas montadas ficam sem */
@@ -245,7 +246,7 @@
   }
   /* texto para a IA da pessoa: HTML vira texto com parágrafos e tabelas de barras; figura vira aviso. Letras como estão na tela */
   function textoHTML(h){
-    const d = document.createElement("div"); d.innerHTML = String(h || "");
+    const d = INERTE.createElement("div"); d.innerHTML = String(h || "");
     d.querySelectorAll("button,iframe,.yt,video,[hidden]").forEach(x => x.remove());
     d.querySelectorAll("img,svg").forEach(x => x.replaceWith(" [" + T("figura") + "] "));
     d.querySelectorAll("tr").forEach(r => r.replaceWith("\n| " + [...r.children].map(c => c.textContent.replace(/\s+/g, " ").trim()).join(" | ") + " |"));
@@ -292,7 +293,7 @@
         </div>`;
     }
     return `<article class="item" id="${it.id}" data-id="${it.id}">
-      <div class="item-h"><span class="lbl">${label}</span><span class="pts">${num(it.pontos,1)} pt</span>${it.dificuldade?`<span class="dif ${it.dificuldade}"${it._q.estat && it._q.estat.d !== undefined ? ` title="${T("Pelo acerto na prova oficial")}"` : ` title="${T("Estimativa")}"`}>${DIF[it.dificuldade]}</span>`:""}<span class="sp"></span><span class="pill" data-pill>${T("Pendente")}</span></div>
+      <div class="item-h"><span class="lbl">${label}</span><span class="pts">${num(it.pontos,1)} pt</span>${it.dificuldade?`<span class="dif ${DIF[it.dificuldade] ? it.dificuldade : ""}"${it._q.estat && it._q.estat.d !== undefined ? ` title="${T("Pelo acerto na prova oficial")}"` : ` title="${T("Estimativa")}"`}>${DIF[it.dificuldade]}</span>`:""}<span class="sp"></span><span class="pill" data-pill>${T("Pendente")}</span></div>
       <div class="item-b">${b}</div></article>`;
   }
   /* recolhível do fim da questão: assunto (área › etiquetas), siglas (em ordem alfabética) e fontes */
@@ -325,7 +326,7 @@
 
   /* celular: faixa de temas (só ícones; o tema atual mostra o nome) */
   const faixa = $("#strip");
-  faixa.innerHTML = GRUPOS.length > 1 ? GRUPOS.map(g => `<button type="button" class="${g.tn}" data-gs="${g.id}" title="${esc(g.nome)}" aria-label="${esc(g.nome)}">${g.ico}<span class="nm">${g.nome}</span></button>`).join("") : "";
+  faixa.innerHTML = GRUPOS.length > 1 ? GRUPOS.map(g => `<button type="button" class="${g.tn}" data-gs="${g.id}" title="${esc(strip(g.nome))}" aria-label="${esc(strip(g.nome))}">${g.ico}<span class="nm">${g.nome}</span></button>`).join("") : "";
 
   const nav = $("#nav");
   nav.innerHTML = `<div class="sheet-head"><strong id="idxT">${T("Questões por tema")}</strong><button class="btn ghost m-only" data-close type="button">${T("Fechar")}</button></div>` +
@@ -334,7 +335,7 @@
     `<p class="idx-empty cad-only" id="idxEmpty" hidden>${T("Nenhum item na lista de erros.")}</p>`;
 
   const mapGrid = $("#mapGrid");
-  mapGrid.innerHTML = PROVA.questoes.map(q=>`<button class="sq" type="button" data-go="${q.id}" data-sq="${q.id}" title="${T("Q{n}", {n: q.numero})} · ${esc(strip(q.tema))}" aria-label="${T("Questão {n}", {n: q.numero})}">${q.numero}</button>`).join("");
+  mapGrid.innerHTML = PROVA.questoes.map(q=>`<button class="sq" type="button" data-go="${q.id}" data-sq="${q.id}" title="${T("Q{n}", {n: esc(q.numero)})} · ${esc(strip(q.tema))}" aria-label="${T("Questão {n}", {n: esc(q.numero)})}">${esc(q.numero)}</button>`).join("");
 
   /* ---------- ícones dos botões de preferência ---------- */
   const IC = {
@@ -1498,7 +1499,7 @@
       GRUPOS.map(g=>`<tr><td>${g.nome}</td>${L.map(t=>`<td class="num">${g.nome in (t.tema||{}) ? pct(t.tema[g.nome],1) : "—"}</td>`).join("")}</tr>`).join("") + `</tbody>`;
     const SIM = {certa:"✓", parcial:"½", errada:"✗"};
     $("#histQ").innerHTML = `<thead><tr><th>${T("Questão")}</th><th>${T("Tema|bloco")}</th>${L.map((t,i)=>`<th class="num">${nome(t,i)}</th>`).join("")}</tr></thead><tbody>` +
-      LISTA.flatMap(q=>q.itens).map(i=>`<tr><td>${rotQ(i)}</td><td>${strip(i._q.tema)}</td>${L.map(t=>{ const x = (t.its||{})[i.id]; return `<td class="num"><span class="hq ${x || "nada"}" title="${x ? ROT[x] : T("Sem resposta")}">${x ? SIM[x] : "·"}</span></td>`; }).join("")}</tr>`).join("") + `</tbody>`;
+      LISTA.flatMap(q=>q.itens).map(i=>`<tr><td>${rotQ(i)}</td><td>${esc(strip(i._q.tema))}</td>${L.map(t=>{ const x = (t.its||{})[i.id]; return `<td class="num"><span class="hq ${x || "nada"}" title="${x ? ROT[x] : T("Sem resposta")}">${x ? SIM[x] : "·"}</span></td>`; }).join("")}</tr>`).join("") + `</tbody>`;
   }
   const tentZone = $("#tentZone"), tentBtn = `<button class="btn" id="novaTent" type="button">${T("Nova tentativa")}</button>`;
   tentZone.addEventListener("click", e=>{
@@ -1554,7 +1555,7 @@
     const ordemTela = it => LISTA.indexOf(it._q);
     $("#byqRev").innerHTML = `<thead><tr><th>${T("Questão")}</th><th>${T("Tema|bloco")}</th><th>${T("1ª vez")}</th><th>${T("Revisão")}</th><th>${T("Situação")}</th></tr></thead><tbody>` +
       U.slice().sort((a,b)=>ordemTela(a) - ordemTela(b)).map(i=>{ const a = s1(i.id).status, b = s2(i.id).status, [k, t] = sit.get(i.id);
-        return `<tr><td><button class="map-link" type="button" data-go="${i._q.id}">${rotQ(i)}</button>${marcada(i._q.id) ? ` <span class="muted">· ${T("marcada")}</span>` : ""}</td><td>${strip(i._q.tema)}</td><td>${a ? ROT[a] : "—"}</td><td>${b ? ROT[b] : "—"}</td><td><span class="sit ${k}">${t}</span></td></tr>`; }).join("") + `</tbody>`;
+        return `<tr><td><button class="map-link" type="button" data-go="${i._q.id}">${rotQ(i)}</button>${marcada(i._q.id) ? ` <span class="muted">· ${T("marcada")}</span>` : ""}</td><td>${esc(strip(i._q.tema))}</td><td>${a ? ROT[a] : "—"}</td><td>${b ? ROT[b] : "—"}</td><td><span class="sit ${k}">${t}</span></td></tr>`; }).join("") + `</tbody>`;
   }
 
   const rotQ = i => i._q.itens.length>1 ? `${T("Q{n}", {n: numDe(i._q)})} · ${i.rotulo}` : T("Q{n}", {n: numDe(i._q)});

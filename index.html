@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-n6UPbO9hoiGP3/iEO2WMiN90kNUIbmzPiN+H1GZM1l0=' 'sha256-zhPGYa2BmE6gOaKh9rcO5FfJ67cAFt0Odf/y2fP8DGI=' 'sha256-ZflbIRM82UBIFl9RZC4KrjpxWcTHAPLVkwC8kP0/WJQ=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://darcy.plataformadarcy.workers.dev; frame-src https://www.youtube.com https://gabarito-a9293.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Darcy</title>
 <meta name="robots" content="noindex, nofollow">
@@ -1252,12 +1253,12 @@ body.arrasto .card.pasta.proibida{opacity:.4}
 </section>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="idioma.js?v=4fe03d9868"></script>
-<script src="site.js?v=192f9dbbb2"></script>
+<script src="idioma.js?v=1d6de9070a"></script>
+<script src="site.js?v=f43958884d"></script>
 <script src="nuvem-config.js?v=19a6db14cc"></script>
-<script src="nuvem.js?v=3c9b026607"></script>
+<script src="nuvem.js?v=81f0b623bb"></script>
 <script src="copia.js?v=ce42752782"></script>
-<script src="anotar.js?v=dbb9f6ad8d"></script>
+<script src="anotar.js?v=acb30e8355"></script>
 <script>
 (function(){
   "use strict";
@@ -2839,7 +2840,7 @@ body.arrasto .card.pasta.proibida{opacity:.4}
   $("#btSair").onclick = async () => {
     fecharMenu();
     if (!confirm(T("Sair da conta?"))) return;
-    await NUVEM.sair(); conferirChave();
+    await NUVEM.sair(() => confirm(T("Sem conexão. Apagar respostas e listas deste aparelho?"))); conferirChave();
   };
   function contaNoMenu(){
     const u = NUVEM.usuario(), nuvem = NUVEM.configurada;

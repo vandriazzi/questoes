@@ -4,9 +4,9 @@
    Só baixa o que mudou (2026-12-23): ARQUIVOS = {nome: SHA-256 do conteúdo}. O que já está guardado com a mesma
    impressão é copiado; o resto vem do servidor e é conferido. Se um arquivo não conferir (servidor ainda com a versão
    velha), a instalação falha, a versão antiga segue valendo e o navegador tenta de novo na próxima abertura. */
-const VERSAO = "675fd93b24d5";
+const VERSAO = "20a8378edfa7";
 const ARQUIVOS = {
- "./": "b08d3dbc56e57e98f05d43f7fcc549fa998f1ccf97b26c5b54607dc5ac67622d",
+ "./": "ed4ab0efdb61108dfead1b81df79953aa9b5f28046f97fea7f5187198a908692",
  "provas/9eb08a64faf99f174758.bin": "e82b4aa5992b58bc06fbf728c711fab89cdf1482fce1296ab1bfc212b8cdd545",
  "provas/8696a5c40abad4e71484.bin": "4f72c0e6b0ce3a34be135b23f0131f79e46017251173dc1e60d331b1e23eaa65",
  "provas/63658174f421b37341de.bin": "6362f17739f23e42adddc320a76350aeabdd8e4e556363d3b03fc4edc44fb1ff",
@@ -152,17 +152,17 @@ const ARQUIVOS = {
  "catalogo.bin": "8dc6f267ce968bf36144eec46fef962ef5190120ca20ccfa92349f0061d1886f",
  "capas.bin": "9ae253e1747e3d85c5c102b263b94d514852ca8d3448950cc15cebb8dc4cdfbd",
  "cofre.json": "c79e1d23b18e62386cd41a6c925e1b9dfee6b88aa79c49024c810947570dde82",
- "index.html": "b08d3dbc56e57e98f05d43f7fcc549fa998f1ccf97b26c5b54607dc5ac67622d",
- "privacidade.html": "92d4e0d79ceaed7a085b17c635a198df770f635d8fdc509e795cbda1f48471ae",
- "prova.html": "aa03d3935e11ac3f8635c8a4c39ee124420a944d8f9ac04e488bd3e0e85638f0",
- "motor.js": "2f780acaee1dc26f64f5d7160ee1388e3f2c79e12e013ac9141003bd31215f21",
- "idioma.js": "4fe03d9868fc39429e33afc9343927823ff43542dd0f23621eed86d0892a35f9",
- "site.js": "192f9dbbb24ebc2f81432f448b7fb133b5863d7cd5c12ce37fc30dd7f7d63483",
+ "index.html": "ed4ab0efdb61108dfead1b81df79953aa9b5f28046f97fea7f5187198a908692",
+ "privacidade.html": "65f666ed5e820419dc7273c2d4b82157d2269a7170506550432bca44f721d19f",
+ "prova.html": "b4c78631bb29baa245f775be1f7c85464d99700b19f91aac799462900c1138f2",
+ "motor.js": "bfc395d7454a2a1cae52290ef9ed0d91f8e9f3e64295687ec94c33fc334b6b58",
+ "idioma.js": "1d6de9070abec7ce4088eb50541c4e85e814d47acd06477ea69a44c95838da56",
+ "site.js": "f43958884d82859e69ebae6e595c0e0ddcd1e7e06e52e7f4ec7d9547dab0aaf8",
  "marcas.json": "2b15b9401035c5b092cc34a6493f37043d3e6e16cd2731aa4c3fdea48578072b",
- "carregar.js": "9d799cc869a10de67a22eebca1626b2fb31636ac96cdbbb68f889f131597a7ce",
- "nuvem.js": "3c9b0266076bce017b5453da5c81760664ff6b5ef62d418cbfb6afb8983b86ef",
+ "carregar.js": "3abd97c0dbebbdc61795783a742b8d85ff082f30078b15c356bbc9203b11fbcd",
+ "nuvem.js": "81f0b623bbf4ed7be4e5a6ef6007b477219ad979effc91e22c8cceab5bf5ffef",
  "copia.js": "ce427527828ae29c8a32f66f41778c5f571a9636517c01ce494eecc8c95646ed",
- "anotar.js": "dbb9f6ad8db82b2441a0d6672291a7d56683fa3cab84615a1d109cf1e10be055",
+ "anotar.js": "acb30e83552cd0d3834f2f45ead8fb7caa643e7d6f8796fe8ee332c43387490c",
  "nuvem-config.js": "19a6db14cc434e11f1cf7ccb87de5479e812da4107e20131535a841b7718a189",
  "icone-192.png": "696b9cc48ed2ebfdcd6fc67700a5be4bc1a6929a3f6f53b31d3a6449f048fc43",
  "icone-512.png": "a08600667f0bbd30a38b4c23c0c170a77f845a908e618a6bee1fb15d9b7aa990",
@@ -206,12 +206,16 @@ self.addEventListener("activate", ev => {
     .then(ks => Promise.all(ks.filter(k => k.startsWith("qi-") && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
+/* cópia apagada por fora (outro site do mesmo endereço, limpeza do navegador): baixa de novo ao abrir, para voltar a funcionar sem internet */
+let refaz = null;
+const refazer = () => refaz ||= caches.open(CACHE).then(c => c.match(LISTA)).then(l => l || instalar()).catch(() => {}).then(() => { refaz = null; });
 self.addEventListener("fetch", ev => {
   const req = ev.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
   /* letras do modo realista: guardadas só quando usadas, e ficam de uma versão para a outra */
   if (new URL(req.url).pathname.includes("/letras/")) return ev.respondWith(caches.open("letras-1").then(c => c.match(req).then(r => r || fetch(req).then(n => {
     if (n.ok) ev.waitUntil(c.put(req, n.clone()).catch(() => {})); return n; }))));
+  if (req.mode === "navigate") ev.waitUntil(refazer());
   ev.respondWith(
     caches.open(CACHE).then(c => c.match(req, {ignoreSearch: true}).then(r => r || fetch(req)))
   );

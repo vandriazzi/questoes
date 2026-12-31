@@ -99,43 +99,64 @@
     apagar: id => tx("readwrite", s => s.delete(id)),
     esquecerIndice: () => tx("readwrite", s => s.clear(), "indice")   /* índice da busca (apagar a conta) */
   };
-  /* limpeza de lista que vem de outra pessoa (link, Explorar), antes de chegar ao motor (auditoria de 2026-12-19).
-     HTML: só tags de texto, tabela e imagem; atributos só alt/class/colspan/rowspan e src de imagem (data: ou https:); script, style,
-     svg e iframe saem inteiros. Campos que o motor põe dentro de atributos (id, correta, cor, img, vídeo) só com caracteres seguros. */
-  const TAGS_OK = new Set(["P", "BR", "B", "I", "STRONG", "EM", "U", "S", "SUB", "SUP", "UL", "OL", "LI", "TABLE", "THEAD", "TBODY", "TFOOT", "TR", "TH", "TD",
-    "IMG", "SPAN", "DIV", "FIGURE", "FIGCAPTION", "SMALL", "MARK", "H3", "H4", "H5", "BLOCKQUOTE", "CODE", "PRE", "HR", "CAPTION"]);
-  const TAGS_FORA = new Set(["SCRIPT", "STYLE", "SVG", "MATH", "IFRAME", "OBJECT", "EMBED", "TEMPLATE", "NOSCRIPT", "LINK", "META", "BASE", "FORM", "INPUT", "BUTTON", "TEXTAREA", "SELECT"]);
+  /* limpeza de lista importada (auditorias de 2026-12-19 e 2026-12-30). Passa por aqui toda lista que não é do catálogo, na hora de abrir
+     (provaInteira), venha de link, Explorar, arquivo, cópia ou nuvem. HTML: só as tags, os atributos e os estilos abaixo; o resto sai.
+     Campos que o motor põe dentro de atributos (id, correta, dificuldade, tipo, numero, cor, img, vídeo) só com valores conhecidos: texto sem
+     "<" também é perigoso ali, porque uma aspa fecha o atributo. Campo novo no motor dentro de atributo ganha regra em limpar(). */
+  const TAGS_OK = new Set(("P BR B I STRONG EM U S SUB SUP UL OL LI TABLE THEAD TBODY TFOOT TR TH TD IMG SPAN DIV FIGURE FIGCAPTION SMALL MARK H3 H4 H5 BLOCKQUOTE CODE PRE HR CAPTION WBR DL DT DD A "
+    + "SVG G PATH LINE RECT CIRCLE ELLIPSE POLYLINE POLYGON TEXT TSPAN "
+    + "MATH MROW MI MN MO MTEXT MSPACE MSUP MSUB MSUBSUP MFRAC MSQRT MROOT MTABLE MTR MTD MOVER MUNDER MUNDEROVER MMULTISCRIPTS MPRESCRIPTS").split(" "));
+  const TAGS_FORA = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "TEMPLATE", "NOSCRIPT", "NOEMBED", "NOFRAMES", "XMP", "PLAINTEXT", "TITLE", "LINK", "META", "BASE", "FORM", "INPUT", "BUTTON", "TEXTAREA", "SELECT",
+    "FOREIGNOBJECT", "ANNOTATION-XML", "MGLYPH", "MALIGNMARK", "USE", "IMAGE", "ANIMATE", "SET"]);
+  const ATR_OK = new Set(("alt class colspan rowspan viewbox width height x y x1 y1 x2 y2 cx cy r rx ry d points transform fill stroke stroke-width stroke-linecap stroke-linejoin stroke-dasharray opacity text-anchor font-size font-weight "
+    + "dominant-baseline aria-hidden aria-label role displaystyle stretchy columnalign mathvariant accent").split(" "));
+  const CSS_OK = /^(text-align|text-decoration|vertical-align|white-space|opacity|gap|width|height|(min|max)-(width|height)|font-(size|weight|style|family)|border(-(left|right|top|bottom|radius|collapse|color|style|width))?|padding(-(left|right|top|bottom))?|margin(-(left|right|top|bottom))?|background|color|fill|stroke(-width)?)$/;
+  const estiloOk = t => String(t).split(";").map(x => x.trim()).filter(x => { const m = /^([a-z-]+)\s*:\s*([\w\s.,%#()+/-]*)$/i.exec(x); if (!m) return false; const p = m[1].toLowerCase(), v = m[2].toLowerCase();
+    return p === "display" ? /^(grid|block|inline|inline-block)$/.test(v) : CSS_OK.test(p) && !/url|image|expression|attr\(|element\(|(^|[^\d.])-\d/.test(v); }).join(";");
   const imgOk = s => /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/.test(s) || /^https:\/\/[^\s"'<>`]+$/.test(s);
   function limparHTML(t){
     t = String(t ?? ""); if (!/[<>]/.test(t)) return t;
     const doc = new DOMParser().parseFromString("<body>" + t, "text/html");
     (function anda(n){
-      for (const e of [...n.children]){
-        const tag = e.tagName.toUpperCase();
-        if (TAGS_FORA.has(tag)){ e.remove(); continue; }
+      for (const e of [...n.childNodes]){
+        if (e.nodeType === 3) continue;
+        const tag = e.nodeType === 1 ? e.tagName.toUpperCase() : "";
+        if (!tag || TAGS_FORA.has(tag)){ e.remove(); continue; }
         anda(e);
         if (!TAGS_OK.has(tag)){ e.replaceWith(...e.childNodes); continue; }
         for (const a of [...e.attributes]){
           const nome = a.name.toLowerCase();
-          if (!((nome === "src" && tag === "IMG" && imgOk(a.value)) || ["alt", "class", "colspan", "rowspan"].includes(nome))) e.removeAttribute(a.name);
+          if (nome === "style"){ const v = estiloOk(a.value); if (v) e.setAttribute("style", v); else e.removeAttribute(a.name); continue; }
+          if (nome === "src" && tag === "IMG" && imgOk(a.value)) continue;
+          if (nome === "href" && tag === "A" && /^https:\/\/[^\s"'<>`]+$/.test(a.value)) continue;
+          if (!ATR_OK.has(nome) || /url\s*\(/i.test(a.value)) e.removeAttribute(a.name);
         }
+        if (tag === "A"){ e.setAttribute("target", "_blank"); e.setAttribute("rel", "noopener noreferrer"); }
       }
     })(doc.body);
     return doc.body.innerHTML;
   }
+  const NUMEROS = new Set(["pontos", "notaMax", "tempo", "tempoDe", "ano"]), SO_DO_DARCY = new Set(["ficha", "estat", "virtual", "simulado", "__proto__"]);   /* o segundo grupo só o app põe */
   function limpar(P){
     const anda = (v, k) => {
       if (Array.isArray(v)) return v.map(x => anda(x, k));
-      if (v && typeof v === "object"){ const o = {}; for (const [kk, vv] of Object.entries(v)) o[kk] = anda(vv, kk); return o; }
+      if (v && typeof v === "object"){ const o = {}; for (const [kk, vv] of Object.entries(v)) if (!SO_DO_DARCY.has(kk)) o[limparHTML(kk)] = anda(vv, kk); return o; }
+      if (NUMEROS.has(k)){ const n = parseFloat(v); return Number.isFinite(n) ? n : undefined; }
       if (typeof v !== "string") return v;
-      if (k === "id" || k === "correta") return v.replace(/[^\w.-]/g, "");
-      if (k === "img" || k === "src") return imgOk(v) ? v : "";
+      if (k === "id" || k === "correta") return v.replace(/["'<>&`]/g, "");   /* o resto fica: as respostas guardadas usam este id */
+      if (k === "dificuldade") return ["facil", "media", "dificil"].includes(v) ? v : "media";
+      if (k === "tipo") return v === "objetiva" ? v : "discursiva";
+      if (k === "numero" || k === "icone") return v.replace(/[^\w .-]/g, "").slice(0, 20);
+      if (k === "rotulo") return limparHTML(v).replace(/"/g, "&quot;");
+      if (k === "img" || k === "src" || k === "capa") return imgOk(v) ? v : "";
       if (k === "cor") return /^#[0-9a-f]{3,8}$/i.test(v) ? v : "";
       if (k === "video") return /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\/[\w?=&/.-]+$/.test(v) ? v : "";
       return limparHTML(v);
     };
     const R = {};
-    for (const [k, v] of Object.entries(P || {})) R[k] = typeof v === "string" && k !== "id" ? v : anda(v, k);
+    /* titulo e descricao são texto puro, não HTML: quem mostra escapa */
+    for (const [k, v] of Object.entries(P || {})) if (!SO_DO_DARCY.has(k)) R[k] = typeof v === "string" && (k === "titulo" || k === "descricao") ? v : anda(v, k);
+    if (Array.isArray(R.questoes)) for (const q of R.questoes) if (q && typeof q === "object"){ q.pontos ??= 1; if (Array.isArray(q.itens)) for (const it of q.itens) if (it && typeof it === "object") it.pontos ??= 1; }
     return R;
   }
   /* confere o mínimo para o motor abrir; devolve o texto do problema ou "" */
@@ -488,7 +509,7 @@
   const catalogoCache = chave => catP ||= catalogo(chave).catch(e => { catP = null; throw e; });
   async function provaInteira(id, chave){
     const imp = await importadas.ler(id);
-    if (imp) return imp.prova;
+    if (imp) return limpar(imp.prova);   /* o único caminho até o motor: vale também para o que já estava guardado */
     if (!chave) return null;
     const e = (await catalogoCache(chave)).find(x => x.id === id);
     return e ? JSON.parse(await lerBin(e.arquivo, chave)) : null;

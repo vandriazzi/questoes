@@ -34,9 +34,9 @@
     const P = window.PROVA;
     if (P && P.titulo){
       const meio = innerHeight / 2, qs = [...document.querySelectorAll("section.q")].map(s => [s, s.getBoundingClientRect()]).filter(([, r]) => r.height && r.bottom > 0 && r.top < innerHeight), q = (qs.find(([, r]) => r.top <= meio && r.bottom >= meio) || qs[0] || [])[0], n = q && q.querySelector("[data-qn]");
-      const d = document.createElement("div"), B = document.body.classList; d.innerHTML = P.titulo;
+      const B = document.body.classList;
       const modo = B.contains("v-cad") ? "Revisão" : B.contains("pg-res") ? "Resultado" : B.contains("caderno") ? "Modo prova" : "Modo normal";
-      return [d.textContent.slice(0, 100), T(modo), n && modo !== "Resultado" ? T("Questão") + " " + n.textContent.trim().replace(/\D+/g, "") : ""].filter(Boolean).join(" · ").slice(0, 160);
+      return [String(P.titulo).slice(0, 100), T(modo), n && modo !== "Resultado" ? T("Questão") + " " + n.textContent.trim().replace(/\D+/g, "") : ""].filter(Boolean).join(" · ").slice(0, 160);
     }
     const a = document.querySelector('.nav [aria-current="page"]'), u = /^#u=(.+)$/.exec(location.hash); return ((a ? (a.getAttribute("aria-label") || a.textContent).trim() : "Início") + (u ? " · @" + decodeURIComponent(u[1]) : "")).slice(0, 160);
   }

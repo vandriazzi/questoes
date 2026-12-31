@@ -60,7 +60,7 @@
         tipo = "geral"; titulo = T("Revisão geral"); disciplina = {nome: T("Revisão geral"), icone: "camadas", cor: "#14325c"};
         for (const g of QI.geral.questoes(lista)){
           const Po = await QI.provaInteira(g.id, k); if (!Po) continue;
-          partes.push({P: Po, qids: g.qids, bloco: nome(lista.find(e => e.id === g.id) || Po)});
+          partes.push({P: Po, qids: g.qids, bloco: esc(nome(lista.find(e => e.id === g.id) || Po))}   /* título é texto; bloco é HTML */);
         }
         if (!partes.length) return falha(T("Nada para revisar"));
       } else {
@@ -81,7 +81,7 @@
         const ds = [...new Set(partes.map(x => JSON.stringify(x.P.disciplina || {})))];
         disciplina = id === "_dia" ? {nome: T("Revisão do dia"), icone: "camadas", cor: "#2f7468"}
           : ds.length === 1 && partes[0].P.disciplina ? partes[0].P.disciplina : {nome: T("Mosaico"), icone: "camadas", cor: "#14325c"};
-        if (tipo === "dia") partes.forEach(x => x.bloco = QI.org.nome(x.P.id, x.P.titulo));
+        if (tipo === "dia") partes.forEach(x => x.bloco = esc(QI.org.nome(x.P.id, x.P.titulo)));
         var desde = tipo === "dia" ? +m.desde || 0 : 0;
       }
       const v = QI.montarVirtual({id, titulo, disciplina, tipo, partes, desde});
@@ -203,6 +203,6 @@
     barra.prepend(b);
   }
   const s = document.createElement("script");
-  s.src = "motor.js?v=2f780acaee";
+  s.src = "motor.js?v=bfc395d745";
   document.body.appendChild(s);
 })();

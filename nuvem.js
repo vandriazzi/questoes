@@ -208,14 +208,15 @@
     }
     return usuario;
   }
-  /* sair: envia o que falta e, se deu certo, tira os dados da conta deste aparelho (respostas, pastas e listas são da conta) */
-  async function sair(){
+  /* sair: envia o que falta e, se deu certo, tira os dados da conta deste aparelho (respostas, pastas e listas são da conta).
+     Se não deu (sem internet), perguntar() decide: true = apaga daqui assim mesmo, e o que não subiu se perde */
+  async function sair(perguntar){
     await carregar(); if (!fb) return;
     let enviou = false;
     contaJa = true;
     if (usuario) try { await sincronizar(); enviou = !sujos.size && !Object.keys(lerJ(LS_LPEND, {})).length; } catch(e){}
     contaJa = false; trancar(); await fb.auth.signOut(fb.A);
-    if (enviou){ await esvaziarAparelho(); try { remOrig.call(ls, LS_DONO); } catch(_){} recarregar(); }
+    if (enviou || (perguntar && await perguntar())){ await esvaziarAparelho(); try { remOrig.call(ls, LS_DONO); } catch(_){} recarregar(); }
   }
 
   /* ---------- chave das provas (2026-12-23): o convidado entra com Google e as provas abrem sem senha.
@@ -800,6 +801,7 @@
       const m = await fb.fs.getDoc(docE(c)); usar(1, 0);
       if (!m.exists() || m.data().status !== "ok") throw new Error("lista fora do Explorar");
       const n = (m.data()[campo] || 0) + d;
+      if (n < 0){ await emLote([b => b.delete(ref)]); return 0; }   /* marca que sobrou de antes de a lista ser publicada de novo */
       try { await emLote([b => d > 0 ? b.set(ref, {em: Date.now()}) : b.delete(ref), b => b.update(docE(c), {[campo]: n})]); return n; }
       catch(e){ if (tentativa >= 2) throw e; }
     }
